@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     CheckCircle2, Clock, XCircle, AlertCircle, Search, 
-    Filter, Download, ChevronLeft, ChevronRight, Check, X, RefreshCw, Inbox
+    Filter, Download, ChevronLeft, ChevronRight, Check, X, RefreshCw
 } from 'lucide-react';
+import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 
 type RequestStatus = 'Pending' | 'Processing' | 'Accepted' | 'Rejected';
 type UrgencyLevel = 'Normal' | 'Urgent' | 'Immediate Attention';
@@ -144,7 +145,21 @@ const ManageRequest = () => {
     const pendingCount = requests.filter(r => r.status === 'Pending').length;
     const processingCount = requests.filter(r => r.status === 'Processing').length;
     const acceptedCount = requests.filter(r => r.status === 'Accepted').length;
+    const rejectedCount = requests.filter(r => r.status === 'Rejected').length;
     const totalCount = requests.length;
+
+    const requestStatusBarData = [
+        { status: 'Pending', count: pendingCount },
+        { status: 'Processing', count: processingCount },
+        { status: 'Accepted', count: acceptedCount },
+        { status: 'Rejected', count: rejectedCount },
+    ];
+
+    const urgencyDonutData = [
+        { name: 'Normal', value: requests.filter(r => r.urgency === 'Normal').length, color: '#2563EB' },
+        { name: 'Urgent', value: requests.filter(r => r.urgency === 'Urgent').length, color: '#38BDF8' },
+        { name: 'Immediate', value: requests.filter(r => r.urgency === 'Immediate Attention').length, color: '#F59E0B' },
+    ];
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
@@ -162,104 +177,92 @@ const ManageRequest = () => {
             {/* Top Title & Primary Action Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Service Requests & Inquiries</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Manage, review, and process student service tickets</p>
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">Service Requests &amp; Inquiries</h1>
+                    <p className="text-xs text-slate-500 mt-1">Manage, review, and process student service tickets</p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                     <button 
                         onClick={fetchRequests}
                         disabled={loading}
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2"
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-2xs transition-all flex items-center gap-2 cursor-pointer"
                     >
                         <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-blue-600' : ''}`} />
-                        <span>Refresh Requests</span>
+                        <span>Refresh</span>
                     </button>
 
                     <button 
                         onClick={() => alert("Exporting...")}
                         disabled={requests.length === 0}
-                        className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2 disabled:opacity-50"
+                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
                     >
-                        <Download className="w-4 h-4" />
+                        <Download className="w-3.5 h-3.5" />
                         <span>Export CSV</span>
                     </button>
                 </div>
             </div>
 
-            {/* Status Metric Cards Grid with Light Earth Tone Colors */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {/* Pending */}
-                <div 
-                    onClick={() => setFilterStatus(filterStatus === 'Pending' ? 'All' : 'Pending')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#fcf8f1] ${
-                        filterStatus === 'Pending' ? 'border-[#996825] ring-2 ring-[#996825]/20 shadow-xs' : 'border-[#f5e6d2] hover:border-[#e6cb9f]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#f8ead7] border border-[#edd6b6] text-[#996825] flex items-center justify-center mb-2.5">
-                        <Clock className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#946e38] tracking-wider uppercase mb-1">
-                        PENDING
-                    </span>
-                    <span className="text-3xl font-black text-[#6e4614]">
-                        {pendingCount}
-                    </span>
-                </div>
-
-                {/* Processing */}
-                <div 
-                    onClick={() => setFilterStatus(filterStatus === 'Processing' ? 'All' : 'Processing')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f2f5f7] ${
-                        filterStatus === 'Processing' ? 'border-[#3d5a6c] ring-2 ring-[#3d5a6c]/20 shadow-xs' : 'border-[#d8e0e4] hover:border-[#b3c2c9]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#e2eaed] border border-[#c7d5db] text-[#3d5a6c] flex items-center justify-center mb-2.5">
-                        <RefreshCw className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#4c6a7d] tracking-wider uppercase mb-1">
-                        PROCESSING
-                    </span>
-                    <span className="text-3xl font-black text-[#263b48]">
-                        {processingCount}
-                    </span>
-                </div>
-
-                {/* Accepted */}
-                <div 
-                    onClick={() => setFilterStatus(filterStatus === 'Accepted' ? 'All' : 'Accepted')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f2f6f3] ${
-                        filterStatus === 'Accepted' ? 'border-[#2d4a34] ring-2 ring-[#2d4a34]/20 shadow-xs' : 'border-[#d4e2d6] hover:border-[#b0c7b3]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#e0ece2] border border-[#c0d6c3] text-[#2d4a34] flex items-center justify-center mb-2.5">
-                        <CheckCircle2 className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#486650] tracking-wider uppercase mb-1">
-                        ACCEPTED
-                    </span>
-                    <span className="text-3xl font-black text-[#243c2a]">
-                        {acceptedCount}
-                    </span>
-                </div>
-
-                {/* Total Requests */}
-                <div 
+            {/* 4 DORA-Style KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <KpiCard
+                    title="Total Requests"
+                    value={totalCount}
+                    trendText={`${rejectedCount} rejected`}
+                    trendSubtext="all service tickets"
+                    trendTone="blue"
+                    active={filterStatus === 'All'}
                     onClick={() => setFilterStatus('All')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f6f4f8] ${
-                        filterStatus === 'All' ? 'border-[#59516e] ring-2 ring-[#59516e]/20 shadow-xs' : 'border-[#e4dfed] hover:border-[#c7bed8]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#eae5f3] border border-[#d6cdcf] text-[#59516e] flex items-center justify-center mb-2.5">
-                        <Inbox className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#645b7d] tracking-wider uppercase mb-1">
-                        TOTAL REQUESTS
-                    </span>
-                    <span className="text-3xl font-black text-[#3c364c]">
-                        {totalCount}
-                    </span>
-                </div>
+                />
+                <KpiCard
+                    title="Pending Review"
+                    value={pendingCount}
+                    trendText={pendingCount > 0 ? 'Queue active' : 'All clear'}
+                    trendSubtext="awaiting response"
+                    trendTone={pendingCount > 0 ? 'warning' : 'positive'}
+                    active={filterStatus === 'Pending'}
+                    onClick={() => setFilterStatus(filterStatus === 'Pending' ? 'All' : 'Pending')}
+                />
+                <KpiCard
+                    title="In Processing"
+                    value={processingCount}
+                    trendText="In progress"
+                    trendSubtext="being fulfilled"
+                    trendTone="blue"
+                    active={filterStatus === 'Processing'}
+                    onClick={() => setFilterStatus(filterStatus === 'Processing' ? 'All' : 'Processing')}
+                />
+                <KpiCard
+                    title="Accepted"
+                    value={acceptedCount}
+                    trendText="Resolved"
+                    trendSubtext="approved requests"
+                    trendTone="positive"
+                    active={filterStatus === 'Accepted'}
+                    onClick={() => setFilterStatus(filterStatus === 'Accepted' ? 'All' : 'Accepted')}
+                />
+            </div>
+
+            {/* Analytics Row: Requests by Status Bar Graph + Urgency Donut */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <ModernBarChartCard
+                    className="lg:col-span-8"
+                    title="Requests by Status"
+                    subtitle="Ticket distribution across approval workflow stages"
+                    data={requestStatusBarData}
+                    xKey="status"
+                    series={[{ dataKey: 'count', name: 'Tickets', color: '#2563EB' }]}
+                    barColors={['#F59E0B', '#38BDF8', '#10B981', '#F43F5E']}
+                    height={200}
+                />
+                <DonutBreakdownCard
+                    className="lg:col-span-4"
+                    title="Urgency Breakdown"
+                    subtitle="Ticket priority levels"
+                    data={urgencyDonutData}
+                    centerLabel={totalCount}
+                    centerCaption="Tickets"
+                    height={165}
+                />
             </div>
 
             {/* Filter & Control Bar (Automoor Style) */}

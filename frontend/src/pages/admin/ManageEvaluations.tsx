@@ -4,6 +4,7 @@ import {
     Award, Star, User, Save, Search, RefreshCw, 
     CheckCircle2, AlertCircle, GraduationCap
 } from 'lucide-react';
+import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 
 interface Student {
     id: number;
@@ -197,19 +198,105 @@ const ManageEvaluations = () => {
             {/* Top Title & Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Manage Internship Evaluations</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Submit standardized Midterm & Final performance evaluation rubrics for student interns</p>
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">Manage Internship Evaluations</h1>
+                    <p className="text-xs text-slate-500 mt-1">Submit standardized Midterm &amp; Final performance evaluation rubrics for student interns</p>
                 </div>
 
                 <button 
                     onClick={fetchData}
                     disabled={loading}
-                    className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer w-fit"
+                    className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xs transition-all flex items-center gap-2 cursor-pointer w-fit"
                 >
                     <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-blue-600' : ''}`} />
                     <span>Refresh Data</span>
                 </button>
             </div>
+
+            {/* 4 DORA-Style KPI Cards */}
+            {(() => {
+                const totalEvals = evaluations.length;
+                const midtermCount = evaluations.filter(e => e.evaluation_type === 'Midterm').length;
+                const finalCount = evaluations.filter(e => e.evaluation_type === 'Final').length;
+                const avgOverall = totalEvals > 0
+                    ? (evaluations.reduce((sum, e) => sum + Number(e.overall_score || 0), 0) / totalEvals).toFixed(2)
+                    : '0.00';
+
+                const avgMetric = (key: 'professionalism' | 'technical_skills' | 'punctuality' | 'communication') =>
+                    totalEvals > 0
+                        ? Number((evaluations.reduce((s, e) => s + Number(e[key] || 0), 0) / totalEvals).toFixed(2))
+                        : 0;
+
+                const competencyBarData = [
+                    { metric: 'Professionalism', score: avgMetric('professionalism') },
+                    { metric: 'Technical', score: avgMetric('technical_skills') },
+                    { metric: 'Punctuality', score: avgMetric('punctuality') },
+                    { metric: 'Communication', score: avgMetric('communication') },
+                ];
+
+                const evalTypeDonut = [
+                    { name: 'Midterm', value: midtermCount, color: '#2563EB' },
+                    { name: 'Final', value: finalCount, color: '#38BDF8' },
+                ];
+
+                return (
+                    <>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <KpiCard
+                                title="Total Evaluations"
+                                value={totalEvals}
+                                trendText={`${students.length} interns`}
+                                trendSubtext="eligible in roster"
+                                trendTone="blue"
+                            />
+                            <KpiCard
+                                title="Avg. Overall Score"
+                                value={avgOverall}
+                                unit="/ 5.0"
+                                trendText="Rubric avg"
+                                trendSubtext="across 4 competencies"
+                                trendTone="positive"
+                            />
+                            <KpiCard
+                                title="Midterm Reviews"
+                                value={midtermCount}
+                                trendText="Checkpoint"
+                                trendSubtext="submitted scorecards"
+                                trendTone="blue"
+                            />
+                            <KpiCard
+                                title="Final Evaluations"
+                                value={finalCount}
+                                trendText="Completion"
+                                trendSubtext="graded interns"
+                                trendTone="positive"
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                            <ModernBarChartCard
+                                className="lg:col-span-8"
+                                title="Average Intern Competency Scores"
+                                subtitle="Mean rating out of 5.0 across all graded evaluations"
+                                data={competencyBarData}
+                                xKey="metric"
+                                series={[{ dataKey: 'score', name: 'Avg Score', color: '#2563EB' }]}
+                                barColors={['#2563EB', '#38BDF8', '#10B981', '#8B5CF6']}
+                                height={200}
+                                emptyText="Submit evaluations to chart average competency scores."
+                            />
+                            <DonutBreakdownCard
+                                className="lg:col-span-4"
+                                title="Evaluation Split"
+                                subtitle="Midterm vs. Final rubrics"
+                                data={evalTypeDonut}
+                                centerLabel={totalEvals}
+                                centerCaption="Graded"
+                                height={165}
+                            />
+                        </div>
+                    </>
+                );
+            })()}
 
             {/* Main Content Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

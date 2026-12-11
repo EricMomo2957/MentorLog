@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { 
-    Clock, ShieldCheck, FileText, 
+import {
+    Clock, ShieldCheck, FileText,
     ArrowRight, Sparkles, BarChart3, ChevronRight, ChevronLeft,
     UserCheck, Calendar, Award, Zap,
-    Pencil, BookOpen, GraduationCap, ClipboardList, 
-    BookMarked, PenTool, Star, Quote
+    Pencil, BookOpen, GraduationCap, ClipboardList,
+    BookMarked, PenTool, Star, Quote, CheckCircle2
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import slideSettings from '../assets/slide_settings.png';
@@ -27,34 +27,37 @@ const LandingPage = () => {
         activeInterns: '0+',
         dtrAccuracy: '100%',
         journalLogs: '0+',
-        hoursRendered: '0h'
+        hoursRendered: '0h',
     });
 
     const defaultReviews = [
         {
-            name: "Joshua Mark Tan",
-            role: "BS Information Technology Intern",
-            avatar: "JT",
+            name: 'Joshua Mark Tan',
+            role: 'BS Information Technology Intern',
+            avatar: 'JT',
             rating: 5,
-            content: "MentorLog made tracking my 480 required OJT hours effortless! Clocking in daily takes seconds and exporting my printable DTR for my advisor was super smooth.",
-            tag: "DTR Tracking"
+            content:
+                'MentorLog made tracking my 480 required OJT hours effortless! Clocking in daily takes seconds and exporting my printable DTR for my advisor was super smooth.',
+            tag: 'DTR Tracking',
         },
         {
-            name: "Maria Sophia Santos",
-            role: "Software Developer Intern",
-            avatar: "MS",
+            name: 'Maria Sophia Santos',
+            role: 'Software Developer Intern',
+            avatar: 'MS',
             rating: 5,
-            content: "I love the weekly journal and task submission system. My company supervisor can review my accomplishments and provide feedback in real time.",
-            tag: "Journal Logs"
+            content:
+                'I love the weekly journal and task submission system. My company supervisor can review my accomplishments and provide feedback in real time.',
+            tag: 'Journal Logs',
         },
         {
-            name: "Christian Diaz",
-            role: "BS Computer Science Intern",
-            avatar: "CD",
+            name: 'Christian Diaz',
+            role: 'BS Computer Science Intern',
+            avatar: 'CD',
             rating: 5,
-            content: "The real-time progress tracker and audit log features give complete peace of mind. Highly recommended for all university OJT programs!",
-            tag: "Progress Tracking"
-        }
+            content:
+                'The real-time progress tracker and audit log features give complete peace of mind. Highly recommended for all university OJT programs!',
+            tag: 'Progress Tracking',
+        },
     ];
 
     const [reviews, setReviews] = useState(defaultReviews);
@@ -63,40 +66,39 @@ const LandingPage = () => {
     const heroSlides = [
         {
             image: slideTasks,
-            title: "My Assigned OJT Tasks & Directives",
-            subtitle: "Track, view attachments, and update task progress in real-time.",
-            badge: "Task Management"
+            title: 'My Assigned OJT Tasks & Directives',
+            subtitle: 'Track, view attachments, and update task progress in real-time.',
+            badge: 'Task Management',
         },
         {
             image: slideAsk,
-            title: "Ask a Question & Inquiry Desk",
-            subtitle: "1-on-1 thread communication with assigned OJT coordinators & advisors.",
-            badge: "Inquiry Desk"
+            title: 'Ask a Question & Inquiry Desk',
+            subtitle: '1-on-1 thread communication with assigned OJT coordinators & advisors.',
+            badge: 'Inquiry Desk',
         },
         {
             image: slideRequests,
-            title: "Service Requests & Applications",
-            subtitle: "Lodge document applications, schedule adjustments, or endorsement requests.",
-            badge: "Service Requests"
+            title: 'Service Requests & Applications',
+            subtitle: 'Lodge document applications, schedule adjustments, or endorsement requests.',
+            badge: 'Service Requests',
         },
         {
             image: slideProfile,
-            title: "Verified Student Account Profile",
-            subtitle: "Comprehensive identification, degree track, and IT specialization details.",
-            badge: "Student Profile"
+            title: 'Verified Student Account Profile',
+            subtitle: 'Comprehensive identification, degree track, and IT specialization details.',
+            badge: 'Student Profile',
         },
         {
             image: slideSettings,
-            title: "Student Portal Configuration & Security",
-            subtitle: "Manage profile preferences, contact info, and notification alerts.",
-            badge: "Portal Settings"
-        }
+            title: 'Student Portal Configuration & Security',
+            subtitle: 'Manage profile preferences, contact info, and notification alerts.',
+            badge: 'Portal Settings',
+        },
     ];
 
     const [currentSlide, setCurrentSlide] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
 
-    // Auto-advance slide every 4.5 seconds unless paused on hover
     useEffect(() => {
         if (isPaused) return;
         const interval = setInterval(() => {
@@ -115,13 +117,12 @@ const LandingPage = () => {
 
     useEffect(() => {
         const token = localStorage.getItem('token');
-        const role = localStorage.getItem('role'); 
+        const role = localStorage.getItem('role');
 
         if (token && role) {
             navigate(role === 'admin' ? '/admin-dashboard' : '/student-dashboard');
         }
 
-        // Fetch live stats & student reviews from database
         const fetchStats = async () => {
             try {
                 const response = await api.get('/auth/public-stats');
@@ -133,358 +134,369 @@ const LandingPage = () => {
                         const dbReviews = response.data.feedbacks.map((f: any) => ({
                             name: f.student_name || 'Verified Student Intern',
                             role: f.category || 'OJT Student Intern',
-                            avatar: (f.student_name || 'ST').split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase(),
+                            avatar: (f.student_name || 'ST')
+                                .split(' ')
+                                .map((n: string) => n[0])
+                                .join('')
+                                .slice(0, 2)
+                                .toUpperCase(),
                             rating: f.rating || 5,
                             content: f.content,
-                            tag: f.category || 'Intern Feedback'
+                            tag: f.category || 'Intern Feedback',
                         }));
                         setReviews(dbReviews);
                     }
                 }
             } catch (err) {
-                console.error("Failed to load live stats:", err);
+                console.error('Failed to load live stats:', err);
             }
         };
         fetchStats();
     }, [navigate]);
 
     const stats = [
-        { value: liveStats.activeInterns, label: 'Active Interns Tracked', sub: 'Registered student accounts' },
-        { value: liveStats.dtrAccuracy, label: 'DTR Accuracy', sub: 'Automated time calculations' },
-        { value: liveStats.journalLogs, label: 'Journal Logs Created', sub: 'Verified accomplishment entries' },
-        { value: liveStats.hoursRendered, label: 'Hours Rendered', sub: 'Total internship hours logged' },
+        { value: liveStats.activeInterns, label: 'Active Interns Tracked', sub: 'Registered student accounts', tone: 'text-[#2563EB]' },
+        { value: liveStats.dtrAccuracy, label: 'DTR Accuracy', sub: 'Automated time calculations', tone: 'text-emerald-600' },
+        { value: liveStats.journalLogs, label: 'Journal Logs Created', sub: 'Verified accomplishment entries', tone: 'text-[#2563EB]' },
+        { value: liveStats.hoursRendered, label: 'Hours Rendered', sub: 'Total internship hours logged', tone: 'text-indigo-600' },
     ];
 
     const features = [
         {
-            icon: <Clock className="w-6 h-6 text-emerald-400" />,
-            title: "Automated DTR & Attendance",
-            desc: "Effortlessly clock in and clock out daily. MentorLog automatically calculates total hours worked, tracks punctuality, and maintains accurate attendance history."
+            icon: <Clock className="w-5 h-5 text-[#2563EB]" />,
+            title: 'Automated DTR & Attendance',
+            desc: 'Effortlessly clock in and clock out daily. MentorLog automatically calculates total hours worked, applies grace windows and lunch deductions, and maintains accurate history.',
         },
         {
-            icon: <FileText className="w-6 h-6 text-teal-400" />,
-            title: "Journal & Accomplishment Logs",
-            desc: "Keep detailed records of daily tasks, key learnings, and internship milestones. Mentors and advisors can review and provide feedback with ease."
+            icon: <FileText className="w-5 h-5 text-sky-600" />,
+            title: 'Journal & Accomplishment Logs',
+            desc: 'Keep detailed weekly records of completed tasks, acquired skills, and milestones. Mentors and coordinators review, rate, and sign off in real time.',
         },
         {
-            icon: <BarChart3 className="w-6 h-6 text-emerald-400" />,
-            title: "Real-Time Admin Oversight",
-            desc: "Administrators gain full visibility into student progress, total rendered hours, attendance statuses, and comprehensive audit logs from a single dashboard."
+            icon: <BarChart3 className="w-5 h-5 text-indigo-600" />,
+            title: 'Real-Time Admin Oversight',
+            desc: 'Administrators gain full visibility into intern attendance trends, completion progress, early-warning alerts, and audit logs from a modern analytics workspace.',
         },
         {
-            icon: <ShieldCheck className="w-6 h-6 text-teal-400" />,
-            title: "Secure & Role-Based Access",
-            desc: "Tailored experience for both Students and Administrators with secure authentication, reference-code admin verification, and robust data protection."
-        }
+            icon: <ShieldCheck className="w-5 h-5 text-emerald-600" />,
+            title: 'Secure & Role-Based Access',
+            desc: 'Tailored portals for Student Interns and Administrators with OTP verification, admin reference codes, and protected institutional compliance records.',
+        },
     ];
 
     const workflowSteps = [
         {
             step: '01',
             title: 'Create Your Account',
-            desc: 'Register as a Student or Administrator using your institutional credentials.',
-            icon: <UserCheck className="w-5 h-5 text-emerald-400" />
+            desc: 'Register as a Student Intern or Administrator with verified institutional credentials.',
+            icon: <UserCheck className="w-5 h-5 text-[#2563EB]" />,
         },
         {
             step: '02',
             title: 'Log Daily Attendance',
-            desc: 'Clock in when you start your shift and clock out when finished with one click.',
-            icon: <Calendar className="w-5 h-5 text-teal-400" />
+            desc: 'Clock in when your shift starts and clock out when done with automatic hour calculation.',
+            icon: <Calendar className="w-5 h-5 text-sky-600" />,
         },
         {
             step: '03',
             title: 'Document Progress',
-            desc: 'Record daily accomplishment logs and track remaining required OJT hours.',
-            icon: <Award className="w-5 h-5 text-emerald-400" />
+            desc: 'Submit weekly narrative journals, upload MOA/waiver documents, and track remaining hours.',
+            icon: <Award className="w-5 h-5 text-indigo-600" />,
         },
         {
             step: '04',
             title: 'Export Official Reports',
-            desc: 'Generate ready-to-print DTR documents and summary analytics anytime.',
-            icon: <Zap className="w-5 h-5 text-teal-400" />
-        }
+            desc: 'Generate print-ready Form 48 DTR sheets, final grade sheets, and OJT certificates anytime.',
+            icon: <Zap className="w-5 h-5 text-emerald-600" />,
+        },
     ];
 
     return (
-        <div className="min-h-screen bg-[#040812] text-slate-100 font-sans selection:bg-emerald-500/30 overflow-x-hidden relative select-none">
-            
-            {/* ========================================================= */}
-            {/* 1. DYNAMIC FLOATING ANIMATED BACKGROUND ICONS & GLOWS     */}
-            {/* ========================================================= */}
-            {/* Ambient Background Glows */}
-            <div className="fixed top-[-10%] left-[-10%] w-[45%] h-[45%] bg-emerald-500/10 rounded-full blur-[140px] pointer-events-none z-0 animate-pulse-glow" />
-            <div className="fixed bottom-[-10%] right-[-10%] w-[45%] h-[45%] bg-teal-600/10 rounded-full blur-[140px] pointer-events-none z-0" />
+        <div className="min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-blue-500/20 overflow-x-hidden relative select-none">
+            {/* Soft Ambient Light Glows */}
+            <div className="fixed top-[-150px] left-1/2 -translate-x-1/2 w-[900px] h-[480px] bg-blue-500/8 rounded-full blur-[130px] pointer-events-none z-0" />
+            <div className="fixed bottom-[-120px] right-[-100px] w-[500px] h-[500px] bg-sky-400/8 rounded-full blur-[130px] pointer-events-none z-0" />
 
-            {/* Floating OJT / Education Icons */}
+            {/* Subtle Floating OJT Education Icons */}
             <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-                <div className="absolute top-20 left-[6%] text-emerald-400/20 animate-float-slow" style={{ animationDelay: '0s' }}>
-                    <Pencil className="w-10 h-10 transform -rotate-12" />
-                </div>
-                <div className="absolute top-28 right-[8%] text-emerald-400/25 animate-float-reverse" style={{ animationDelay: '1s' }}>
-                    <BookOpen className="w-12 h-12 transform rotate-12" />
-                </div>
-                <div className="absolute top-[45%] left-[5%] text-teal-400/20 animate-float-reverse" style={{ animationDelay: '2s' }}>
-                    <FileText className="w-14 h-14 transform -rotate-45" />
-                </div>
-                <div className="absolute top-[52%] right-[5%] text-emerald-500/20 animate-float-slow" style={{ animationDelay: '1.5s' }}>
-                    <GraduationCap className="w-14 h-14 transform rotate-12" />
-                </div>
-                <div className="absolute bottom-28 left-[10%] text-emerald-400/20 animate-float-slow" style={{ animationDelay: '3s' }}>
-                    <ClipboardList className="w-12 h-12 transform rotate-6" />
-                </div>
-                <div className="absolute bottom-32 right-[10%] text-teal-400/25 animate-float-reverse" style={{ animationDelay: '2.5s' }}>
-                    <Award className="w-11 h-11 transform -rotate-12" />
-                </div>
-                <div className="absolute top-16 left-[28%] text-emerald-400/15 animate-float-slow" style={{ animationDelay: '4s' }}>
-                    <PenTool className="w-8 h-8 transform rotate-45" />
-                </div>
-                <div className="absolute bottom-16 right-[28%] text-emerald-300/15 animate-float-reverse" style={{ animationDelay: '3.5s' }}>
-                    <BookMarked className="w-9 h-9 transform -rotate-12" />
-                </div>
-                <div className="absolute top-1/3 right-[22%] text-emerald-300/20 animate-float-slow" style={{ animationDelay: '0.8s' }}>
-                    <Sparkles className="w-7 h-7" />
-                </div>
+                <div className="absolute top-24 left-[5%] text-blue-500/12 animate-float-slow"><Pencil className="w-9 h-9 -rotate-12" /></div>
+                <div className="absolute top-28 right-[7%] text-sky-500/15 animate-float-reverse" style={{ animationDelay: '1s' }}><BookOpen className="w-11 h-11 rotate-12" /></div>
+                <div className="absolute top-[45%] left-[4%] text-indigo-500/10 animate-float-reverse" style={{ animationDelay: '2s' }}><FileText className="w-12 h-12 -rotate-12" /></div>
+                <div className="absolute top-[52%] right-[5%] text-blue-500/12 animate-float-slow" style={{ animationDelay: '1.5s' }}><GraduationCap className="w-12 h-12 rotate-12" /></div>
+                <div className="absolute bottom-28 left-[9%] text-blue-500/10 animate-float-slow" style={{ animationDelay: '3s' }}><ClipboardList className="w-10 h-10 rotate-6" /></div>
+                <div className="absolute bottom-32 right-[9%] text-sky-500/12 animate-float-reverse" style={{ animationDelay: '2.5s' }}><Award className="w-10 h-10 -rotate-12" /></div>
+                <div className="absolute top-16 left-[28%] text-blue-400/10 animate-float-slow" style={{ animationDelay: '4s' }}><PenTool className="w-7 h-7 rotate-45" /></div>
+                <div className="absolute bottom-16 right-[28%] text-indigo-400/10 animate-float-reverse" style={{ animationDelay: '3.5s' }}><BookMarked className="w-8 h-8 -rotate-12" /></div>
+                <div className="absolute top-1/3 right-[20%] text-blue-400/12 animate-float-slow" style={{ animationDelay: '0.8s' }}><Sparkles className="w-6 h-6" /></div>
             </div>
 
             {/* ========================================================= */}
-            {/* 2. NAVIGATION BAR                                         */}
+            {/* 1. STICKY CRISP WHITE NAVIGATION BAR                      */}
             {/* ========================================================= */}
-            <header className="relative z-50 border-b border-slate-800/80 bg-[#040812]/80 backdrop-blur-xl sticky top-0">
-                <nav className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-                    
+            <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+                <nav className="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between">
                     {/* Brand Logo */}
-                    <div className="flex items-center gap-3">
-                        <img 
-                            src={mentorLogLogo} 
-                            alt="MentorLog" 
-                            className="w-10 h-10 drop-shadow-[0_0_15px_rgba(16,185,129,0.4)]" 
-                        />
-                        <span className="text-2xl font-black tracking-tight text-white">
-                            Mentor<span className="text-emerald-400">Log</span>
+                    <Link to="/" className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shadow-2xs">
+                            <img src={mentorLogLogo} alt="MentorLog" className="w-5 h-5 object-contain" />
+                        </div>
+                        <span className="text-xl font-black tracking-tight text-[#2563EB]">
+                            MENTOR<span className="text-slate-900">LOG</span>
                         </span>
-                    </div>
+                    </Link>
 
                     {/* Nav Links */}
-                    <div className="hidden md:flex items-center gap-8 text-xs font-black uppercase tracking-widest text-slate-400">
-                        <a href="#features" className="hover:text-emerald-400 transition-colors">Features</a>
-                        <a href="#workflow" className="hover:text-emerald-400 transition-colors">How It Works</a>
-                        <a href="#metrics" className="hover:text-emerald-400 transition-colors">Impact</a>
+                    <div className="hidden md:flex items-center gap-7 text-[13px] font-semibold text-slate-500">
+                        <a href="#features" className="hover:text-[#2563EB] transition-colors">Features</a>
+                        <a href="#workflow" className="hover:text-[#2563EB] transition-colors">How It Works</a>
+                        <a href="#metrics" className="hover:text-[#2563EB] transition-colors">Impact</a>
+                        <a href="#reviews" className="hover:text-[#2563EB] transition-colors">Reviews</a>
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex items-center gap-3">
-                        <Link 
+                    <div className="flex items-center gap-2.5">
+                        <Link
                             to="/portal"
-                            className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white bg-[#090e1a] border border-slate-800 hover:border-emerald-500/50 transition-all flex items-center gap-2"
+                            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-[#2563EB] bg-[#F6F8FB] hover:bg-[#EBF3FF] border border-slate-200/90 hover:border-blue-200 transition-all flex items-center gap-1.5"
                         >
-                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Portals
+                            <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB]" />
+                            <span>Portals</span>
                         </Link>
-                        <Link 
+                        <Link
                             to="/register"
-                            className="px-5 py-2.5 rounded-xl text-xs font-black text-slate-950 bg-emerald-500 hover:bg-emerald-400 transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-2 cursor-pointer"
+                            className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] transition-all shadow-xs shadow-blue-600/20 flex items-center gap-1 cursor-pointer"
                         >
-                            Get Started <ChevronRight className="w-4 h-4" />
+                            <span>Get Started</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
                         </Link>
                     </div>
                 </nav>
             </header>
 
             {/* ========================================================= */}
-            {/* 3. HERO SECTION                                           */}
+            {/* 2. HERO SECTION                                           */}
             {/* ========================================================= */}
-            <section className="relative z-10 pt-16 pb-24 px-6 max-w-7xl mx-auto">
-                <div className="text-center max-w-3xl mx-auto mb-16">
-                    
-                    {/* Badge */}
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#090e1a] border border-slate-800/90 text-xs font-bold text-slate-300 mb-8 backdrop-blur-md shadow-lg">
-                        <Sparkles className="w-4 h-4 text-emerald-400 animate-pulse" />
-                        <span>Next-Gen Internship & OJT Management</span>
+            <section className="relative z-10 pt-14 sm:pt-20 pb-20 px-6 max-w-7xl mx-auto">
+                <div className="text-center max-w-3xl mx-auto mb-14">
+                    {/* Pill Badge */}
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200/90 text-xs font-semibold text-[#2563EB] mb-6 shadow-2xs">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Modern Internship &amp; OJT Management Platform</span>
                     </div>
 
                     {/* Headline */}
-                    <h1 className="text-5xl sm:text-6xl md:text-7xl font-black text-white tracking-tight leading-[1.1] mb-6">
-                        Streamline Your OJT Experience with <br className="hidden sm:inline" />
-                        <span className="bg-linear-to-r from-emerald-400 via-teal-300 to-emerald-500 bg-clip-text text-transparent italic">
-                            Precision & Ease.
-                        </span>
+                    <h1 className="text-4xl sm:text-5xl md:text-[58px] font-extrabold text-slate-900 tracking-tight leading-[1.1] mb-5">
+                        Streamline Your OJT Experience with{' '}
+                        <span className="text-[#2563EB]">Precision &amp; Ease.</span>
                     </h1>
 
                     {/* Subtitle */}
-                    <p className="text-slate-400 text-base sm:text-lg font-medium leading-relaxed mb-10 max-w-2xl mx-auto">
-                        MentorLog connects interns, mentors, and administrators in one unified platform. Track DTR attendance, submit weekly journal logs, and monitor progress in real time.
+                    <p className="text-slate-500 text-sm sm:text-base font-medium leading-relaxed mb-9 max-w-2xl mx-auto">
+                        MentorLog connects interns, mentors, and administrators in one clean workspace. Track DTR attendance, review weekly narrative journals, and monitor OJT hours in real time.
                     </p>
 
                     {/* Action CTAs */}
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                        <Link
                             to="/register"
-                            className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm tracking-wide transition-all shadow-xl shadow-emerald-500/25 flex items-center justify-center gap-3 group cursor-pointer"
+                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm transition-all shadow-sm shadow-blue-600/25 flex items-center justify-center gap-2 group cursor-pointer"
                         >
-                            Get Started Free 
-                            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                            <span>Get Started Free</span>
+                            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                         </Link>
-                        <Link 
+                        <Link
                             to="/portal"
-                            className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-[#090e1a] hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-white font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2"
+                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-blue-300 text-slate-700 hover:text-[#2563EB] font-semibold text-sm transition-all shadow-2xs flex items-center justify-center gap-2"
                         >
-                            Access Portals
+                            <span>Access Portals</span>
                         </Link>
                     </div>
                 </div>
 
-                {/* Hero Mockup Carousel Showcase */}
-                <div 
+                {/* Hero Mockup Carousel Showcase (Crisp Browser Frame) */}
+                <div
                     className="relative max-w-5xl mx-auto"
                     onMouseEnter={() => setIsPaused(true)}
                     onMouseLeave={() => setIsPaused(false)}
                 >
-                    <div className="absolute inset-0 bg-linear-to-r from-emerald-500/10 via-teal-500/10 to-emerald-500/10 blur-3xl rounded-3xl -z-10" />
+                    <div className="rounded-3xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-[0_2px_8px_rgba(16,24,40,0.04),0_20px_50px_-16px_rgba(15,23,42,0.12)]">
+                        {/* Subtle Browser Top Chrome */}
+                        <div className="flex items-center justify-between px-2 pb-3 mb-2 border-b border-slate-100">
+                            <div className="flex items-center gap-1.5">
+                                <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
+                                <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+                                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
+                            </div>
+                            <div className="px-3 py-1 rounded-lg bg-[#F6F8FB] border border-slate-200/70 text-[11px] font-medium text-slate-500">
+                                mentorlog.app / {heroSlides[currentSlide].badge.toLowerCase().replace(/\s+/g, '-')}
+                            </div>
+                            <span className="text-[11px] font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-0.5 rounded-full tabular-nums">
+                                {currentSlide + 1} / {heroSlides.length}
+                            </span>
+                        </div>
 
-                    <div className="relative rounded-3xl overflow-hidden border border-slate-800/90 bg-[#090e1a]/90 p-3 shadow-2xl backdrop-blur-2xl">
-                        <div className="relative rounded-2xl overflow-hidden aspect-16/9 sm:aspect-21/9 border border-slate-800 bg-slate-950">
-                            
-                            {/* Slide Images with Smooth Fade Transition */}
+                        <div className="relative rounded-2xl overflow-hidden aspect-16/9 sm:aspect-21/9 border border-slate-200/80 bg-[#F6F8FB]">
                             {heroSlides.map((slide, idx) => (
-                                <div 
+                                <div
                                     key={idx}
                                     className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
-                                        idx === currentSlide ? 'opacity-100 z-10 pointer-events-auto' : 'opacity-0 z-0 pointer-events-none'
+                                        idx === currentSlide
+                                            ? 'opacity-100 z-10 pointer-events-auto'
+                                            : 'opacity-0 z-0 pointer-events-none'
                                     }`}
                                 >
-                                    <img 
-                                        src={slide.image} 
-                                        alt={slide.title} 
-                                        className="w-full h-full object-cover object-top brightness-95 hover:brightness-100 transition-all duration-700"
+                                    <img
+                                        src={slide.image}
+                                        alt={slide.title}
+                                        className="w-full h-full object-cover object-top transition-all duration-700"
                                     />
-                                    <div className="absolute inset-0 bg-linear-to-t from-[#040812] via-transparent to-[#040812]/30 pointer-events-none" />
+                                    <div className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-slate-900/60 via-slate-900/15 to-transparent pointer-events-none" />
                                 </div>
                             ))}
 
-                            {/* Top Left Badge - Current Module Info */}
-                            <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 px-4 py-2.5 rounded-2xl bg-[#040812]/90 border border-slate-800 backdrop-blur-md flex items-center gap-3 shadow-xl">
-                                <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+                            {/* Top Left Module Pill */}
+                            <div className="absolute top-4 left-4 z-20 px-3.5 py-2 rounded-xl bg-white/95 border border-slate-200/80 backdrop-blur-md flex items-center gap-2.5 shadow-md">
+                                <span className="w-2 h-2 rounded-full bg-emerald-500" />
                                 <div>
-                                    <p className="text-[10px] uppercase font-black tracking-wider text-slate-400">PORTAL MODULE</p>
-                                    <p className="text-xs font-bold text-white">{heroSlides[currentSlide].badge}</p>
+                                    <p className="text-[9px] uppercase font-bold tracking-wider text-slate-400">
+                                        Live Module
+                                    </p>
+                                    <p className="text-xs font-bold text-slate-900">{heroSlides[currentSlide].badge}</p>
                                 </div>
                             </div>
 
-                            {/* Top Right Counter Badge */}
-                            <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 px-3.5 py-1.5 rounded-xl bg-[#040812]/90 border border-slate-800 backdrop-blur-md text-[11px] font-black text-emerald-400 shadow-xl">
-                                Slide {currentSlide + 1} / {heroSlides.length}
+                            {/* Bottom Slide Caption */}
+                            <div className="absolute bottom-4 left-4 right-20 z-20 px-4 py-3 rounded-xl bg-white/95 border border-slate-200/80 backdrop-blur-md shadow-md text-left hidden sm:block max-w-lg">
+                                <h4 className="text-xs font-bold text-slate-900">{heroSlides[currentSlide].title}</h4>
+                                <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                                    {heroSlides[currentSlide].subtitle}
+                                </p>
                             </div>
 
-                            {/* Bottom Left Slide Caption */}
-                            <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 right-20 sm:right-24 z-20 px-4 py-3 rounded-2xl bg-[#040812]/90 border border-slate-800/90 backdrop-blur-md shadow-xl text-left hidden sm:block">
-                                <h4 className="text-xs font-black text-white">{heroSlides[currentSlide].title}</h4>
-                                <p className="text-[11px] text-slate-400 font-medium truncate mt-0.5">{heroSlides[currentSlide].subtitle}</p>
-                            </div>
-
-                            {/* Prev / Next Navigation Arrow Buttons */}
+                            {/* Prev / Next Navigation Buttons */}
                             <button
                                 onClick={handlePrevSlide}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-[#040812]/80 border border-slate-800 text-slate-300 hover:text-white hover:bg-emerald-500 hover:border-emerald-400 hover:text-slate-950 flex items-center justify-center transition-all cursor-pointer shadow-2xl backdrop-blur-md"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-white hover:bg-[#2563EB] hover:border-[#2563EB] flex items-center justify-center transition-all cursor-pointer shadow-md"
                                 title="Previous Slide"
                             >
-                                <ChevronLeft className="w-5 h-5" />
+                                <ChevronLeft className="w-4 h-4" />
                             </button>
 
                             <button
                                 onClick={handleNextSlide}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-[#040812]/80 border border-slate-800 text-slate-300 hover:text-white hover:bg-emerald-500 hover:border-emerald-400 hover:text-slate-950 flex items-center justify-center transition-all cursor-pointer shadow-2xl backdrop-blur-md"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-white hover:bg-[#2563EB] hover:border-[#2563EB] flex items-center justify-center transition-all cursor-pointer shadow-md"
                                 title="Next Slide"
                             >
-                                <ChevronRight className="w-5 h-5" />
+                                <ChevronRight className="w-4 h-4" />
                             </button>
-
                         </div>
 
                         {/* Bottom Slide Indicator Tabs */}
-                        <div className="mt-3 flex items-center justify-center gap-2 overflow-x-auto py-1">
+                        <div className="mt-3.5 flex items-center justify-center gap-2 overflow-x-auto py-1">
                             {heroSlides.map((slide, idx) => (
                                 <button
                                     key={idx}
                                     onClick={() => setCurrentSlide(idx)}
-                                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 border ${
+                                    className={`px-3.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 border ${
                                         idx === currentSlide
-                                            ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/20'
-                                            : 'bg-[#040812] text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                                            ? 'bg-[#EBF3FF] text-[#2563EB] border-blue-200'
+                                            : 'bg-[#F6F8FB] text-slate-500 border-slate-200/70 hover:text-slate-800 hover:bg-slate-100'
                                     }`}
                                 >
-                                    <span className={`w-1.5 h-1.5 rounded-full ${idx === currentSlide ? 'bg-slate-950' : 'bg-slate-600'}`} />
+                                    <span
+                                        className={`w-1.5 h-1.5 rounded-full ${
+                                            idx === currentSlide ? 'bg-[#2563EB]' : 'bg-slate-300'
+                                        }`}
+                                    />
                                     <span>{slide.badge}</span>
                                 </button>
                             ))}
                         </div>
-
                     </div>
                 </div>
             </section>
 
             {/* ========================================================= */}
-            {/* 4. METRICS / STATS STRIP                                  */}
+            {/* 3. LIVE METRICS / STATS CARDS (DORA STYLE)                */}
             {/* ========================================================= */}
-            <section id="metrics" className="relative z-10 py-16 border-y border-slate-800/80 bg-[#090e1a]/60 backdrop-blur-md">
-                <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 sm:gap-12">
+            <section id="metrics" className="relative z-10 py-14 px-6 max-w-7xl mx-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {stats.map((s, idx) => (
-                        <div key={idx} className="text-center md:text-left group">
-                            <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tight mb-1 group-hover:text-emerald-400 transition-colors">
+                        <div
+                            key={idx}
+                            className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-blue-200 transition-all"
+                        >
+                            <p className="text-xs font-medium text-slate-500">{s.label}</p>
+                            <h3 className={`text-3xl font-bold tracking-tight mt-2 tabular-nums ${s.tone}`}>
                                 {s.value}
                             </h3>
-                            <p className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">{s.label}</p>
-                            <p className="text-[11px] text-slate-500 font-medium">{s.sub}</p>
+                            <p className="text-[11px] text-slate-400 font-medium mt-2">{s.sub}</p>
                         </div>
                     ))}
                 </div>
             </section>
 
             {/* ========================================================= */}
-            {/* 5. KEY FEATURES SECTION                                   */}
+            {/* 4. KEY FEATURES SECTION                                   */}
             {/* ========================================================= */}
-            <section id="features" className="relative z-10 py-24 px-6 max-w-7xl mx-auto">
-                <div className="text-center max-w-2xl mx-auto mb-16">
-                    <h2 className="text-xs font-black uppercase tracking-[0.25em] text-emerald-400 mb-3">Designed for Efficiency</h2>
-                    <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tight">Everything you need for OJT management.</h3>
+            <section id="features" className="relative z-10 py-20 px-6 max-w-7xl mx-auto">
+                <div className="text-center max-w-2xl mx-auto mb-12">
+                    <span className="inline-block text-xs font-semibold text-[#2563EB] bg-[#EBF3FF] px-3 py-1 rounded-full mb-3">
+                        Designed for Efficiency
+                    </span>
+                    <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                        Everything you need for OJT management.
+                    </h2>
+                    <p className="text-slate-500 text-sm mt-2">
+                        Built for universities, host companies, supervisors, and student interns.
+                    </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {features.map((f, idx) => (
-                        <div 
+                        <div
                             key={idx}
-                            className="p-8 rounded-3xl bg-[#090e1a]/80 border border-slate-800/90 hover:border-emerald-500/40 transition-all duration-300 backdrop-blur-xl group hover:shadow-[0_10px_30px_rgba(16,185,129,0.1)]"
+                            className="p-7 rounded-2xl bg-white border border-slate-200/80 hover:border-blue-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-md transition-all group"
                         >
-                            <div className="w-12 h-12 rounded-2xl bg-[#040812] border border-slate-800 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
                                 {f.icon}
                             </div>
-                            <h4 className="text-xl font-black text-white mb-3">{f.title}</h4>
-                            <p className="text-slate-400 text-sm font-medium leading-relaxed">{f.desc}</p>
+                            <h3 className="text-lg font-bold text-slate-900 mb-2">{f.title}</h3>
+                            <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">{f.desc}</p>
                         </div>
                     ))}
                 </div>
             </section>
 
             {/* ========================================================= */}
-            {/* 6. HOW IT WORKS (WORKFLOW)                                */}
+            {/* 5. HOW IT WORKS (WORKFLOW)                                */}
             {/* ========================================================= */}
-            <section id="workflow" className="relative z-10 py-24 px-6 border-t border-slate-800/80 bg-[#090e1a]/40 backdrop-blur-md">
+            <section id="workflow" className="relative z-10 py-20 px-6 bg-white border-y border-slate-200/80">
                 <div className="max-w-7xl mx-auto">
-                    <div className="text-center max-w-2xl mx-auto mb-16">
-                        <h2 className="text-xs font-black uppercase tracking-[0.25em] text-teal-400 mb-3">Simple Process</h2>
-                        <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tight">How MentorLog Works</h3>
+                    <div className="text-center max-w-2xl mx-auto mb-12">
+                        <span className="inline-block text-xs font-semibold text-[#2563EB] bg-[#EBF3FF] px-3 py-1 rounded-full mb-3">
+                            Simple Process
+                        </span>
+                        <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                            How MentorLog Works
+                        </h2>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                         {workflowSteps.map((w, idx) => (
-                            <div key={idx} className="p-6 rounded-3xl bg-[#090e1a]/90 border border-slate-800/90 relative flex flex-col justify-between hover:border-emerald-500/40 transition-colors">
+                            <div
+                                key={idx}
+                                className="p-6 rounded-2xl bg-[#F6F8FB] border border-slate-200/80 hover:border-blue-200 hover:bg-white transition-all flex flex-col justify-between"
+                            >
                                 <div>
-                                    <div className="flex items-center justify-between mb-6">
-                                        <span className="text-2xl font-black text-slate-600">{w.step}</span>
-                                        <div className="p-2.5 rounded-xl bg-[#040812] border border-slate-800">
+                                    <div className="flex items-center justify-between mb-5">
+                                        <span className="text-2xl font-extrabold text-slate-300 tabular-nums">{w.step}</span>
+                                        <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
                                             {w.icon}
                                         </div>
                                     </div>
-                                    <h4 className="text-base font-black text-white mb-2">{w.title}</h4>
-                                    <p className="text-xs text-slate-400 font-medium leading-relaxed">{w.desc}</p>
+                                    <h4 className="text-sm font-bold text-slate-900 mb-1.5">{w.title}</h4>
+                                    <p className="text-xs text-slate-500 leading-relaxed">{w.desc}</p>
                                 </div>
                             </div>
                         ))}
@@ -493,91 +505,86 @@ const LandingPage = () => {
             </section>
 
             {/* ========================================================= */}
-            {/* 6.5 STUDENT INTERN RATINGS & REVIEWS                      */}
+            {/* 6. STUDENT INTERN RATINGS & REVIEWS                       */}
             {/* ========================================================= */}
-            <section id="reviews" className="relative z-10 py-24 px-6 max-w-7xl mx-auto">
-                {/* Section Header */}
-                <div className="text-center max-w-2xl mx-auto mb-16">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#090e1a] border border-slate-800 text-xs font-bold text-amber-400 mb-4 backdrop-blur-md shadow-lg">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                        <span>INTERN FEEDBACK & RATINGS</span>
-                    </div>
-                    <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                        Loved by Student Interns & Mentors
-                    </h3>
-                    <p className="text-slate-400 text-sm font-medium mt-2">
+            <section id="reviews" className="relative z-10 py-20 px-6 max-w-7xl mx-auto">
+                <div className="text-center max-w-2xl mx-auto mb-12">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-3 py-1 rounded-full mb-3">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        <span>Intern Feedback &amp; Ratings</span>
+                    </span>
+                    <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                        Loved by Student Interns &amp; Mentors
+                    </h2>
+                    <p className="text-slate-500 text-sm mt-2">
                         Real feedback from students using MentorLog for daily DTR tracking, journal submissions, and supervisor reviews.
                     </p>
                 </div>
 
-                {/* Overall Rating Banner */}
-                <div className="mb-14 max-w-4xl mx-auto bg-[#090e1a]/90 border border-slate-800/90 rounded-3xl p-6 sm:p-8 backdrop-blur-xl flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xl relative overflow-hidden">
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-[2px] bg-linear-to-r from-transparent via-emerald-500/80 to-transparent rounded-full" />
-                    
+                {/* Overall Rating Summary Card */}
+                <div className="mb-10 max-w-4xl mx-auto bg-white border border-slate-200/85 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_1px_3px_rgba(16,24,40,0.04)]">
                     <div className="flex items-center gap-5">
-                        <div className="text-center sm:text-left">
-                            <span className="text-5xl font-black text-white tracking-tight">4.9</span>
-                            <span className="text-sm font-bold text-slate-400"> / 5.0</span>
+                        <div className="text-center sm:text-left tabular-nums">
+                            <span className="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">4.9</span>
+                            <span className="text-sm font-semibold text-slate-400"> / 5.0</span>
                         </div>
                         <div>
                             <div className="flex items-center gap-1 mb-1">
                                 {[...Array(5)].map((_, i) => (
-                                    <Star key={i} className="w-5 h-5 fill-amber-400 text-amber-400" />
+                                    <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
                                 ))}
                             </div>
-                            <p className="text-xs font-bold text-slate-300">Overall Student Satisfaction Rating</p>
-                            <p className="text-[11px] text-slate-500 font-medium">Based on verified intern logbook entries & attendance reviews</p>
+                            <p className="text-xs font-bold text-slate-800">Overall Student Satisfaction Rating</p>
+                            <p className="text-[11px] text-slate-400 font-medium">
+                                Based on verified intern logbook entries &amp; attendance reviews
+                            </p>
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 text-[11px] font-bold">
-                        <span className="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                            ✓ 100% Verified DTR Logs
+                    <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 text-[11px] font-semibold">
+                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> 100% Verified DTR
                         </span>
-                        <span className="px-3 py-1.5 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-400">
-                            ⚡ Instant Export
+                        <span className="px-3 py-1.5 rounded-full bg-[#EBF3FF] text-[#2563EB] border border-blue-200/70">
+                            Instant Form 48 Export
                         </span>
-                        <span className="px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400">
-                            🛡️ 24/7 Portal Access
+                        <span className="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                            24/7 Portal Access
                         </span>
                     </div>
                 </div>
 
                 {/* Ratings Cards Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     {reviews.map((r, idx) => (
-                        <div 
+                        <div
                             key={idx}
-                            className="p-7 rounded-3xl bg-[#090e1a]/80 border border-slate-800/90 hover:border-emerald-500/40 transition-all duration-300 backdrop-blur-xl flex flex-col justify-between group hover:shadow-[0_10px_30px_rgba(16,185,129,0.1)] relative"
+                            className="p-6 rounded-2xl bg-white border border-slate-200/80 hover:border-blue-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-md transition-all flex flex-col justify-between relative"
                         >
-                            <Quote className="absolute top-6 right-6 w-8 h-8 text-slate-800/40 group-hover:text-emerald-500/20 transition-colors pointer-events-none" />
+                            <Quote className="absolute top-5 right-5 w-7 h-7 text-slate-100 pointer-events-none" />
 
                             <div>
-                                {/* Stars */}
-                                <div className="flex items-center gap-1 mb-4">
+                                <div className="flex items-center gap-1 mb-3.5">
                                     {[...Array(r.rating)].map((_, i) => (
                                         <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
                                     ))}
                                 </div>
-
-                                {/* Review Quote */}
-                                <p className="text-slate-300 text-xs sm:text-sm font-medium leading-relaxed mb-6 italic">
-                                    "{r.content}"
+                                <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-6 italic">
+                                    &ldquo;{r.content}&rdquo;
                                 </p>
                             </div>
 
-                            {/* Student Profile Info */}
-                            <div className="pt-4 border-t border-slate-800/80 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-black text-sm flex items-center justify-center shadow-inner">
+                            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-9 h-9 rounded-full bg-[#EBF3FF] border border-blue-200 text-[#2563EB] font-bold text-xs flex items-center justify-center shrink-0">
                                         {r.avatar}
                                     </div>
-                                    <div>
-                                        <h5 className="text-xs font-black text-white">{r.name}</h5>
-                                        <p className="text-[10px] font-semibold text-slate-400">{r.role}</p>
+                                    <div className="min-w-0">
+                                        <h5 className="text-xs font-bold text-slate-900 truncate">{r.name}</h5>
+                                        <p className="text-[11px] text-slate-400 truncate">{r.role}</p>
                                     </div>
                                 </div>
-                                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                                <span className="text-[10px] font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-1 rounded-full shrink-0">
                                     {r.tag}
                                 </span>
                             </div>
@@ -589,25 +596,28 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 7. CALL TO ACTION BANNER                                  */}
             {/* ========================================================= */}
-            <section className="relative z-10 py-20 px-6 max-w-7xl mx-auto">
-                <div className="relative rounded-3xl bg-linear-to-r from-emerald-950/50 via-[#090e1a] to-teal-950/50 border border-slate-800/90 p-10 sm:p-16 text-center overflow-hidden shadow-2xl">
+            <section className="relative z-10 py-16 px-6 max-w-7xl mx-auto">
+                <div className="relative rounded-3xl bg-[#2563EB] p-10 sm:p-14 text-center overflow-hidden shadow-xl shadow-blue-600/20">
+                    <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+                    <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-sky-300/20 rounded-full blur-2xl pointer-events-none" />
+
                     <div className="relative z-10 max-w-2xl mx-auto">
-                        <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tight mb-4">
+                        <h3 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
                             Ready to Upgrade Your Internship Program?
                         </h3>
-                        <p className="text-slate-300 text-sm sm:text-base font-medium mb-8">
-                            Join student interns and administrators using MentorLog to track DTRs and daily accomplishments seamlessly.
+                        <p className="text-blue-100 text-sm sm:text-base font-medium mb-8">
+                            Join student interns and administrators using MentorLog to track DTRs, weekly journals, and OJT milestones seamlessly.
                         </p>
-                        <div className="flex flex-col sm:flex-row justify-center gap-4">
-                            <Link 
+                        <div className="flex flex-col sm:flex-row justify-center gap-3.5">
+                            <Link
                                 to="/register"
-                                className="px-8 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition-all shadow-lg shadow-emerald-500/20"
+                                className="px-7 py-3.5 rounded-xl bg-white hover:bg-blue-50 text-[#2563EB] font-bold text-sm transition-all shadow-sm"
                             >
                                 Create Account
                             </Link>
-                            <Link 
+                            <Link
                                 to="/login"
-                                className="px-8 py-3.5 rounded-xl bg-[#040812] hover:bg-slate-900 border border-slate-800 text-white font-bold text-sm transition-all"
+                                className="px-7 py-3.5 rounded-xl bg-blue-700/60 hover:bg-blue-700 border border-blue-400/40 text-white font-semibold text-sm transition-all"
                             >
                                 Sign In
                             </Link>

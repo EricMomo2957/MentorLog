@@ -5,6 +5,7 @@ import {
     Calendar, Clock, RefreshCw, X, MessageSquare,
     Search, Award, Sparkles, ChevronRight
 } from 'lucide-react';
+import { KpiCard, SmoothLineChartCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 
 interface ReportData {
     student_name: string;
@@ -173,6 +174,33 @@ const WeeklyReports = () => {
         ? (ratedJournals.reduce((sum, j) => sum + (j.mentor_rating || 0), 0) / ratedJournals.length).toFixed(1)
         : '5.0';
 
+    // Chart data: Weekly Journal Submissions & Hours Trend
+    const weekMap: Record<number, { week: string; Journals: number; AvgHours: number; totalHrs: number }> = {};
+    journals.forEach((j) => {
+        const wk = j.week_number || 1;
+        if (!weekMap[wk]) {
+            weekMap[wk] = { week: `Wk ${wk}`, Journals: 0, AvgHours: 0, totalHrs: 0 };
+        }
+        weekMap[wk].Journals += 1;
+        weekMap[wk].totalHrs += Number(j.total_hours_rendered) || 0;
+        weekMap[wk].AvgHours = Number((weekMap[wk].totalHrs / weekMap[wk].Journals).toFixed(1));
+    });
+    const weeklyTrendData = Object.entries(weekMap)
+        .sort(([a], [b]) => Number(a) - Number(b))
+        .map(([, v]) => v);
+
+    // Chart data: Weekly Hours Telemetry per Intern
+    const hoursBarData = reports.slice(0, 10).map((r) => ({
+        name: r.student_name.split(' ')[0],
+        hours: Number(Number(r.total_hours || 0).toFixed(1)),
+    }));
+
+    const journalStatusDonut = [
+        { name: 'Approved', value: approvedCount, color: '#2563EB' },
+        { name: 'Pending', value: pendingCount, color: '#38BDF8' },
+        { name: 'Revision', value: needsRevisionCount, color: '#F59E0B' },
+    ];
+
     const filteredJournals = journals.filter(j => {
         const query = searchQuery.toLowerCase();
         const matchesQuery = !searchQuery || 
@@ -211,123 +239,123 @@ const WeeklyReports = () => {
                 </div>
             )}
 
-            {/* Header Section with subtle branding */}
+            {/* Header Section */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-1 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-lg uppercase tracking-wider border border-blue-200/70">
-                            Internship Performance & Mentorship
-                        </span>
-                    </div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight mt-1.5">Weekly OJT Reports & Journals</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">
+                        Weekly OJT Reports &amp; Journals
+                    </h1>
+                    <p className="text-xs text-slate-500 mt-1">
                         Track intern accomplishments, review weekly narrative journals, and issue formal mentor sign-offs.
                     </p>
                 </div>
 
                 {/* Primary Tab Switcher */}
-                <div className="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80 shadow-2xs self-start md:self-auto">
+                <div className="flex items-center gap-1 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-2xs self-start md:self-auto">
                     <button
                         onClick={() => setActiveTab('journals')}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                        className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                             activeTab === 'journals'
-                                ? 'bg-white text-blue-600 shadow-sm border border-slate-200/60'
-                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
+                                ? 'bg-[#EBF3FF] text-[#2563EB]'
+                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                         }`}
                     >
-                        <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+                        <BookOpen className="w-3.5 h-3.5" />
                         <span>Accomplishment Journals</span>
                         {pendingCount > 0 && (
-                            <span className="px-1.5 py-0.2 bg-amber-500 text-white rounded-full text-[10px] font-black">
+                            <span className="px-1.5 py-0.2 bg-amber-500 text-white rounded-full text-[10px] font-bold">
                                 {pendingCount}
                             </span>
                         )}
                     </button>
                     <button
                         onClick={() => setActiveTab('telemetry')}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                        className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                             activeTab === 'telemetry'
-                                ? 'bg-white text-blue-600 shadow-sm border border-slate-200/60'
-                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
+                                ? 'bg-[#EBF3FF] text-[#2563EB]'
+                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                         }`}
                     >
-                        <BarChart3 className="w-3.5 h-3.5 text-slate-600" />
+                        <BarChart3 className="w-3.5 h-3.5" />
                         <span>Hours Telemetry</span>
                     </button>
                 </div>
             </div>
 
-            {/* KPI Metric Cards Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {/* Total Submissions */}
-                <div 
+            {/* 4 DORA-Style KPI Metric Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <KpiCard
+                    title="Total Journals"
+                    value={totalJournals}
+                    trendText={`${reports.length} active interns`}
+                    trendSubtext="tracked this cycle"
+                    trendTone="blue"
+                    active={activeTab === 'journals' && statusFilter === 'All'}
                     onClick={() => { setActiveTab('journals'); setStatusFilter('All'); }}
-                    className="rounded-2xl border border-[#d6e0fc] bg-[#f0f4fe] p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98"
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#e0e8fd] border border-[#cbd8fc] text-[#3b5998] flex items-center justify-center mb-2.5">
-                        <BookOpen className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#4766b0] tracking-wider uppercase mb-1">
-                        TOTAL JOURNALS
-                    </span>
-                    <span className="text-3xl font-black text-[#263e73]">
-                        {totalJournals}
-                    </span>
-                </div>
-
-                {/* Pending Review */}
-                <div 
+                />
+                <KpiCard
+                    title="Pending Review"
+                    value={pendingCount}
+                    trendText={pendingCount > 0 ? 'Needs sign-off' : 'All caught up'}
+                    trendSubtext="awaiting mentor"
+                    trendTone={pendingCount > 0 ? 'warning' : 'positive'}
+                    active={statusFilter === 'Submitted' && activeTab === 'journals'}
                     onClick={() => { setActiveTab('journals'); setStatusFilter('Submitted'); }}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#fcf8f1] ${
-                        statusFilter === 'Submitted' && activeTab === 'journals' ? 'border-[#996825] ring-2 ring-[#996825]/20 shadow-xs' : 'border-[#f5e6d2] hover:border-[#e6cb9f]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#f8ead7] border border-[#edd6b6] text-[#996825] flex items-center justify-center mb-2.5">
-                        <Clock className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#946e38] tracking-wider uppercase mb-1">
-                        PENDING REVIEW
-                    </span>
-                    <span className="text-3xl font-black text-[#6e4614]">
-                        {pendingCount}
-                    </span>
-                </div>
-
-                {/* Approved & Signed */}
-                <div 
+                />
+                <KpiCard
+                    title="Approved & Signed"
+                    value={approvedCount}
+                    trendText={`${needsRevisionCount} revision`}
+                    trendSubtext="verified narratives"
+                    trendTone="positive"
+                    active={statusFilter === 'Approved' && activeTab === 'journals'}
                     onClick={() => { setActiveTab('journals'); setStatusFilter('Approved'); }}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f2f6f3] ${
-                        statusFilter === 'Approved' && activeTab === 'journals' ? 'border-[#2d4a34] ring-2 ring-[#2d4a34]/20 shadow-xs' : 'border-[#d4e2d6] hover:border-[#b0c7b3]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#e0ece2] border border-[#c0d6c3] text-[#2d4a34] flex items-center justify-center mb-2.5">
-                        <CheckCircle2 className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#486650] tracking-wider uppercase mb-1">
-                        APPROVED & SIGNED
-                    </span>
-                    <span className="text-3xl font-black text-[#243c2a]">
-                        {approvedCount}
-                    </span>
-                </div>
+                />
+                <KpiCard
+                    title="Avg. Mentor Rating"
+                    value={avgRating}
+                    unit="/ 5.0"
+                    trendText={`${ratedJournals.length} rated`}
+                    trendSubtext="journal evaluations"
+                    trendTone="blue"
+                />
+            </div>
 
-                {/* Average Mentor Rating */}
-                <div 
-                    className="rounded-2xl border border-[#f3e8ff] bg-[#faf5ff] p-5 text-center flex flex-col items-center justify-center transition-all duration-200 hover:shadow-xs"
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#ede2fe] border border-[#e0cbfe] text-[#7939b5] flex items-center justify-center mb-2.5">
-                        <Star className="w-5 h-5 fill-[#7939b5]" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#7939b5] tracking-wider uppercase mb-1">
-                        AVG MENTOR RATING
-                    </span>
-                    <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-black text-[#4f207d]">
-                            {avgRating}
-                        </span>
-                        <span className="text-xs font-bold text-[#7939b5]">/ 5.0</span>
-                    </div>
-                </div>
+            {/* Analytics Row: Weekly Trend Line Graph + Hours Bar Graph + Status Donut */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <SmoothLineChartCard
+                    className="lg:col-span-5"
+                    title="Weekly Journal & Hours Trend"
+                    subtitle="Submissions and average logged hours by week"
+                    data={weeklyTrendData}
+                    xKey="week"
+                    height={210}
+                    series={[
+                        { dataKey: 'AvgHours', name: 'Avg Hours', color: '#2563EB' },
+                        { dataKey: 'Journals', name: 'Submissions', color: '#38BDF8' },
+                    ]}
+                    emptyText="Submit weekly journals to display week-over-week trends."
+                />
+                <ModernBarChartCard
+                    className="lg:col-span-4"
+                    title="Weekly Hours by Intern"
+                    subtitle="Rendered hours compared across interns"
+                    data={hoursBarData}
+                    xKey="name"
+                    series={[{ dataKey: 'hours', name: 'Hours', color: '#2563EB' }]}
+                    yAxisSuffix="h"
+                    height={210}
+                    emptyText="No weekly hours telemetry available."
+                />
+                <DonutBreakdownCard
+                    className="lg:col-span-3"
+                    title="Sign-Off Status"
+                    subtitle="Journal review progress"
+                    data={journalStatusDonut}
+                    centerLabel={totalJournals}
+                    centerCaption="Journals"
+                    height={175}
+                />
             </div>
 
             {/* TAB: ACCOMPLISHMENT JOURNALS */}

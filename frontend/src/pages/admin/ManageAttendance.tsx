@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import api from '../../services/api';
 import { PrintableDTRModal } from '../../components/PrintableDTRModal';
 import { exportToCSV } from '../../utils/exportCsv';
-import { 
-    Clock, CheckCircle2, AlertCircle, XCircle, Search, 
-    Filter, Download, RefreshCw, ChevronLeft, ChevronRight, Printer 
+import {
+    Clock, CheckCircle2, AlertCircle, XCircle, Search,
+    Filter, Download, RefreshCw, ChevronLeft, ChevronRight, Printer, Calendar
 } from 'lucide-react';
+import {
+    KpiCard,
+    SmoothLineChartCard,
+    DonutBreakdownCard,
+    ModernBarChartCard,
+} from '../../components/ui/DashboardWidgets';
 
 interface AttendanceRecord {
     id: number;
@@ -27,9 +33,8 @@ const getFullPicUrl = (path?: string) => {
 };
 
 const pastelAvatarStyles = [
-    'bg-purple-100 text-purple-700 border-purple-200',
     'bg-blue-100 text-blue-700 border-blue-200',
-    'bg-pink-100 text-pink-700 border-pink-200',
+    'bg-purple-100 text-purple-700 border-purple-200',
     'bg-emerald-100 text-emerald-700 border-emerald-200',
     'bg-amber-100 text-amber-700 border-amber-200',
     'bg-rose-100 text-rose-700 border-rose-200',
@@ -64,9 +69,7 @@ const formatTimeString = (timeStr: string | null | undefined): string => {
         hours = hours % 12;
         hours = hours ? hours : 12;
         const pad = (n: number) => n.toString().padStart(2, '0');
-        return seconds 
-            ? `${pad(hours)}:${minutes}:${seconds} ${ampm}`
-            : `${pad(hours)}:${minutes} ${ampm}`;
+        return seconds ? `${pad(hours)}:${minutes}:${seconds} ${ampm}` : `${pad(hours)}:${minutes} ${ampm}`;
     }
     return timeStr;
 };
@@ -94,7 +97,7 @@ const ManageAttendance = () => {
                 setRecords(response.data.data);
             }
         } catch (error) {
-            console.error("Error fetching attendance:", error);
+            console.error('Error fetching attendance:', error);
         } finally {
             setLoading(false);
         }
@@ -112,7 +115,7 @@ const ManageAttendance = () => {
                 fetchAllAttendance();
             }
         } catch (err) {
-            console.error("Approve error:", err);
+            console.error('Approve error:', err);
         } finally {
             setIsActionLoading(false);
         }
@@ -123,7 +126,7 @@ const ManageAttendance = () => {
         setIsActionLoading(true);
         try {
             const response = await api.put(`/attendance/${rejectingId}/reject`, {
-                admin_remarks: rejectRemarks || 'Not approved by supervisor'
+                admin_remarks: rejectRemarks || 'Not approved by supervisor',
             });
             if (response.data?.success) {
                 setRejectingId(null);
@@ -131,7 +134,7 @@ const ManageAttendance = () => {
                 fetchAllAttendance();
             }
         } catch (err) {
-            console.error("Reject error:", err);
+            console.error('Reject error:', err);
         } finally {
             setIsActionLoading(false);
         }
@@ -140,26 +143,38 @@ const ManageAttendance = () => {
     const getStatusBadge = (status: string, approvalStatus?: string) => {
         if (approvalStatus === 'Pending') {
             return (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-amber-800 bg-amber-100/80 border border-amber-300 rounded-full animate-pulse">
-                    <Clock className="w-3 h-3 text-amber-600" /> Pending Review
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-amber-700 bg-amber-50 rounded-full">
+                    <Clock className="w-3 h-3 text-amber-600" /> Pending
                 </span>
             );
         }
         if (approvalStatus === 'Rejected') {
             return (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-rose-800 bg-rose-100/80 border border-rose-300 rounded-full">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-rose-700 bg-rose-50 rounded-full">
                     <XCircle className="w-3 h-3 text-rose-600" /> Rejected
                 </span>
             );
         }
 
         switch (status) {
-            case 'Present': 
-                return <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full"><CheckCircle2 className="w-3 h-3" /> Present</span>;
-            case 'Late': 
-                return <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full"><AlertCircle className="w-3 h-3" /> Late</span>;
-            default: 
-                return <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-full"><XCircle className="w-3 h-3" /> Absent</span>;
+            case 'Present':
+                return (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 rounded-full">
+                        <CheckCircle2 className="w-3 h-3" /> Present
+                    </span>
+                );
+            case 'Late':
+                return (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-amber-700 bg-amber-50 rounded-full">
+                        <AlertCircle className="w-3 h-3" /> Late
+                    </span>
+                );
+            default:
+                return (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-rose-700 bg-rose-50 rounded-full">
+                        <XCircle className="w-3 h-3" /> Absent
+                    </span>
+                );
         }
     };
 
@@ -204,11 +219,12 @@ const ManageAttendance = () => {
         return true;
     };
 
-    const filteredRecords = records.filter(r => {
-        const matchesSearch = r.student_name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    const filteredRecords = records.filter((r) => {
+        const matchesSearch =
+            r.student_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             (r.date && r.date.includes(searchTerm)) ||
             (r.admin_remarks && r.admin_remarks.toLowerCase().includes(searchTerm.toLowerCase()));
-        
+
         let matchesStatus = true;
         if (filterStatus === 'Pending') {
             matchesStatus = r.approval_status === 'Pending';
@@ -217,7 +233,6 @@ const ManageAttendance = () => {
         }
 
         const matchesDate = checkMatchesDate(r.date, dateRange);
-
         return matchesSearch && matchesStatus && matchesDate;
     });
 
@@ -225,39 +240,72 @@ const ManageAttendance = () => {
         if (selectedRecords.length === filteredRecords.length) {
             setSelectedRecords([]);
         } else {
-            setSelectedRecords(filteredRecords.map(r => r.id));
+            setSelectedRecords(filteredRecords.map((r) => r.id));
         }
     };
 
     const toggleSelectRecord = (id: number) => {
         if (selectedRecords.includes(id)) {
-            setSelectedRecords(prev => prev.filter(item => item !== id));
+            setSelectedRecords((prev) => prev.filter((item) => item !== id));
         } else {
-            setSelectedRecords(prev => [...prev, id]);
+            setSelectedRecords((prev) => [...prev, id]);
         }
     };
 
-    const dateScopedRecords = records.filter(r => checkMatchesDate(r.date, dateRange));
-
-    const presentCount = dateScopedRecords.filter(r => r.status === 'Present').length;
-    const lateCount = dateScopedRecords.filter(r => r.status === 'Late').length;
-    const absentCount = dateScopedRecords.filter(r => r.status === 'Absent').length;
-    const pendingCount = records.filter(r => r.approval_status === 'Pending').length;
+    const dateScopedRecords = records.filter((r) => checkMatchesDate(r.date, dateRange));
+    const presentCount = dateScopedRecords.filter((r) => r.status === 'Present').length;
+    const lateCount = dateScopedRecords.filter((r) => r.status === 'Late').length;
+    const absentCount = dateScopedRecords.filter((r) => r.status === 'Absent').length;
+    const pendingCount = records.filter((r) => r.approval_status === 'Pending').length;
     const totalCount = dateScopedRecords.length;
+
+    const attendanceRate = totalCount > 0 ? Math.round(((presentCount + lateCount) / totalCount) * 100) : 0;
+    const totalHours = dateScopedRecords.reduce((sum, r) => sum + (Number(r.total_hours) || 0), 0);
+    const avgHours = totalCount > 0 ? (totalHours / totalCount).toFixed(1) : '0.0';
+
+    // Line & Bar chart series computed from date-scoped records
+    const { trendData, dailyHoursData } = useMemo(() => {
+        const map: Record<string, { sortKey: string; label: string; Present: number; Late: number; Absent: number; Hours: number }> = {};
+        dateScopedRecords.forEach((r) => {
+            if (!r.date) return;
+            const ymd = String(r.date).split('T')[0];
+            if (!map[ymd]) {
+                const d = parseYMD(ymd);
+                const label = isNaN(d.getTime())
+                    ? ymd
+                    : d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+                map[ymd] = { sortKey: ymd, label, Present: 0, Late: 0, Absent: 0, Hours: 0 };
+            }
+            if (r.status === 'Present') map[ymd].Present += 1;
+            else if (r.status === 'Late') map[ymd].Late += 1;
+            else if (r.status === 'Absent') map[ymd].Absent += 1;
+            map[ymd].Hours = Number((map[ymd].Hours + (Number(r.total_hours) || 0)).toFixed(1));
+        });
+        const sorted = Object.values(map)
+            .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
+            .slice(-14);
+        return { trendData: sorted, dailyHoursData: sorted.slice(-10) };
+    }, [dateScopedRecords]);
+
+    const donutData = [
+        { name: 'Present', value: presentCount, color: '#2563EB' },
+        { name: 'Late', value: lateCount, color: '#38BDF8' },
+        { name: 'Absent', value: absentCount, color: '#F59E0B' },
+    ];
 
     const handleBulkApprove = async () => {
         if (!selectedRecords.length) return;
         try {
             const response = await api.post('/attendance/bulk-approve', {
                 ids: selectedRecords,
-                status: 'Present'
+                status: 'Present',
             });
             if (response.data?.success) {
                 setSelectedRecords([]);
                 fetchAllAttendance();
             }
         } catch (err) {
-            console.error("Bulk approve error:", err);
+            console.error('Bulk approve error:', err);
         }
     };
 
@@ -265,238 +313,226 @@ const ManageAttendance = () => {
         exportToCSV('mentorlog_attendance_logs.csv', filteredRecords, [
             { header: 'ID', key: 'id' },
             { header: 'Student Name', key: 'student_name' },
-            { header: 'Date', key: 'date', formatter: (val: any) => val ? String(val).split('T')[0] : '' },
+            { header: 'Date', key: 'date', formatter: (val: any) => (val ? String(val).split('T')[0] : '') },
             { header: 'Clock In', key: 'clock_in', formatter: (val: any) => formatTimeString(val) },
             { header: 'Clock Out', key: 'clock_out', formatter: (val: any) => formatTimeString(val) },
-            { header: 'Total Hours', key: 'total_hours', formatter: (val: any) => val ? Number(val).toFixed(2) : '0.00' },
+            { header: 'Total Hours', key: 'total_hours', formatter: (val: any) => (val ? Number(val).toFixed(2) : '0.00') },
             { header: 'Status', key: 'status' },
             { header: 'Approval Status', key: 'approval_status' },
-            { header: 'Remarks', key: 'admin_remarks' }
+            { header: 'Remarks', key: 'admin_remarks' },
         ]);
     };
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
-            
-            {/* Top Title & Primary Action Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            {/* Top Title & Action Header (DORA Style) */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Attendance Logs & Time Tracking</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Real-time verification of intern clock-in/out timestamps, lunch break deductions, and manual approvals</p>
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">
+                        Attendance
+                    </h1>
+                    <p className="text-xs text-slate-500 mt-1">
+                        Track intern attendance, clock-in/out logs, work hours, and manual approvals
+                    </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                     {selectedRecords.length > 0 && (
-                        <button 
+                        <button
                             onClick={handleBulkApprove}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2 active:scale-98 animate-pulse"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                         >
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>Approve Selected ({selectedRecords.length})</span>
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Approve ({selectedRecords.length})</span>
                         </button>
                     )}
 
-                    <button 
-                        onClick={() => setIsDTRModalOpen(true)}
-                        className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2 active:scale-98 cursor-pointer"
-                    >
-                        <Printer className="w-4 h-4 text-blue-400" />
-                        <span>Print DTR (Form 48)</span>
-                    </button>
-
-                    <button 
-                        onClick={fetchAllAttendance}
-                        disabled={loading}
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2 cursor-pointer"
-                    >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-blue-600' : ''}`} />
-                        <span>Refresh Logs</span>
-                    </button>
-
-                    <button 
-                        onClick={handleExportCSV} 
-                        disabled={filteredRecords.length === 0}
-                        className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
-                    >
-                        <Download className="w-4 h-4" />
-                        <span>Export CSV</span>
-                    </button>
-                </div>
-            </div>
-
-            {/* Status Metric Cards Grid with Light Earth Tone Colors */}
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
-                {/* Present */}
-                <div 
-                    onClick={() => setFilterStatus(filterStatus === 'Present' ? 'All' : 'Present')}
-                    className={`rounded-2xl border p-4 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f2f6f3] ${
-                        filterStatus === 'Present' ? 'border-[#2d4a34] ring-2 ring-[#2d4a34]/20 shadow-xs' : 'border-[#d4e2d6] hover:border-[#b0c7b3]'
-                    }`}
-                >
-                    <div className="w-10 h-10 rounded-xl bg-[#e0ece2] border border-[#c0d6c3] text-[#2d4a34] flex items-center justify-center mb-2">
-                        <CheckCircle2 className="w-4 h-4" />
-                    </div>
-                    <span className="text-[10px] font-extrabold text-[#486650] tracking-wider uppercase mb-0.5">
-                        PRESENT
-                    </span>
-                    <span className="text-2xl font-black text-[#243c2a]">
-                        {presentCount}
-                    </span>
-                </div>
-
-                {/* Late */}
-                <div 
-                    onClick={() => setFilterStatus(filterStatus === 'Late' ? 'All' : 'Late')}
-                    className={`rounded-2xl border p-4 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#fcf8f1] ${
-                        filterStatus === 'Late' ? 'border-[#996825] ring-2 ring-[#996825]/20 shadow-xs' : 'border-[#f5e6d2] hover:border-[#e6cb9f]'
-                    }`}
-                >
-                    <div className="w-10 h-10 rounded-xl bg-[#f8ead7] border border-[#edd6b6] text-[#996825] flex items-center justify-center mb-2">
-                        <AlertCircle className="w-4 h-4" />
-                    </div>
-                    <span className="text-[10px] font-extrabold text-[#946e38] tracking-wider uppercase mb-0.5">
-                        LATE
-                    </span>
-                    <span className="text-2xl font-black text-[#6e4614]">
-                        {lateCount}
-                    </span>
-                </div>
-
-                {/* Absent */}
-                <div 
-                    onClick={() => setFilterStatus(filterStatus === 'Absent' ? 'All' : 'Absent')}
-                    className={`rounded-2xl border p-4 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#faf2f4] ${
-                        filterStatus === 'Absent' ? 'border-[#9c4b60] ring-2 ring-[#9c4b60]/20 shadow-xs' : 'border-[#f3d7df] hover:border-[#e2b4c2]'
-                    }`}
-                >
-                    <div className="w-10 h-10 rounded-xl bg-[#f6e1e6] border border-[#ebc8d1] text-[#9c4b60] flex items-center justify-center mb-2">
-                        <XCircle className="w-4 h-4" />
-                    </div>
-                    <span className="text-[10px] font-extrabold text-[#995364] tracking-wider uppercase mb-0.5">
-                        ABSENT
-                    </span>
-                    <span className="text-2xl font-black text-[#6e2f3e]">
-                        {absentCount}
-                    </span>
-                </div>
-
-                {/* Pending Approvals */}
-                <div 
-                    onClick={() => setFilterStatus(filterStatus === 'Pending' ? 'All' : 'Pending')}
-                    className={`rounded-2xl border p-4 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#fffbeb] ${
-                        filterStatus === 'Pending' ? 'border-amber-500 ring-2 ring-amber-500/20 shadow-xs' : 'border-amber-200 hover:border-amber-300'
-                    }`}
-                >
-                    <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center mb-2">
-                        <Clock className="w-4 h-4" />
-                    </div>
-                    <span className="text-[10px] font-extrabold text-amber-800 tracking-wider uppercase mb-0.5">
-                        PENDING
-                    </span>
-                    <span className="text-2xl font-black text-amber-900">
-                        {pendingCount}
-                    </span>
-                </div>
-
-                {/* Total Time Logs */}
-                <div 
-                    onClick={() => setFilterStatus('All')}
-                    className={`rounded-2xl border p-4 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f2f5f7] ${
-                        filterStatus === 'All' ? 'border-[#3d5a6c] ring-2 ring-[#3d5a6c]/20 shadow-xs' : 'border-[#d8e0e4] hover:border-[#b3c2c9]'
-                    }`}
-                >
-                    <div className="w-10 h-10 rounded-xl bg-[#e2eaed] border border-[#c7d5db] text-[#3d5a6c] flex items-center justify-center mb-2">
-                        <Clock className="w-4 h-4" />
-                    </div>
-                    <span className="text-[10px] font-extrabold text-[#4c6a7d] tracking-wider uppercase mb-0.5">
-                        TOTAL LOGS
-                    </span>
-                    <span className="text-2xl font-black text-[#263b48]">
-                        {totalCount}
-                    </span>
-                </div>
-            </div>
-
-            {/* Filter & Control Bar */}
-            <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
-                
-                {/* Left Filter Pill Buttons */}
-                <div className="flex flex-wrap items-center gap-2">
                     <div className="relative">
-                        <select 
+                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                            type="text"
+                            placeholder="Search by intern name or date..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="bg-white border border-slate-200/90 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 transition-all w-56 shadow-2xs"
+                        />
+                    </div>
+
+                    <div className="relative">
+                        <select
                             value={filterStatus}
                             onChange={(e) => setFilterStatus(e.target.value)}
-                            className="appearance-none bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 pr-8 text-xs font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
+                            className="appearance-none bg-white border border-slate-200/90 rounded-xl pl-3 pr-8 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 cursor-pointer shadow-2xs"
                         >
-                            <option value="All">Status: All Logs</option>
-                            <option value="Pending">Pending Review ({pendingCount})</option>
-                            <option value="Present">Present</option>
-                            <option value="Late">Late</option>
-                            <option value="Absent">Absent</option>
+                            <option value="All">Filter: All ({totalCount})</option>
+                            <option value="Present">Present ({presentCount})</option>
+                            <option value="Late">Late ({lateCount})</option>
+                            <option value="Absent">Absent ({absentCount})</option>
+                            <option value="Pending">Pending ({pendingCount})</option>
                         </select>
                         <Filter className="w-3 h-3 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
 
                     <div className="relative">
-                        <select 
+                        <select
                             value={dateRange}
                             onChange={(e) => setDateRange(e.target.value)}
-                            className="appearance-none bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 pr-8 text-xs font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
+                            className="appearance-none bg-white border border-slate-200/90 rounded-xl pl-8 pr-7 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 cursor-pointer shadow-2xs"
                         >
-                            <option value="All">Date Range: All Time</option>
+                            <option value="All">All Time</option>
                             <option value="Today">Today</option>
                             <option value="ThisWeek">Past 7 Days</option>
                             <option value="ThisMonth">This Month</option>
                         </select>
-                        <Filter className="w-3 h-3 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
-                </div>
 
-                {/* Right Search Input */}
-                <div className="relative w-full sm:w-64">
-                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input 
-                        type="text"
-                        placeholder="Search student or date..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 outline-none focus:bg-white focus:border-blue-500 transition-all"
-                    />
+                    <button
+                        onClick={() => setIsDTRModalOpen(true)}
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                        <Printer className="w-3.5 h-3.5 text-[#2563EB]" />
+                        <span>Print DTR</span>
+                    </button>
+
+                    <button
+                        onClick={fetchAllAttendance}
+                        disabled={loading}
+                        title="Refresh Logs"
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-600 p-2 rounded-xl shadow-2xs transition-all cursor-pointer"
+                    >
+                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-blue-600' : ''}`} />
+                    </button>
+
+                    <button
+                        onClick={handleExportCSV}
+                        disabled={filteredRecords.length === 0}
+                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Export Data</span>
+                    </button>
                 </div>
             </div>
 
-            {/* SaaS Table Container */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            {/* 4 DORA-Style Top KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <KpiCard
+                    title="Avg. Attendance Rate"
+                    value={`${attendanceRate}%`}
+                    trendText={`${presentCount} present`}
+                    trendSubtext={`out of ${totalCount} logs`}
+                    trendTone="positive"
+                    active={filterStatus === 'Present'}
+                    onClick={() => setFilterStatus(filterStatus === 'Present' ? 'All' : 'Present')}
+                />
+                <KpiCard
+                    title="Avg. Working Hours"
+                    value={avgHours}
+                    unit="hrs"
+                    trendText="Per shift"
+                    trendSubtext="after lunch deduction"
+                    trendTone="blue"
+                    active={filterStatus === 'All'}
+                    onClick={() => setFilterStatus('All')}
+                />
+                <KpiCard
+                    title="Total Credited Hours"
+                    value={totalHours.toFixed(1)}
+                    unit="hrs"
+                    trendText={`${lateCount} late`}
+                    trendSubtext="clock-ins recorded"
+                    trendTone={lateCount > 0 ? 'warning' : 'positive'}
+                    active={filterStatus === 'Late'}
+                    onClick={() => setFilterStatus(filterStatus === 'Late' ? 'All' : 'Late')}
+                />
+                <KpiCard
+                    title="Absences & Pending"
+                    value={absentCount + pendingCount}
+                    trendText={`${pendingCount} pending`}
+                    trendSubtext={`• ${absentCount} absent logs`}
+                    trendTone={absentCount + pendingCount > 0 ? 'negative' : 'positive'}
+                    active={filterStatus === 'Pending' || filterStatus === 'Absent'}
+                    onClick={() => setFilterStatus(filterStatus === 'Pending' ? 'All' : 'Pending')}
+                />
+            </div>
+
+            {/* DORA Graphs Row: Attendance Trend Line Graph + Status Breakdown Donut */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <SmoothLineChartCard
+                    className="lg:col-span-8"
+                    title="Attendance Trend"
+                    subtitle="Present, Late, and Absent counts over time"
+                    data={trendData}
+                    xKey="label"
+                    height={240}
+                    series={[
+                        { dataKey: 'Present', name: 'Present', color: '#2563EB' },
+                        { dataKey: 'Late', name: 'Late', color: '#38BDF8' },
+                        { dataKey: 'Absent', name: 'Absent', color: '#F59E0B' },
+                    ]}
+                    emptyText="No attendance trend data in this date range."
+                />
+
+                <DonutBreakdownCard
+                    className="lg:col-span-4"
+                    title="Status Breakdown"
+                    subtitle={dateRange === 'All' ? 'All Recorded Logs' : dateRange}
+                    data={donutData}
+                    centerLabel={totalCount}
+                    centerCaption="Total"
+                    height={200}
+                />
+            </div>
+
+            {/* Daily Rendered Hours Bar Graph */}
+            <ModernBarChartCard
+                title="Daily Credited OJT Hours"
+                subtitle="Total intern hours logged per shift day"
+                data={dailyHoursData}
+                xKey="label"
+                series={[{ dataKey: 'Hours', name: 'Hours Rendered', color: '#2563EB' }]}
+                yAxisSuffix="h"
+                height={200}
+                emptyText="No daily hours recorded yet."
+            />
+
+            {/* DORA Attendance Table Container */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Synchronizing time logs...
                     </div>
                 ) : filteredRecords.length === 0 ? (
-                    <div className="py-16 text-center text-slate-500 text-xs font-medium">
-                        No attendance records found.
+                    <div className="py-16 text-center text-slate-400 text-xs font-medium">
+                        No attendance records found matching your filters.
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                    <th className="py-3 px-4 w-10 text-center">
-                                        <input 
+                                <tr className="border-b border-slate-100 text-[12px] font-medium text-slate-400">
+                                    <th className="py-3.5 px-4 w-10 text-center">
+                                        <input
                                             type="checkbox"
-                                            checked={selectedRecords.length === filteredRecords.length && filteredRecords.length > 0}
+                                            checked={
+                                                selectedRecords.length === filteredRecords.length &&
+                                                filteredRecords.length > 0
+                                            }
                                             onChange={toggleSelectAll}
-                                            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                            className="rounded border-slate-300 text-[#2563EB] focus:ring-blue-500"
                                         />
                                     </th>
-                                    <th className="py-3 px-4">Student Contact ↕</th>
-                                    <th className="py-3 px-4">Log Date ↕</th>
-                                    <th className="py-3 px-4">Clock In / Out ↕</th>
-                                    <th className="py-3 px-4">Credit Hours ↕</th>
-                                    <th className="py-3 px-4">Status</th>
-                                    <th className="py-3 px-4 text-center">Approval Actions</th>
+                                    <th className="py-3.5 px-4 font-medium">Intern List</th>
+                                    <th className="py-3.5 px-4 font-medium">Date</th>
+                                    <th className="py-3.5 px-4 font-medium">Check In</th>
+                                    <th className="py-3.5 px-4 font-medium">Check Out</th>
+                                    <th className="py-3.5 px-4 font-medium">Work Hours</th>
+                                    <th className="py-3.5 px-4 font-medium">Status</th>
+                                    <th className="py-3.5 px-4 font-medium text-center">Approval</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                            <tbody className="divide-y divide-slate-100 text-[13px] text-slate-700">
                                 {filteredRecords.map((record) => {
                                     const avatarStyle = getAvatarStyle(record.id);
                                     const initials = getInitials(record.student_name);
@@ -504,100 +540,119 @@ const ManageAttendance = () => {
                                     const isPending = record.approval_status === 'Pending';
 
                                     return (
-                                        <tr key={record.id} className={`hover:bg-slate-50/80 transition-colors ${isChecked ? 'bg-blue-50/30' : ''}`}>
+                                        <tr
+                                            key={record.id}
+                                            className={`hover:bg-[#F6F8FB]/75 transition-colors ${
+                                                isChecked ? 'bg-blue-50/40' : ''
+                                            }`}
+                                        >
                                             <td className="py-3.5 px-4 text-center">
-                                                <input 
+                                                <input
                                                     type="checkbox"
                                                     checked={isChecked}
                                                     onChange={() => toggleSelectRecord(record.id)}
-                                                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                    className="rounded border-slate-300 text-[#2563EB] focus:ring-blue-500"
                                                 />
                                             </td>
-                                            
-                                            {/* Student Column */}
+
                                             <td className="py-3.5 px-4">
                                                 <div className="flex items-center gap-3">
                                                     {record.profile_pic ? (
-                                                        <img 
-                                                            src={getFullPicUrl(record.profile_pic)} 
-                                                            alt={record.student_name} 
-                                                            className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0 shadow-xs" 
+                                                        <img
+                                                            src={getFullPicUrl(record.profile_pic)}
+                                                            alt={record.student_name}
+                                                            className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
                                                         />
                                                     ) : (
-                                                        <div className={`w-8 h-8 rounded-full border flex items-center justify-center font-bold text-xs shrink-0 ${avatarStyle}`}>
+                                                        <div
+                                                            className={`w-8 h-8 rounded-full border flex items-center justify-center font-bold text-[11px] shrink-0 ${avatarStyle}`}
+                                                        >
                                                             {initials}
                                                         </div>
                                                     )}
                                                     <div>
-                                                        <p className="font-bold text-slate-900 leading-tight">{record.student_name || 'System Student'}</p>
-                                                        <p className="text-[10px] text-slate-400 font-mono">Log ID: #{record.id}</p>
+                                                        <p className="font-semibold text-slate-900 leading-tight text-xs">
+                                                            {record.student_name || 'System Student'}
+                                                        </p>
+                                                        <p className="text-[11px] text-slate-400">#{record.id}</p>
                                                     </div>
                                                 </div>
                                             </td>
 
-                                            {/* Log Date */}
-                                            <td className="py-3.5 px-4 font-mono text-slate-600">
-                                                {new Date(record.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                            <td className="py-3.5 px-4 text-xs text-slate-600 tabular-nums">
+                                                {new Date(record.date).toLocaleDateString('en-US', {
+                                                    month: 'short',
+                                                    day: 'numeric',
+                                                    year: 'numeric',
+                                                })}
                                             </td>
 
-                                            {/* Clock In / Out */}
-                                            <td className="py-3.5 px-4">
-                                                <div className="flex flex-col">
-                                                    <span className="font-semibold text-slate-800 flex items-center gap-1">
-                                                        <Clock className="w-3 h-3 text-emerald-600" /> {formatTimeString(record.clock_in)}
-                                                    </span>
-                                                    <span className={`text-[10px] ${record.clock_out ? 'text-slate-500' : 'text-blue-600 font-semibold italic'}`}>
-                                                        {record.clock_out ? `Out: ${formatTimeString(record.clock_out)}` : 'Active Session'}
-                                                    </span>
-                                                </div>
+                                            <td className="py-3.5 px-4 text-xs font-medium text-slate-800 tabular-nums">
+                                                {formatTimeString(record.clock_in)}
                                             </td>
 
-                                            {/* Total Duration with Lunch deduction hint */}
-                                            <td className="py-3.5 px-4">
-                                                <span className="font-mono font-semibold text-slate-800 block">
-                                                    {record.total_hours ? `${Number(record.total_hours).toFixed(2)} HRS` : '---'}
-                                                </span>
-                                                {Number(record.total_hours) >= 8 && (
-                                                    <span className="text-[10px] text-slate-400 font-sans block">-1h lunch break deducted</span>
+                                            <td className="py-3.5 px-4 text-xs tabular-nums">
+                                                {record.clock_out ? (
+                                                    <span className="text-slate-700 font-medium">
+                                                        {formatTimeString(record.clock_out)}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[#2563EB] font-semibold">Active</span>
                                                 )}
                                             </td>
 
-                                            {/* Status Badge */}
+                                            <td className="py-3.5 px-4 text-xs tabular-nums">
+                                                <span className="font-semibold text-slate-800 block">
+                                                    {record.total_hours
+                                                        ? `${Number(record.total_hours).toFixed(2)} hrs`
+                                                        : '--'}
+                                                </span>
+                                                {Number(record.total_hours) >= 8 && (
+                                                    <span className="text-[10px] text-slate-400 block">
+                                                        -1h lunch deducted
+                                                    </span>
+                                                )}
+                                            </td>
+
                                             <td className="py-3.5 px-4">
                                                 <div className="space-y-1">
                                                     {getStatusBadge(record.status, record.approval_status)}
                                                     {record.admin_remarks && (
-                                                        <p className="text-[10px] text-slate-500 italic max-w-xs truncate" title={record.admin_remarks}>
-                                                            Note: {record.admin_remarks}
+                                                        <p
+                                                            className="text-[10px] text-slate-400 italic max-w-[160px] truncate"
+                                                            title={record.admin_remarks}
+                                                        >
+                                                            {record.admin_remarks}
                                                         </p>
                                                     )}
                                                 </div>
                                             </td>
 
-                                            {/* Action Buttons for Approvals */}
                                             <td className="py-3.5 px-4 text-center">
                                                 {isPending ? (
                                                     <div className="flex items-center justify-center gap-1.5">
-                                                        <button 
+                                                        <button
                                                             onClick={() => handleSingleApprove(record.id)}
                                                             disabled={isActionLoading}
-                                                            className="p-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded-lg transition-colors title='Approve'"
+                                                            title="Approve"
+                                                            className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors cursor-pointer"
                                                         >
                                                             <CheckCircle2 className="w-4 h-4" />
                                                         </button>
-                                                        <button 
+                                                        <button
                                                             onClick={() => {
                                                                 setRejectingId(record.id);
                                                                 setRejectRemarks('');
                                                             }}
                                                             disabled={isActionLoading}
-                                                            className="p-1.5 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg transition-colors title='Reject'"
+                                                            title="Reject"
+                                                            className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors cursor-pointer"
                                                         >
                                                             <XCircle className="w-4 h-4" />
                                                         </button>
                                                     </div>
                                                 ) : (
-                                                    <span className="text-[10px] font-semibold text-slate-400">
+                                                    <span className="text-[11px] font-medium text-slate-400">
                                                         {record.approval_status || 'Approved'}
                                                     </span>
                                                 )}
@@ -610,24 +665,25 @@ const ManageAttendance = () => {
                     </div>
                 )}
 
-                {/* Table Footer Pagination */}
-                <div className="bg-slate-50/50 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500">
-                    <div className="flex items-center gap-2">
-                        <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded px-2 py-1 text-xs text-slate-700 outline-none">
-                            <option value="10">10</option>
-                            <option value="20">20</option>
-                            <option value="50">50</option>
-                        </select>
-                        <span>out of {filteredRecords.length} attendance logs</span>
-                    </div>
-
+                {/* Table Footer */}
+                <div className="bg-[#F6F8FB]/60 border-t border-slate-100 px-5 py-3 flex items-center justify-between text-xs text-slate-500">
+                    <span>
+                        Showing <strong className="text-slate-700">{filteredRecords.length}</strong> attendance logs
+                    </span>
                     <div className="flex items-center gap-1.5">
-                        <button className="p-1 rounded border border-slate-200 hover:bg-white disabled:opacity-50" disabled>
+                        <button
+                            className="p-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+                            disabled
+                        >
                             <ChevronLeft className="w-3.5 h-3.5 text-slate-600" />
                         </button>
-                        <button className="px-2.5 py-1 rounded bg-blue-600 text-white font-semibold text-xs">1</button>
-                        <button className="p-1 rounded border border-slate-200 hover:bg-white disabled:opacity-50" disabled>
+                        <button className="px-2.5 py-1 rounded-lg bg-[#2563EB] text-white font-semibold text-xs">
+                            1
+                        </button>
+                        <button
+                            className="p-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+                            disabled
+                        >
                             <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
                         </button>
                     </div>
@@ -636,37 +692,37 @@ const ManageAttendance = () => {
 
             {/* Reject Reason Modal */}
             {rejectingId && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-                    <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+                    <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
                         <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                            <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+                            <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
                                 <XCircle className="w-5 h-5" />
                             </div>
                             <div>
                                 <h3 className="text-base font-bold text-slate-900">Reject Attendance Request</h3>
-                                <p className="text-xs text-slate-500">Please provide a reason for the student</p>
+                                <p className="text-xs text-slate-500">Provide a reason for the intern</p>
                             </div>
                         </div>
 
                         <div className="space-y-1.5">
                             <label className="text-xs font-semibold text-slate-700">Reason / Remarks</label>
-                            <textarea 
+                            <textarea
                                 value={rejectRemarks}
                                 onChange={(e) => setRejectRemarks(e.target.value)}
                                 placeholder="E.g., No proof of fieldwork attached, shift timing discrepancy..."
                                 rows={3}
-                                className="w-full text-xs p-3 border border-slate-200 rounded-xl outline-none focus:border-rose-500 resize-none bg-slate-50"
+                                className="w-full text-xs p-3 border border-slate-200 rounded-xl outline-none focus:border-rose-500 resize-none bg-[#F6F8FB]"
                             />
                         </div>
 
                         <div className="flex justify-end gap-2.5 pt-2">
-                            <button 
+                            <button
                                 onClick={() => setRejectingId(null)}
                                 className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
                             >
                                 Cancel
                             </button>
-                            <button 
+                            <button
                                 onClick={handleSingleReject}
                                 disabled={isActionLoading}
                                 className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-colors shadow-xs cursor-pointer"
@@ -679,9 +735,9 @@ const ManageAttendance = () => {
             )}
 
             {/* Printable DTR Modal */}
-            <PrintableDTRModal 
-                isOpen={isDTRModalOpen} 
-                onClose={() => setIsDTRModalOpen(false)} 
+            <PrintableDTRModal
+                isOpen={isDTRModalOpen}
+                onClose={() => setIsDTRModalOpen(false)}
                 studentName="OJT Master Attendance Ledger"
                 records={filteredRecords}
             />

@@ -4,6 +4,7 @@ import {
     FileText, CheckCircle2, XCircle, Clock, ExternalLink, 
     Edit2, Trash2, Search, Filter, Download, ChevronLeft, ChevronRight, X, ShieldCheck
 } from 'lucide-react';
+import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 
 interface Submission {
     id: number;
@@ -148,6 +149,25 @@ const ManageSubmission = () => {
     const approvedCount = submissions.filter(s => s.status.toLowerCase() === 'approved').length;
     const rejectedCount = submissions.filter(s => s.status.toLowerCase() === 'rejected').length;
     const totalCount = submissions.length;
+    const approvalRate = totalCount > 0 ? Math.round((approvedCount / totalCount) * 100) : 0;
+
+    // Bar Graph: Submissions by Document Type
+    const docTypeCounts: Record<string, number> = {};
+    submissions.forEach(s => {
+        const key = (s.document_type || 'Other').trim();
+        const shortKey = key.length > 16 ? key.slice(0, 16) + '…' : key;
+        docTypeCounts[shortKey] = (docTypeCounts[shortKey] || 0) + 1;
+    });
+    const docTypeBarData = Object.entries(docTypeCounts)
+        .map(([type, count]) => ({ type, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8);
+
+    const statusDonutData = [
+        { name: 'Approved', value: approvedCount, color: '#2563EB' },
+        { name: 'Pending', value: pendingCount, color: '#38BDF8' },
+        { name: 'Rejected', value: rejectedCount, color: '#F59E0B' },
+    ];
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
@@ -155,94 +175,83 @@ const ManageSubmission = () => {
             {/* Top Title & Primary Action Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">OJT Document Submissions</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Verify and manage student intern compliance document submissions</p>
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">OJT Document Submissions</h1>
+                    <p className="text-xs text-slate-500 mt-1">Verify and manage student intern compliance document submissions</p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                     <button 
                         onClick={() => alert("Exporting submissions report...")} 
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2"
+                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-2 cursor-pointer"
                     >
-                        <Download className="w-4 h-4" />
+                        <Download className="w-3.5 h-3.5" />
                         <span>Export Submissions</span>
                     </button>
                 </div>
             </div>
 
-            {/* Status Metric Cards Grid with Light Earth Tone Colors */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {/* Pending Submissions */}
-                <div 
-                    onClick={() => setFilterStatus(filterStatus === 'pending' ? 'All' : 'pending')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#fcf8f1] ${
-                        filterStatus === 'pending' ? 'border-[#996825] ring-2 ring-[#996825]/20 shadow-xs' : 'border-[#f5e6d2] hover:border-[#e6cb9f]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#f8ead7] border border-[#edd6b6] text-[#996825] flex items-center justify-center mb-2.5">
-                        <Clock className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#946e38] tracking-wider uppercase mb-1">
-                        PENDING
-                    </span>
-                    <span className="text-3xl font-black text-[#6e4614]">
-                        {pendingCount}
-                    </span>
-                </div>
-
-                {/* Approved Submissions */}
-                <div 
-                    onClick={() => setFilterStatus(filterStatus === 'approved' ? 'All' : 'approved')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f2f6f3] ${
-                        filterStatus === 'approved' ? 'border-[#2d4a34] ring-2 ring-[#2d4a34]/20 shadow-xs' : 'border-[#d4e2d6] hover:border-[#b0c7b3]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#e0ece2] border border-[#c0d6c3] text-[#2d4a34] flex items-center justify-center mb-2.5">
-                        <CheckCircle2 className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#486650] tracking-wider uppercase mb-1">
-                        APPROVED
-                    </span>
-                    <span className="text-3xl font-black text-[#243c2a]">
-                        {approvedCount}
-                    </span>
-                </div>
-
-                {/* Rejected Submissions */}
-                <div 
-                    onClick={() => setFilterStatus(filterStatus === 'rejected' ? 'All' : 'rejected')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#faf2f4] ${
-                        filterStatus === 'rejected' ? 'border-[#9c4b60] ring-2 ring-[#9c4b60]/20 shadow-xs' : 'border-[#f3d7df] hover:border-[#e2b4c2]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#f6e1e6] border border-[#ebc8d1] text-[#9c4b60] flex items-center justify-center mb-2.5">
-                        <XCircle className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#995364] tracking-wider uppercase mb-1">
-                        REJECTED
-                    </span>
-                    <span className="text-3xl font-black text-[#6e2f3e]">
-                        {rejectedCount}
-                    </span>
-                </div>
-
-                {/* Total Submissions */}
-                <div 
+            {/* 4 DORA-Style KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <KpiCard
+                    title="Total Submissions"
+                    value={totalCount}
+                    trendText={`${approvalRate}%`}
+                    trendSubtext="verified & approved"
+                    trendTone="blue"
+                    active={filterStatus === 'All'}
                     onClick={() => setFilterStatus('All')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f6f4f8] ${
-                        filterStatus === 'All' ? 'border-[#59516e] ring-2 ring-[#59516e]/20 shadow-xs' : 'border-[#e4dfed] hover:border-[#c7bed8]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#eae5f3] border border-[#d6cdcf] text-[#59516e] flex items-center justify-center mb-2.5">
-                        <FileText className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#645b7d] tracking-wider uppercase mb-1">
-                        TOTAL SUBMISSIONS
-                    </span>
-                    <span className="text-3xl font-black text-[#3c364c]">
-                        {totalCount}
-                    </span>
-                </div>
+                />
+                <KpiCard
+                    title="Pending Verification"
+                    value={pendingCount}
+                    trendText={pendingCount > 0 ? 'Needs review' : 'All clear'}
+                    trendSubtext="awaiting action"
+                    trendTone={pendingCount > 0 ? 'warning' : 'positive'}
+                    active={filterStatus === 'pending'}
+                    onClick={() => setFilterStatus(filterStatus === 'pending' ? 'All' : 'pending')}
+                />
+                <KpiCard
+                    title="Approved Documents"
+                    value={approvedCount}
+                    trendText="Compliant"
+                    trendSubtext="cleared for OJT"
+                    trendTone="positive"
+                    active={filterStatus === 'approved'}
+                    onClick={() => setFilterStatus(filterStatus === 'approved' ? 'All' : 'approved')}
+                />
+                <KpiCard
+                    title="Rejected / Re-upload"
+                    value={rejectedCount}
+                    trendText={rejectedCount > 0 ? 'Action needed' : '0 rejected'}
+                    trendSubtext="returned to intern"
+                    trendTone={rejectedCount > 0 ? 'negative' : 'positive'}
+                    active={filterStatus === 'rejected'}
+                    onClick={() => setFilterStatus(filterStatus === 'rejected' ? 'All' : 'rejected')}
+                />
+            </div>
+
+            {/* Analytics Row: Submissions by Document Type Bar Graph + Status Donut */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <ModernBarChartCard
+                    className="lg:col-span-8"
+                    title="Submissions by Document Type"
+                    subtitle="Breakdown of uploaded MOA, Waiver, Medical, and other compliance files"
+                    data={docTypeBarData}
+                    xKey="type"
+                    series={[{ dataKey: 'count', name: 'Files', color: '#2563EB' }]}
+                    barColors={['#2563EB', '#38BDF8', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899']}
+                    height={210}
+                    emptyText="No document submissions uploaded yet."
+                />
+                <DonutBreakdownCard
+                    className="lg:col-span-4"
+                    title="Verification Status"
+                    subtitle="Compliance approval ratio"
+                    data={statusDonutData}
+                    centerLabel={totalCount}
+                    centerCaption="Files"
+                    height={175}
+                />
             </div>
 
             {/* Filter & Control Bar (Automoor Style) */}

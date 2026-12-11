@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { 
-    Star, Trash2, Search, Filter, Download, ChevronLeft, ChevronRight, MessageSquare, Heart, Bug 
+    Star, Trash2, Search, Filter, Download, ChevronLeft, ChevronRight
 } from 'lucide-react';
+import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 
 interface Feedback {
     id: number;
@@ -102,94 +103,98 @@ const ManageFeedback = () => {
     const totalCount = feedbacks.length;
     const bugCount = feedbacks.filter(f => f.category.toLowerCase().includes('bug') || f.category.toLowerCase().includes('issue')).length;
 
+    const ratingBarData = [5, 4, 3, 2, 1].map((star) => ({
+        rating: `${star} ★`,
+        count: feedbacks.filter((f) => f.rating === star).length,
+    }));
+
+    const catColors = ['#2563EB', '#38BDF8', '#10B981', '#F59E0B', '#8B5CF6'];
+    const categoryDonutData = categories.map((cat, i) => ({
+        name: cat,
+        value: feedbacks.filter((f) => f.category === cat).length,
+        color: catColors[i % catColors.length],
+    }));
+
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
             
             {/* Top Title & Primary Action Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">OJT Program Feedback & Ratings</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Review student evaluation ratings, suggestions, and program feedback</p>
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">OJT Program Feedback &amp; Ratings</h1>
+                    <p className="text-xs text-slate-500 mt-1">Review student evaluation ratings, suggestions, and program feedback</p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                     <button 
                         onClick={() => alert("Exporting feedback records...")} 
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2"
+                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-2 cursor-pointer"
                     >
-                        <Download className="w-4 h-4" />
+                        <Download className="w-3.5 h-3.5" />
                         <span>Export Feedback</span>
                     </button>
                 </div>
             </div>
 
-            {/* Status Metric Cards Grid with Light Earth Tone Colors */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {/* 5-Star Reviews */}
-                <div 
+            {/* 4 DORA-Style KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <KpiCard
+                    title="Total Feedbacks"
+                    value={totalCount}
+                    trendText={`${categories.length} categories`}
+                    trendSubtext="submitted by interns"
+                    trendTone="blue"
                     onClick={() => setFilterCategory('All')}
-                    className="bg-[#fcf8f1] border-[#f5e6d2] hover:border-[#e6cb9f] rounded-2xl border p-5 text-center flex flex-col items-center justify-center shadow-xs transition-all hover:shadow-xs cursor-pointer active:scale-98"
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#f8ead7] border border-[#edd6b6] text-[#996825] flex items-center justify-center mb-2.5">
-                        <Star className="w-5 h-5 fill-[#996825]" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#946e38] tracking-wider uppercase mb-1">
-                        5-STAR REVIEWS
-                    </span>
-                    <span className="text-3xl font-black text-[#6e4614]">
-                        {fiveStarCount}
-                    </span>
-                </div>
-
-                {/* Average Rating */}
-                <div 
+                />
+                <KpiCard
+                    title="Average Rating"
+                    value={avgRating}
+                    unit="/ 5.0"
+                    trendText="Satisfaction"
+                    trendSubtext="overall portal score"
+                    trendTone="positive"
                     onClick={() => setFilterCategory('All')}
-                    className="bg-[#f2f6f3] border-[#d4e2d6] hover:border-[#b0c7b3] rounded-2xl border p-5 text-center flex flex-col items-center justify-center shadow-xs transition-all hover:shadow-xs cursor-pointer active:scale-98"
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#e0ece2] border border-[#c0d6c3] text-[#2d4a34] flex items-center justify-center mb-2.5">
-                        <Heart className="w-5 h-5 fill-[#2d4a34]" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#486650] tracking-wider uppercase mb-1">
-                        AVERAGE RATING
-                    </span>
-                    <span className="text-3xl font-black text-[#243c2a]">
-                        {avgRating} <span className="text-xs font-bold text-[#946e38]">★</span>
-                    </span>
-                </div>
-
-                {/* Bug / Issue Reports */}
-                <div 
+                />
+                <KpiCard
+                    title="5-Star Reviews"
+                    value={fiveStarCount}
+                    trendText={totalCount > 0 ? `${Math.round((fiveStarCount / totalCount) * 100)}%` : '0%'}
+                    trendSubtext="top-rated entries"
+                    trendTone="positive"
+                    onClick={() => setFilterCategory('All')}
+                />
+                <KpiCard
+                    title="Bug / Issue Reports"
+                    value={bugCount}
+                    trendText={bugCount > 0 ? 'Needs triage' : '0 open bugs'}
+                    trendSubtext="technical tickets"
+                    trendTone={bugCount > 0 ? 'negative' : 'positive'}
+                    active={filterCategory === 'Bug Report'}
                     onClick={() => setFilterCategory(filterCategory === 'Bug Report' ? 'All' : 'Bug Report')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#faf2f4] ${
-                        filterCategory === 'Bug Report' ? 'border-[#9c4b60] ring-2 ring-[#9c4b60]/20 shadow-xs' : 'border-[#f3d7df] hover:border-[#e2b4c2]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#f6e1e6] border border-[#ebc8d1] text-[#9c4b60] flex items-center justify-center mb-2.5">
-                        <Bug className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#995364] tracking-wider uppercase mb-1">
-                        BUG REPORTS
-                    </span>
-                    <span className="text-3xl font-black text-[#6e2f3e]">
-                        {bugCount}
-                    </span>
-                </div>
+                />
+            </div>
 
-                {/* Total Feedback */}
-                <div 
-                    onClick={() => setFilterCategory('All')}
-                    className="bg-[#f6f4f8] border-[#e4dfed] hover:border-[#c7bed8] rounded-2xl border p-5 text-center flex flex-col items-center justify-center shadow-xs transition-all hover:shadow-xs cursor-pointer active:scale-98"
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#eae5f3] border border-[#d6cdcf] text-[#59516e] flex items-center justify-center mb-2.5">
-                        <MessageSquare className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#645b7d] tracking-wider uppercase mb-1">
-                        TOTAL FEEDBACKS
-                    </span>
-                    <span className="text-3xl font-black text-[#3c364c]">
-                        {totalCount}
-                    </span>
-                </div>
+            {/* Analytics Row: Star Rating Bar Graph + Category Donut */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <ModernBarChartCard
+                    className="lg:col-span-8"
+                    title="Star Rating Distribution"
+                    subtitle="Breakdown of 1 to 5 star student feedback scores"
+                    data={ratingBarData}
+                    xKey="rating"
+                    series={[{ dataKey: 'count', name: 'Reviews', color: '#2563EB' }]}
+                    barColors={['#2563EB', '#38BDF8', '#10B981', '#F59E0B', '#F43F5E']}
+                    height={200}
+                />
+                <DonutBreakdownCard
+                    className="lg:col-span-4"
+                    title="By Category"
+                    subtitle="Feedback topic distribution"
+                    data={categoryDonutData}
+                    centerLabel={totalCount}
+                    centerCaption="Total"
+                    height={165}
+                />
             </div>
 
             {/* Filter & Control Bar (Automoor Style) */}

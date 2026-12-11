@@ -5,6 +5,7 @@ import {
     CheckCircle2, Clock, Hash, Search, Filter, Download, 
     ChevronLeft, ChevronRight, User, AlertCircle
 } from 'lucide-react';
+import { KpiCard } from '../../components/ui/DashboardWidgets';
 
 interface AdminCode {
     id: number;
@@ -124,28 +125,60 @@ const AdminCode = () => {
             {/* Top Title & Primary Action Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Admin Reference Codes</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Generate and manage secure single-use registration codes for admin onboardings</p>
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">Admin Reference Codes</h1>
+                    <p className="text-xs text-slate-500 mt-1">Generate and manage secure single-use registration codes for admin onboardings</p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
+                    <button 
+                        onClick={() => alert("Exporting reference codes...")} 
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2.5 rounded-xl shadow-2xs transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                        title="Export Codes"
+                    >
+                        <Download className="w-3.5 h-3.5 text-[#2563EB]" />
+                        <span>Export</span>
+                    </button>
+
                     <button 
                         onClick={handleGenerate}
                         disabled={loading}
-                        className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2 disabled:opacity-50 active:scale-98"
+                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
                     >
-                        <Plus className="w-4 h-4" />
+                        <Plus className="w-3.5 h-3.5" />
                         <span>{loading ? 'Generating...' : 'Generate New Code'}</span>
                     </button>
-
-                    <button 
-                        onClick={() => alert("Exporting reference codes...")} 
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 p-2.5 rounded-lg shadow-xs transition-all"
-                        title="Export Codes"
-                    >
-                        <Download className="w-4 h-4" />
-                    </button>
                 </div>
+            </div>
+
+            {/* 3 DORA-Style KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <KpiCard
+                    title="Total Codes"
+                    value={codes.length}
+                    trendText="Generated"
+                    trendSubtext="single-use admin keys"
+                    trendTone="blue"
+                    active={filterStatus === 'All'}
+                    onClick={() => setFilterStatus('All')}
+                />
+                <KpiCard
+                    title="Available Codes"
+                    value={codes.filter(c => !c.is_used).length}
+                    trendText="Ready to use"
+                    trendSubtext="valid registration tokens"
+                    trendTone="positive"
+                    active={filterStatus === 'Valid'}
+                    onClick={() => setFilterStatus(filterStatus === 'Valid' ? 'All' : 'Valid')}
+                />
+                <KpiCard
+                    title="Used / Voided"
+                    value={codes.filter(c => c.is_used).length}
+                    trendText="Redeemed"
+                    trendSubtext="consumed tokens"
+                    trendTone="neutral"
+                    active={filterStatus === 'Voided'}
+                    onClick={() => setFilterStatus(filterStatus === 'Voided' ? 'All' : 'Voided')}
+                />
             </div>
 
             {error && (

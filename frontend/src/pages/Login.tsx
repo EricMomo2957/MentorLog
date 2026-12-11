@@ -1,24 +1,24 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { 
-    FiArrowLeft 
-} from 'react-icons/fi';
-import { 
-    Eye, 
-    EyeOff, 
-    Mail, 
-    Lock, 
-    Pencil, 
-    BookOpen, 
-    FileText, 
-    GraduationCap, 
-    ClipboardList, 
-    Award, 
+import { FiArrowLeft } from 'react-icons/fi';
+import {
+    Eye,
+    EyeOff,
+    Mail,
+    Lock,
+    Pencil,
+    BookOpen,
+    FileText,
+    GraduationCap,
+    ClipboardList,
+    Award,
     BookMarked,
     PenTool,
-    Sparkles
+    Sparkles,
+    AlertCircle,
+    ArrowRight
 } from 'lucide-react';
-import mentorLogLogo from '../assets/mentorlogOption.png'; 
+import mentorLogLogo from '../assets/mentorlogOption.png';
 import api from '../services/api';
 import Footer from '../components/Footer';
 
@@ -37,16 +37,16 @@ const Login = () => {
         e.preventDefault();
         setError('');
         setLoading(true);
-        
+
         try {
             const response = await api.post('/auth/login', formData);
-            
+
             if (response.data?.success) {
                 const { token, user } = response.data;
                 localStorage.setItem('token', token);
                 localStorage.setItem('role', user.role);
-                localStorage.setItem('userName', user.full_name || user.name); 
-                localStorage.setItem('userId', String(user.id)); 
+                localStorage.setItem('userName', user.full_name || user.name);
+                localStorage.setItem('userId', String(user.id));
 
                 if (user.role === 'admin') {
                     navigate('/admin-dashboard');
@@ -56,227 +56,193 @@ const Login = () => {
             }
         } catch (err: any) {
             setError(err.response?.data?.message || 'Invalid credentials or connection error');
-        } finally { 
-            setLoading(false); 
+        } finally {
+            setLoading(false);
         }
     };
 
     return (
-        <div className="min-h-screen w-full relative bg-[#040812] text-slate-100 font-sans overflow-hidden flex flex-col justify-between items-center p-4 sm:p-6 select-none">
-            
-            {/* ========================================================= */}
-            {/* 1. DYNAMIC FLOATING ANIMATED BACKGROUND ICONS & GLOWS     */}
-            {/* ========================================================= */}
-            {/* Ambient Background Glows */}
-            <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-emerald-500/10 blur-[140px] rounded-full pointer-events-none animate-pulse-glow" />
-            <div className="absolute bottom-10 left-10 w-96 h-96 bg-teal-600/10 blur-[130px] rounded-full pointer-events-none" />
-            <div className="absolute top-10 right-10 w-96 h-96 bg-blue-600/10 blur-[130px] rounded-full pointer-events-none" />
+        <div className="min-h-screen w-full relative bg-[#F6F8FB] text-slate-800 font-sans overflow-x-hidden flex flex-col justify-between items-center select-none">
+            {/* Subtle Ambient Light Blobs */}
+            <div className="fixed top-[-120px] left-1/2 -translate-x-1/2 w-[680px] h-[420px] bg-blue-500/8 blur-[120px] rounded-full pointer-events-none" />
+            <div className="fixed bottom-10 left-10 w-80 h-80 bg-sky-400/8 blur-[110px] rounded-full pointer-events-none" />
+            <div className="fixed top-20 right-10 w-80 h-80 bg-indigo-400/8 blur-[110px] rounded-full pointer-events-none" />
 
-            {/* Floating OJT / Education Icons (Pencil, Book, Note, Cap, etc.) */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                {/* Pencil - Top Left */}
-                <div className="absolute top-16 left-[10%] text-emerald-400/20 animate-float-slow" style={{ animationDelay: '0s' }}>
-                    <Pencil className="w-10 h-10 transform -rotate-12" />
+            {/* Subtle Floating OJT Education Icons */}
+            <div className="fixed inset-0 pointer-events-none overflow-hidden">
+                <div className="absolute top-20 left-[9%] text-blue-500/12 animate-float-slow">
+                    <Pencil className="w-9 h-9 -rotate-12" />
                 </div>
-
-                {/* BookOpen - Top Right */}
-                <div className="absolute top-24 right-[12%] text-emerald-400/25 animate-float-reverse" style={{ animationDelay: '1s' }}>
-                    <BookOpen className="w-12 h-12 transform rotate-12" />
+                <div className="absolute top-28 right-[11%] text-sky-500/15 animate-float-reverse" style={{ animationDelay: '1s' }}>
+                    <BookOpen className="w-11 h-11 rotate-12" />
                 </div>
-
-                {/* FileText (Note/Logbook) - Middle Left */}
-                <div className="absolute top-[42%] left-[8%] text-teal-400/20 animate-float-reverse" style={{ animationDelay: '2s' }}>
-                    <FileText className="w-14 h-14 transform -rotate-45" />
+                <div className="absolute top-[44%] left-[7%] text-indigo-500/10 animate-float-reverse" style={{ animationDelay: '2s' }}>
+                    <FileText className="w-12 h-12 -rotate-12" />
                 </div>
-
-                {/* GraduationCap - Middle Right */}
-                <div className="absolute top-[48%] right-[8%] text-emerald-500/20 animate-float-slow" style={{ animationDelay: '1.5s' }}>
-                    <GraduationCap className="w-14 h-14 transform rotate-12" />
+                <div className="absolute top-[48%] right-[8%] text-blue-500/12 animate-float-slow" style={{ animationDelay: '1.5s' }}>
+                    <GraduationCap className="w-12 h-12 rotate-12" />
                 </div>
-
-                {/* ClipboardList - Bottom Left */}
-                <div className="absolute bottom-20 left-[14%] text-emerald-400/20 animate-float-slow" style={{ animationDelay: '3s' }}>
-                    <ClipboardList className="w-12 h-12 transform rotate-6" />
+                <div className="absolute bottom-28 left-[13%] text-blue-500/10 animate-float-slow" style={{ animationDelay: '3s' }}>
+                    <ClipboardList className="w-10 h-10 rotate-6" />
                 </div>
-
-                {/* Award - Bottom Right */}
-                <div className="absolute bottom-24 right-[15%] text-teal-400/25 animate-float-reverse" style={{ animationDelay: '2.5s' }}>
-                    <Award className="w-11 h-11 transform -rotate-12" />
+                <div className="absolute bottom-28 right-[14%] text-sky-500/12 animate-float-reverse" style={{ animationDelay: '2.5s' }}>
+                    <Award className="w-10 h-10 -rotate-12" />
                 </div>
-
-                {/* PenTool - Top Center-Left */}
-                <div className="absolute top-12 left-[32%] text-emerald-400/15 animate-float-slow" style={{ animationDelay: '4s' }}>
-                    <PenTool className="w-8 h-8 transform rotate-45" />
+                <div className="absolute top-14 left-[32%] text-blue-400/10 animate-float-slow" style={{ animationDelay: '4s' }}>
+                    <PenTool className="w-7 h-7 rotate-45" />
                 </div>
-
-                {/* BookMarked - Bottom Center-Right */}
-                <div className="absolute bottom-12 right-[34%] text-emerald-300/15 animate-float-reverse" style={{ animationDelay: '3.5s' }}>
-                    <BookMarked className="w-9 h-9 transform -rotate-12" />
+                <div className="absolute bottom-16 right-[32%] text-indigo-400/10 animate-float-reverse" style={{ animationDelay: '3.5s' }}>
+                    <BookMarked className="w-8 h-8 -rotate-12" />
                 </div>
-
-                {/* Sparkles - Center Floating Details */}
-                <div className="absolute top-1/3 right-[28%] text-emerald-300/20 animate-float-slow" style={{ animationDelay: '0.8s' }}>
-                    <Sparkles className="w-7 h-7" />
+                <div className="absolute top-1/3 right-[26%] text-blue-400/12 animate-float-slow" style={{ animationDelay: '0.8s' }}>
+                    <Sparkles className="w-6 h-6" />
                 </div>
             </div>
 
-            {/* ========================================================= */}
-            {/* 2. TOP BAR & BRAND HEADER                                 */}
-            {/* ========================================================= */}
-            <div className="w-full max-w-4xl flex justify-between items-center z-20 pt-2 pb-4">
-                {/* Back to Home Button */}
-                <button 
-                    onClick={() => navigate('/')}
-                    className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors text-xs font-bold uppercase tracking-wider group cursor-pointer bg-slate-900/60 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-800/80 hover:border-slate-700"
-                >
-                    <FiArrowLeft className="text-sm group-hover:-translate-x-1 transition-transform" /> 
-                    <span>Back to Home</span>
-                </button>
-            </div>
+            {/* Top Navigation Bar */}
+            <header className="w-full bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+                <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+                    <button
+                        onClick={() => navigate('/')}
+                        className="flex items-center gap-2 text-slate-600 hover:text-slate-900 transition-colors text-xs font-semibold group cursor-pointer bg-[#F6F8FB] hover:bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200/80"
+                    >
+                        <FiArrowLeft className="text-sm group-hover:-translate-x-0.5 transition-transform" />
+                        <span>Back to Home</span>
+                    </button>
 
-            {/* ========================================================= */}
-            {/* 3. CENTERED LOGIN MODAL (MATCHING USER'S SAMPLE PHOTO)    */}
-            {/* ========================================================= */}
-            <div className="w-full flex-1 flex flex-col items-center justify-center z-20 my-auto py-4">
-                
-                {/* Header above the card */}
-                <div className="flex flex-col items-center text-center mb-6">
-                    <div className="flex items-center gap-3 mb-2">
-                        <img 
-                            src={mentorLogLogo} 
-                            alt="MentorLog Logo" 
-                            className="w-10 h-10 object-contain drop-shadow-[0_0_15px_rgba(16,185,129,0.4)]" 
-                        />
-                        <span className="text-3xl font-black tracking-tight text-white">
-                            Mentor<span className="text-emerald-400">Log</span>
+                    <Link
+                        to="/portal"
+                        className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
+                    >
+                        Switch Portal →
+                    </Link>
+                </div>
+            </header>
+
+            {/* Centered Modern Login Card */}
+            <main className="w-full flex-1 flex flex-col items-center justify-center z-20 px-4 py-10 sm:py-14">
+                {/* Brand Lockup */}
+                <div className="flex flex-col items-center text-center mb-7">
+                    <div className="flex items-center gap-2.5 mb-2">
+                        <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shadow-2xs">
+                            <img src={mentorLogLogo} alt="MentorLog Logo" className="w-6 h-6 object-contain" />
+                        </div>
+                        <span className="text-2xl font-black tracking-tight text-[#2563EB]">
+                            MENTOR<span className="text-slate-900">LOG</span>
                         </span>
                     </div>
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.25em] text-slate-400">
-                        FLOWING CONNECTION. EFFICIENT OJT MANAGEMENT
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                        Modern OJT &amp; Internship Management
                     </p>
                 </div>
 
-                {/* Centered Login Card Container */}
-                <div className="w-full max-w-[420px] bg-[#090e1a]/90 backdrop-blur-2xl border border-slate-800/90 rounded-3xl p-7 sm:p-9 shadow-[0_20px_60px_rgba(0,0,0,0.8)] relative">
-                    
-                    {/* Inner Subtle Emerald Accent Line at Top */}
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-[3px] bg-linear-to-r from-transparent via-emerald-500/80 to-transparent rounded-full" />
-
+                {/* Crisp White Card Container */}
+                <div className="w-full max-w-[430px] bg-white border border-slate-200/85 rounded-2xl p-7 sm:p-9 shadow-[0_1px_3px_rgba(16,24,40,0.04),0_12px_32px_-8px_rgba(15,23,42,0.08)] relative">
                     <div className="mb-6">
-                        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-1.5">
-                            OJT Portal Login
+                        <h1 className="text-[22px] font-bold text-slate-900 tracking-tight">
+                            Welcome back
                         </h1>
-                        <p className="text-slate-400 text-xs font-medium">
-                            Please enter your credentials to access your account.
+                        <p className="text-slate-500 text-xs mt-1">
+                            Enter your credentials to access your MentorLog portal.
                         </p>
                     </div>
 
                     {/* Error Banner */}
                     {error && (
-                        <div className="mb-5 bg-red-500/10 border border-red-500/30 text-red-400 p-3.5 rounded-xl text-xs flex items-center gap-2.5 animate-shake">
-                            <span className="text-sm">⚠️</span> 
+                        <div className="mb-5 bg-rose-50 border border-rose-200/90 text-rose-700 p-3.5 rounded-xl text-xs flex items-center gap-2.5">
+                            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                             <span className="font-medium">{error}</span>
                         </div>
                     )}
 
                     {/* Login Form */}
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        
-                        {/* EMAIL / USERNAME INPUT */}
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 ml-1">
-                                EMAIL ADDRESS / USERNAME
+                            <label className="text-[11px] font-semibold text-slate-600 block">
+                                Email Address
                             </label>
                             <div className="relative">
-                                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                                     <Mail className="w-4 h-4" />
                                 </div>
-                                <input 
-                                    type="email" 
-                                    name="email" 
-                                    placeholder="Enter your email" 
+                                <input
+                                    type="email"
+                                    name="email"
+                                    placeholder="name@university.edu"
                                     value={formData.email}
-                                    onChange={handleChange} 
-                                    required 
-                                    className="w-full py-3.5 pl-10 pr-4 rounded-xl bg-[#040812] border border-slate-800 text-white placeholder-slate-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all text-sm font-medium" 
+                                    onChange={handleChange}
+                                    required
+                                    className="w-full py-3 pl-10 pr-4 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15 outline-none transition-all text-sm font-medium"
                                 />
                             </div>
                         </div>
 
-                        {/* PASSWORD INPUT */}
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 ml-1">
-                                PASSWORD
-                            </label>
+                            <div className="flex items-center justify-between">
+                                <label className="text-[11px] font-semibold text-slate-600">
+                                    Password
+                                </label>
+                                <Link
+                                    to="/forgot-password"
+                                    className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
+                                >
+                                    Forgot password?
+                                </Link>
+                            </div>
                             <div className="relative">
-                                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                                     <Lock className="w-4 h-4" />
                                 </div>
-                                <input 
-                                    type={showPassword ? "text" : "password"} 
-                                    name="password" 
-                                    placeholder="••••••••••••" 
+                                <input
+                                    type={showPassword ? 'text' : 'password'}
+                                    name="password"
+                                    placeholder="Enter your password"
                                     value={formData.password}
-                                    onChange={handleChange} 
-                                    required 
-                                    className="w-full py-3.5 pl-10 pr-11 rounded-xl bg-[#040812] border border-slate-800 text-white placeholder-slate-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all text-sm font-medium" 
+                                    onChange={handleChange}
+                                    required
+                                    className="w-full py-3 pl-10 pr-11 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15 outline-none transition-all text-sm font-medium"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200 transition-colors p-1 cursor-pointer"
-                                    title={showPassword ? "Hide password" : "Show password"}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors p-1 cursor-pointer"
+                                    title={showPassword ? 'Hide password' : 'Show password'}
                                 >
                                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                 </button>
                             </div>
                         </div>
 
-                        {/* FORGOT PASSWORD LINK - RIGHT ALIGNED UNDER PASSWORD */}
-                        <div className="flex justify-end pt-0.5">
-                            <Link 
-                                to="/forgot-password" 
-                                className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
-                            >
-                                Forgot Password?
-                            </Link>
-                        </div>
-
-                        {/* LOGIN BUTTON */}
-                        <button 
-                            type="submit" 
+                        <button
+                            type="submit"
                             disabled={loading}
-                            className="w-full mt-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 rounded-xl transition-all shadow-lg shadow-emerald-500/20 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm tracking-wide"
+                            className="w-full mt-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-blue-600/20 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm flex items-center justify-center gap-2"
                         >
-                            {loading ? 'Authenticating...' : 'Login'}
+                            <span>{loading ? 'Signing in...' : 'Sign In'}</span>
+                            {!loading && <ArrowRight className="w-4 h-4" />}
                         </button>
                     </form>
 
-                    {/* CREATE ACCOUNT SECTION BELOW */}
-                    <div className="mt-6 pt-5 border-t border-slate-800/80 text-center">
-                        <p className="text-xs font-medium text-slate-400">
-                            Don't have an account?{' '}
-                            <Link 
-                                to="/register" 
-                                className="text-emerald-400 hover:text-emerald-300 font-extrabold hover:underline transition-colors"
+                    {/* Footer Redirect */}
+                    <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+                        <p className="text-xs font-medium text-slate-500">
+                            Don&apos;t have an account?{' '}
+                            <Link
+                                to="/register"
+                                className="text-[#2563EB] hover:text-[#1D4ED8] font-semibold hover:underline transition-colors"
                             >
-                                Create one
+                                Create an account
                             </Link>
                         </p>
                     </div>
-
                 </div>
-            </div>
+            </main>
 
-            {/* ========================================================= */}
-            {/* 4. FOOTER                                                 */}
-            {/* ========================================================= */}
-            <div className="w-full mt-10 z-20">
+            <div className="w-full z-20">
                 <Footer />
             </div>
-
         </div>
     );
 };
 
-export default Login;
+export default Login;

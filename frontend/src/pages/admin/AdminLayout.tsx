@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import logoPhoto from '../../assets/mentorlogOption.png'; 
+import logoPhoto from '../../assets/mentorlogOption.png';
 import api from '../../services/api';
 import { NotificationDropdown } from '../../components/NotificationDropdown';
-import { 
-    LayoutDashboard, CheckSquare, Users, FileText, CalendarCheck, 
-    Megaphone, Inbox, HelpCircle, MessageSquare, Key, 
+import {
+    LayoutDashboard, CheckSquare, Users, FileText, CalendarCheck,
+    Megaphone, Inbox, HelpCircle, MessageSquare, Key,
     Calendar, ShieldAlert, Code2, Settings, LogOut, Search,
-    ChevronLeft, ChevronRight, Award, BarChart3
+    PanelLeftClose, PanelLeftOpen, Award, BarChart3, ChevronRight,
+    Mail, Download, X
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -34,9 +35,14 @@ const getFullPicUrl = (path?: string) => {
 const AdminLayout = ({ children }: AdminLayoutProps) => {
     const navigate = useNavigate();
     const location = useLocation();
-    const [showLogoutModal, setShowLogoutModal] = useState(false); 
-    const [userName, setUserName] = useState<string>(localStorage.getItem('userName') || 'Vitalji');
+    const [showLogoutModal, setShowLogoutModal] = useState(false);
+    const [userName, setUserName] = useState<string>(localStorage.getItem('userName') || 'Administrator');
+    const [userEmail, setUserEmail] = useState<string>('admin@mentorlog.edu');
     const [userPic, setUserPic] = useState<string | undefined>(undefined);
+
+    // Quick Search Modal (Cmd+K / Ctrl+K)
+    const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
+    const [quickQuery, setQuickQuery] = useState('');
 
     const fetchAdminProfile = useCallback(async () => {
         try {
@@ -47,12 +53,15 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                     setUserName(userData.full_name);
                     localStorage.setItem('userName', userData.full_name);
                 }
+                if (userData.email) {
+                    setUserEmail(userData.email);
+                }
                 if (userData.profile_pic) {
                     setUserPic(userData.profile_pic);
                 }
             }
         } catch (err) {
-            console.error("Admin Profile Fetch Error:", err);
+            console.error('Admin Profile Fetch Error:', err);
         }
     }, []);
 
@@ -63,9 +72,20 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             fetchAdminProfile();
         };
 
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                setIsQuickSearchOpen((prev) => !prev);
+            } else if (e.key === 'Escape') {
+                setIsQuickSearchOpen(false);
+            }
+        };
+
         window.addEventListener('profileUpdated', handleProfileUpdate);
+        window.addEventListener('keydown', handleKeyDown);
         return () => {
             window.removeEventListener('profileUpdated', handleProfileUpdate);
+            window.removeEventListener('keydown', handleKeyDown);
         };
     }, [fetchAdminProfile]);
 
@@ -74,7 +94,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     });
 
     const toggleSidebar = () => {
-        setIsCollapsed(prev => {
+        setIsCollapsed((prev) => {
             const next = !prev;
             localStorage.setItem('mentorlog_admin_sidenav_collapsed', String(next));
             return next;
@@ -93,157 +113,158 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
 
     const navGroups: NavGroup[] = [
         {
-            title: "CORE",
+            title: 'OVERVIEW',
             items: [
                 { path: '/admin-dashboard', label: 'Dashboard', icon: LayoutDashboard },
+                { path: '/weekly-reports', label: 'Reports & Journals', icon: BarChart3 },
+                { path: '/admin-calendar', label: 'Calendar', icon: Calendar },
+            ],
+        },
+        {
+            title: 'PEOPLE & OJT',
+            items: [
+                { path: '/manage-students', label: 'Interns', icon: Users },
+                { path: '/manage-attendance', label: 'Attendance', icon: CalendarCheck },
                 { path: '/manage-tasks', label: 'OJT Tasks', icon: CheckSquare },
-                { path: '/manage-students', label: 'Manage Interns', icon: Users },
-            ]
+                { path: '/manage-evaluations', label: 'Evaluations', icon: Award },
+            ],
         },
         {
-            title: "MANAGEMENT",
+            title: 'RESOURCES',
             items: [
-                { path: '/weekly-reports', label: 'Weekly Journals & Reports', icon: BarChart3 },
                 { path: '/admin/manage-submissions', label: 'Submissions', icon: FileText },
-                { path: '/manage-attendance', label: 'Attendance Logs', icon: CalendarCheck },
-                { path: '/manage-evaluations', label: 'Intern Evaluations', icon: Award },
                 { path: '/manage-requests', label: 'Service Requests', icon: Inbox },
-            ]
-        },
-        {
-            title: "COMMUNICATION",
-            items: [
+                { path: '/manage-announcements', label: 'Announcements', icon: Megaphone },
+                { path: '/admin/ask-question', label: 'Question Inbox', icon: HelpCircle },
                 { path: '/manage-feedback', label: 'Student Feedback', icon: MessageSquare },
-                { path: '/manage-forgot-password', label: 'Password Resets', icon: Key },
-            ]
+            ],
         },
         {
-            title: "AUDIT & UTILITIES",
+            title: 'SYSTEM',
             items: [
-                { path: '/manage-audit-logs', label: 'System Audit Logs', icon: ShieldAlert },
                 { path: '/admin/manage-codes', label: 'Reference Codes', icon: Code2 },
-            ]
-        }
+                { path: '/manage-forgot-password', label: 'Password Resets', icon: Key },
+                { path: '/manage-audit-logs', label: 'Audit Logs', icon: ShieldAlert },
+                { path: '/admin-settings', label: 'Settings', icon: Settings },
+            ],
+        },
     ];
 
     const currentPath = location.pathname;
+    let currentSectionLabel = 'Overview';
     let currentPageLabel = 'Dashboard';
-    
-    const allNavItems = [
-        ...navGroups.flatMap(g => g.items),
-        { path: '/manage-announcements', label: 'Announcements', icon: Megaphone },
-        { path: '/admin/ask-question', label: 'Question Inbox', icon: HelpCircle },
-        { path: '/admin-calendar', label: 'Admin Calendar', icon: Calendar },
-        { path: '/admin-settings', label: 'Settings', icon: Settings },
-        { path: '/admin-profile', label: 'My Profile', icon: Settings }
+
+    const allNavItems: Array<NavItem & { section: string }> = [
+        ...navGroups.flatMap((g) =>
+            g.items.map((item) => ({
+                ...item,
+                section: g.title.charAt(0) + g.title.slice(1).toLowerCase(),
+            }))
+        ),
+        { path: '/admin-profile', label: 'My Profile', icon: Settings, section: 'Account' },
     ];
 
-    allNavItems.forEach(item => {
-        if (item.path === currentPath) currentPageLabel = item.label;
+    allNavItems.forEach((item) => {
+        if (item.path === currentPath) {
+            currentPageLabel = item.label;
+            currentSectionLabel = item.section;
+        }
     });
+
+    const filteredQuickLinks = allNavItems.filter(
+        (item) =>
+            item.label.toLowerCase().includes(quickQuery.toLowerCase()) ||
+            item.section.toLowerCase().includes(quickQuery.toLowerCase())
+    );
 
     const picUrl = userPic ? getFullPicUrl(userPic) : null;
 
     return (
-        <div className="flex min-h-screen bg-[#f8fafc] text-slate-800 font-sans selection:bg-blue-500/20">
-            
-            {/* --- SIDEBAR (Dark Navy Automoor Theme) --- */}
-            <aside className={`bg-[#0b1329] text-slate-300 flex flex-col sticky top-0 h-screen z-50 shrink-0 border-r border-slate-800 shadow-xl transition-all duration-300 ${isCollapsed ? 'w-20' : 'w-64'}`}>
-                
+        <div className="flex min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-blue-500/20">
+            {/* --- CRISP WHITE DORA-STYLE SIDEBAR --- */}
+            <aside
+                className={`bg-white text-slate-600 flex flex-col sticky top-0 h-screen z-50 shrink-0 border-r border-slate-200/80 transition-all duration-300 ${
+                    isCollapsed ? 'w-[76px]' : 'w-[252px]'
+                }`}
+            >
                 {/* Brand Header */}
-                <div className={`flex items-center justify-between border-b border-slate-800/60 ${isCollapsed ? 'p-3 justify-center' : 'p-5'}`}>
+                <div
+                    className={`h-16 flex items-center border-b border-slate-100 shrink-0 ${
+                        isCollapsed ? 'px-3 justify-center gap-1' : 'px-5 justify-between'
+                    }`}
+                >
                     {!isCollapsed ? (
-                        <div className="flex items-center gap-3 overflow-hidden">
-                            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-600/30 shrink-0">
-                                <img src={logoPhoto} alt="Logo" className="w-6 h-6 object-contain rounded" />
+                        <Link to="/admin-dashboard" className="flex items-center gap-2.5 overflow-hidden group">
+                            <div className="w-8 h-8 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shrink-0 shadow-2xs">
+                                <img src={logoPhoto} alt="MentorLog" className="w-5 h-5 object-contain" />
                             </div>
                             <div className="min-w-0">
-                                <h2 className="text-base font-black tracking-tight text-white leading-none truncate">MentorLog</h2>
-                                <span className="text-[10px] text-slate-400 font-medium truncate block">Enterprise Suite</span>
+                                <span className="text-[16px] font-black tracking-tight text-[#2563EB] leading-none block truncate">
+                                    MENTORLOG
+                                </span>
+                                <span className="text-[10px] text-slate-400 font-medium block mt-0.5 truncate">
+                                    Admin Workspace
+                                </span>
                             </div>
-                        </div>
+                        </Link>
                     ) : (
-                        <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-600/30 shrink-0" title="MentorLog Enterprise">
-                            <img src={logoPhoto} alt="Logo" className="w-6 h-6 object-contain rounded" />
-                        </div>
+                        <Link
+                            to="/admin-dashboard"
+                            className="w-8 h-8 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shrink-0"
+                            title="MentorLog Admin"
+                        >
+                            <img src={logoPhoto} alt="MentorLog" className="w-5 h-5 object-contain" />
+                        </Link>
                     )}
 
-                    {/* Toggle Bar Button */}
                     <button
                         onClick={toggleSidebar}
-                        className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-all cursor-pointer shadow-xs shrink-0"
-                        title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                        title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
                     >
-                        {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+                        {isCollapsed ? (
+                            <PanelLeftOpen className="w-4 h-4" />
+                        ) : (
+                            <PanelLeftClose className="w-4 h-4" />
+                        )}
                     </button>
                 </div>
 
-                {/* Sidenav Admin Profile Card */}
-                {!isCollapsed ? (
-                    <div className="mx-4 my-4 p-3 bg-slate-900/80 border border-slate-800 rounded-xl flex items-center gap-3">
-                        <Link to="/admin-profile" className="shrink-0 hover:opacity-80 transition-opacity">
-                            {picUrl ? (
-                                <img 
-                                    src={picUrl} 
-                                    alt={userName} 
-                                    className="w-10 h-10 rounded-full object-cover border border-amber-400/40 shadow-xs" 
-                                />
-                            ) : (
-                                <div className="w-10 h-10 rounded-full bg-amber-600 text-white font-bold text-xs flex items-center justify-center border border-amber-400/30">
-                                    {userName.charAt(0).toUpperCase()}
-                                </div>
-                            )}
-                        </Link>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-white truncate leading-tight">{userName}</p>
-                            <p className="text-[10px] text-amber-400 truncate font-semibold">Administrator</p>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="mx-2 my-4 flex justify-center">
-                        <Link to="/admin-profile" title={`${userName} (Administrator)`} className="hover:opacity-80 transition-opacity">
-                            {picUrl ? (
-                                <img 
-                                    src={picUrl} 
-                                    alt={userName} 
-                                    className="w-10 h-10 rounded-full object-cover border border-amber-400/40 shadow-xs" 
-                                />
-                            ) : (
-                                <div className="w-10 h-10 rounded-full bg-amber-600 text-white font-bold text-xs flex items-center justify-center border border-amber-400/30">
-                                    {userName.charAt(0).toUpperCase()}
-                                </div>
-                            )}
-                        </Link>
-                    </div>
-                )}
-
                 {/* Navigation Menu */}
-                <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 no-scrollbar">
                     {navGroups.map((group) => (
-                        <div key={group.title} className="space-y-1">
+                        <div key={group.title} className="space-y-0.5">
                             {!isCollapsed ? (
-                                <h3 className="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">
+                                <h3 className="px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.08em] mb-1.5">
                                     {group.title}
                                 </h3>
                             ) : (
-                                <div className="h-px bg-slate-800/60 my-2 mx-1" />
+                                <div className="h-px bg-slate-100 my-2 mx-2" />
                             )}
                             {group.items.map((link) => {
                                 const isActive = location.pathname === link.path;
                                 const IconComponent = link.icon;
                                 return (
-                                    <Link 
+                                    <Link
                                         key={link.path}
-                                        to={link.path} 
+                                        to={link.path}
                                         title={isCollapsed ? link.label : undefined}
-                                        className={`flex items-center gap-3 ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3.5 py-2.5'} rounded-xl text-xs font-medium transition-all group ${
-                                            isActive 
-                                            ? 'text-white bg-[#1e293b] font-semibold shadow-inner' 
-                                            : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                                        className={`flex items-center gap-3 ${
+                                            isCollapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2'
+                                        } rounded-xl text-[13px] transition-all group ${
+                                            isActive
+                                                ? 'bg-[#EBF3FF] text-[#2563EB] font-semibold'
+                                                : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900'
                                         }`}
                                     >
-                                        <IconComponent className={`w-4 h-4 transition-colors shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-400 group-hover:text-slate-200'}`} />
-                                        {!isCollapsed && <span>{link.label}</span>}
+                                        <IconComponent
+                                            className={`w-[17px] h-[17px] transition-colors shrink-0 ${
+                                                isActive
+                                                    ? 'text-[#2563EB]'
+                                                    : 'text-slate-400 group-hover:text-slate-600'
+                                            }`}
+                                        />
+                                        {!isCollapsed && <span className="truncate">{link.label}</span>}
                                     </Link>
                                 );
                             })}
@@ -251,151 +272,211 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                     ))}
                 </nav>
 
-                {/* Bottom Options (Announcements, Question Inbox, Admin Calendar, Settings & Logout) */}
-                <div className="p-3 border-t border-slate-800/80 space-y-1 shrink-0">
-                    <Link
-                        to="/manage-announcements"
-                        title={isCollapsed ? "Announcements" : undefined}
-                        className={`flex items-center gap-3 ${isCollapsed ? 'justify-center p-2.5' : 'px-3.5 py-2'} rounded-xl text-xs font-medium transition-all ${
-                            location.pathname === '/manage-announcements'
-                            ? 'text-white bg-[#1e293b] font-semibold shadow-inner'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-                        }`}
-                    >
-                        <Megaphone className={`w-4 h-4 shrink-0 ${location.pathname === '/manage-announcements' ? 'text-blue-400' : 'text-slate-400'}`} />
-                        {!isCollapsed && <span>Announcements</span>}
-                    </Link>
-
-                    <Link
-                        to="/admin/ask-question"
-                        title={isCollapsed ? "Question Inbox" : undefined}
-                        className={`flex items-center gap-3 ${isCollapsed ? 'justify-center p-2.5' : 'px-3.5 py-2'} rounded-xl text-xs font-medium transition-all ${
-                            location.pathname === '/admin/ask-question'
-                            ? 'text-white bg-[#1e293b] font-semibold shadow-inner'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-                        }`}
-                    >
-                        <HelpCircle className={`w-4 h-4 shrink-0 ${location.pathname === '/admin/ask-question' ? 'text-blue-400' : 'text-slate-400'}`} />
-                        {!isCollapsed && <span>Question Inbox</span>}
-                    </Link>
-
-                    <Link
-                        to="/admin-calendar"
-                        title={isCollapsed ? "Admin Calendar" : undefined}
-                        className={`flex items-center gap-3 ${isCollapsed ? 'justify-center p-2.5' : 'px-3.5 py-2'} rounded-xl text-xs font-medium transition-all ${
-                            location.pathname === '/admin-calendar'
-                            ? 'text-white bg-[#1e293b] font-semibold shadow-inner'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-                        }`}
-                    >
-                        <Calendar className={`w-4 h-4 shrink-0 ${location.pathname === '/admin-calendar' ? 'text-blue-400' : 'text-slate-400'}`} />
-                        {!isCollapsed && <span>Admin Calendar</span>}
-                    </Link>
-
-                    <div className="pt-2 border-t border-slate-800/60 space-y-1">
+                {/* Bottom User Profile Card + Log Out Button (DORA Style) */}
+                <div className="p-3 border-t border-slate-100 space-y-2 shrink-0 bg-white">
+                    {!isCollapsed ? (
                         <Link
-                            to="/admin-settings"
-                            title={isCollapsed ? "Settings" : undefined}
-                            className={`flex items-center gap-3 ${isCollapsed ? 'justify-center p-2.5' : 'px-3.5 py-2'} rounded-xl text-xs font-medium transition-all ${
-                                location.pathname === '/admin-settings'
-                                ? 'text-white bg-[#1e293b] font-semibold shadow-inner'
-                                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-                            }`}
+                            to="/admin-profile"
+                            className="p-2.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 hover:border-slate-300/80 flex items-center gap-2.5 transition-all group"
                         >
-                            <Settings className={`w-4 h-4 shrink-0 ${location.pathname === '/admin-settings' ? 'text-blue-400' : 'text-slate-400'}`} />
-                            {!isCollapsed && <span>Settings</span>}
+                            {picUrl ? (
+                                <img
+                                    src={picUrl}
+                                    alt={userName}
+                                    className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
+                                />
+                            ) : (
+                                <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                    {userName.charAt(0).toUpperCase()}
+                                </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-slate-900 truncate leading-tight">
+                                    {userName}
+                                </p>
+                                <p className="text-[11px] text-slate-400 truncate mt-0.5">{userEmail}</p>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-700 shrink-0" />
                         </Link>
-                        
-                        <button 
-                            onClick={() => setShowLogoutModal(true)} 
-                            title={isCollapsed ? "Logout" : undefined}
-                            className={`w-full flex items-center gap-3 ${isCollapsed ? 'justify-center p-2.5' : 'px-3.5 py-2'} rounded-xl text-xs font-medium text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all group cursor-pointer`}
-                        >
-                            <LogOut className="w-4 h-4 text-slate-400 group-hover:text-red-400 shrink-0" />
-                            {!isCollapsed && <span>Logout</span>}
-                        </button>
-                    </div>
+                    ) : (
+                        <div className="flex justify-center">
+                            <Link to="/admin-profile" title={`${userName} (Administrator)`}>
+                                {picUrl ? (
+                                    <img
+                                        src={picUrl}
+                                        alt={userName}
+                                        className="w-9 h-9 rounded-full object-cover border border-slate-200"
+                                    />
+                                ) : (
+                                    <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center">
+                                        {userName.charAt(0).toUpperCase()}
+                                    </div>
+                                )}
+                            </Link>
+                        </div>
+                    )}
+
+                    <button
+                        onClick={() => setShowLogoutModal(true)}
+                        title={isCollapsed ? 'Log out' : undefined}
+                        className={`w-full flex items-center justify-center gap-2 ${
+                            isCollapsed ? 'p-2.5' : 'px-3 py-2.5'
+                        } rounded-xl text-xs font-semibold text-slate-700 bg-slate-100/90 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer`}
+                    >
+                        {!isCollapsed && <span>Log out</span>}
+                        <LogOut className="w-3.5 h-3.5 shrink-0" />
+                    </button>
                 </div>
             </aside>
 
             {/* --- MAIN CONTENT WRAPPER --- */}
             <div className="flex-1 flex flex-col min-w-0">
-                
-                {/* TOP NAVIGATION BAR */}
-                <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 px-8 py-3.5 flex items-center justify-between shadow-xs">
-                    {/* Breadcrumbs */}
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                        <Link to="/admin-dashboard" className="hover:text-blue-600 transition-colors">
-                            <LayoutDashboard className="w-3.5 h-3.5" />
-                        </Link>
-                        <span>/</span>
-                        <span className="font-semibold text-slate-800">{currentPageLabel}</span>
+                {/* TOP NAVIGATION BAR (DORA Style) */}
+                <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-6 lg:px-8 flex items-center justify-between gap-4">
+                    {/* Left: Breadcrumbs + Global Search */}
+                    <div className="flex items-center gap-6 min-w-0">
+                        <div className="flex items-center gap-2 text-[13px] whitespace-nowrap">
+                            <Link
+                                to="/admin-dashboard"
+                                className="text-slate-400 hover:text-slate-700 transition-colors font-medium"
+                            >
+                                {currentSectionLabel}
+                            </Link>
+                            <span className="text-slate-300">/</span>
+                            <span className="font-semibold text-slate-900">{currentPageLabel}</span>
+                        </div>
+
+                        {/* Global Search Trigger with Cmd+K */}
+                        <button
+                            type="button"
+                            onClick={() => setIsQuickSearchOpen(true)}
+                            className="hidden md:flex items-center justify-between gap-4 bg-[#F6F8FB] hover:bg-slate-100/90 border border-slate-200/80 rounded-xl px-3.5 py-2 text-xs text-slate-400 transition-all w-72 cursor-pointer"
+                        >
+                            <span className="flex items-center gap-2 truncate">
+                                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <span className="truncate">Search interns, pages, reports...</span>
+                            </span>
+                            <kbd className="px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 rounded-md shadow-2xs shrink-0">
+                                ⌘ K
+                            </kbd>
+                        </button>
                     </div>
 
                     {/* Right Toolbar */}
-                    <div className="flex items-center gap-5">
-                        {/* Quick Search Input */}
-                        <div className="relative hidden sm:block">
-                            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                            <input 
-                                type="text"
-                                placeholder="Search..."
-                                className="bg-slate-100/80 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500 transition-all w-48"
-                            />
+                    <div className="flex items-center gap-2.5 shrink-0">
+                        <Link
+                            to="/admin/ask-question"
+                            title="Question Inbox"
+                            className="w-9 h-9 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors"
+                        >
+                            <Mail className="w-4 h-4" />
+                        </Link>
+
+                        <div className="w-9 h-9 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 flex items-center justify-center">
+                            <NotificationDropdown />
                         </div>
 
-                        {/* Notification Bell Dropdown */}
-                        <NotificationDropdown />
-
-                        {/* User Profile Pill with Live Photo */}
-                        <Link to="/admin-profile" className="flex items-center gap-2.5 pl-2 border-l border-slate-200 hover:opacity-80 transition-opacity">
-                            {picUrl ? (
-                                <img 
-                                    src={picUrl} 
-                                    alt={userName} 
-                                    className="w-8 h-8 rounded-full object-cover border border-amber-300 shadow-xs" 
-                                />
-                            ) : (
-                                <div className="w-8 h-8 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-800 font-bold text-xs shadow-xs">
-                                    {userName.charAt(0).toUpperCase()}
-                                </div>
-                            )}
-                            <span className="text-xs font-semibold text-slate-700 hidden md:inline">{userName}</span>
+                        <Link
+                            to="/weekly-reports"
+                            className="hidden sm:inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all"
+                        >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Reports & Data</span>
                         </Link>
                     </div>
                 </header>
 
-                {/* PAGE CONTENT */}
-                <main className="flex-1 bg-white p-6 lg:p-8">
-                    {children}
-                </main>
+                {/* PAGE CONTENT ON UNIFIED #F6F8FB CANVAS */}
+                <main className="flex-1 bg-[#F6F8FB] p-6 lg:p-8 min-w-0">{children}</main>
             </div>
+
+            {/* --- QUICK JUMP COMMAND MODAL (Cmd+K) --- */}
+            {isQuickSearchOpen && (
+                <div
+                    className="fixed inset-0 z-100 flex items-start justify-center pt-20 p-4 bg-slate-900/40 backdrop-blur-xs"
+                    onClick={() => setIsQuickSearchOpen(false)}
+                >
+                    <div
+                        className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100">
+                            <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                            <input
+                                type="text"
+                                autoFocus
+                                value={quickQuery}
+                                onChange={(e) => setQuickQuery(e.target.value)}
+                                placeholder="Jump to any Admin page..."
+                                className="flex-1 text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
+                            />
+                            <button
+                                onClick={() => setIsQuickSearchOpen(false)}
+                                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <div className="max-h-72 overflow-y-auto p-2 space-y-0.5">
+                            {filteredQuickLinks.length > 0 ? (
+                                filteredQuickLinks.map((item) => {
+                                    const Icon = item.icon;
+                                    return (
+                                        <button
+                                            key={item.path}
+                                            onClick={() => {
+                                                navigate(item.path);
+                                                setIsQuickSearchOpen(false);
+                                                setQuickQuery('');
+                                            }}
+                                            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left hover:bg-[#EBF3FF] hover:text-[#2563EB] text-slate-700 transition-colors cursor-pointer"
+                                        >
+                                            <span className="flex items-center gap-2.5 text-xs font-semibold">
+                                                <Icon className="w-4 h-4 opacity-70" />
+                                                <span>{item.label}</span>
+                                            </span>
+                                            <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
+                                                {item.section}
+                                            </span>
+                                        </button>
+                                    );
+                                })
+                            ) : (
+                                <p className="py-8 text-center text-xs text-slate-400">
+                                    No matching pages found.
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* --- LOGOUT MODAL --- */}
             {showLogoutModal && (
-                <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white w-full max-w-sm rounded-2xl border border-slate-200 shadow-2xl p-6 text-center animate-in zoom-in-95 duration-200">
-                        <div className="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-blue-100">
-                            <img src={logoPhoto} className="w-8 h-8 object-contain" alt="MentorLog" />
+                <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+                    <div className="bg-white w-full max-w-sm rounded-2xl border border-slate-200 shadow-2xl p-6 text-center">
+                        <div className="w-12 h-12 bg-[#EBF3FF] rounded-2xl flex items-center justify-center mx-auto mb-4 border border-blue-100">
+                            <img src={logoPhoto} className="w-7 h-7 object-contain" alt="MentorLog" />
                         </div>
-                        
-                        <h3 className="text-xl font-bold text-slate-800 mb-1">End Session?</h3>
+
+                        <h3 className="text-lg font-bold text-slate-900 mb-1">End Session?</h3>
                         <p className="text-slate-500 text-xs mb-6">
-                            Are you sure you want to log out of <span className="font-semibold text-slate-700">MentorLog Admin</span>?
+                            Are you sure you want to log out of{' '}
+                            <span className="font-semibold text-slate-700">MentorLog Admin</span>?
                         </p>
 
                         <div className="flex gap-3">
-                            <button 
+                            <button
                                 onClick={() => setShowLogoutModal(false)}
-                                className="w-1/2 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-semibold text-xs transition-all"
+                                className="w-1/2 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold text-xs transition-all cursor-pointer"
                             >
                                 Cancel
                             </button>
-                            <button 
+                            <button
                                 onClick={confirmLogout}
-                                className="w-1/2 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-xs transition-all shadow-md shadow-blue-600/20"
+                                className="w-1/2 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl font-semibold text-xs transition-all shadow-sm shadow-blue-600/20 cursor-pointer"
                             >
-                                Yes, Logout
+                                Yes, Log out
                             </button>
                         </div>
                     </div>

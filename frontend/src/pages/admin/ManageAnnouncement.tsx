@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { 
-    Megaphone, Image, Trash2, Edit3, 
+    Image, Trash2, Edit3, 
     Search, Download
 } from 'lucide-react';
+import { KpiCard } from '../../components/ui/DashboardWidgets';
 
 interface Announcement {
     id: number;
@@ -99,61 +100,44 @@ const ManageAnnouncement = () => {
             {/* Top Title & Primary Action Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Office Bulletins & News</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Publish company announcements, policy updates, and intern directives</p>
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">Office Bulletins &amp; News</h1>
+                    <p className="text-xs text-slate-500 mt-1">Publish company announcements, policy updates, and intern directives</p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                     <button 
                         onClick={() => alert("Exporting announcements...")} 
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2"
+                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-2 cursor-pointer"
                     >
-                        <Download className="w-4 h-4" />
+                        <Download className="w-3.5 h-3.5" />
                         <span>Export Bulletins</span>
                     </button>
                 </div>
             </div>
 
-            {/* Status Metric Cards Grid with Light Earth Tone Colors */}
+            {/* 3 DORA-Style KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Total Published Bulletins */}
-                <div className="bg-[#faf6ed] border border-[#f2e4c9] hover:border-[#dfc99b] rounded-2xl p-5 text-center flex flex-col items-center justify-center shadow-xs transition-all">
-                    <div className="w-11 h-11 rounded-xl bg-[#f8edd5] border border-[#eadbb4] text-[#946b27] flex items-center justify-center mb-2.5">
-                        <Megaphone className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#917036] tracking-wider uppercase mb-1">
-                        TOTAL BULLETINS
-                    </span>
-                    <span className="text-3xl font-black text-[#694a16]">
-                        {announcements.length}
-                    </span>
-                </div>
-
-                {/* Banner Image Posts */}
-                <div className="bg-[#f2f6f3] border border-[#d4e2d6] hover:border-[#b0c7b3] rounded-2xl p-5 text-center flex flex-col items-center justify-center shadow-xs transition-all">
-                    <div className="w-11 h-11 rounded-xl bg-[#e0ece2] border border-[#c0d6c3] text-[#2d4a34] flex items-center justify-center mb-2.5">
-                        <Image className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#486650] tracking-wider uppercase mb-1">
-                        BANNER POSTS
-                    </span>
-                    <span className="text-3xl font-black text-[#243c2a]">
-                        {announcements.filter(a => a.image_url).length}
-                    </span>
-                </div>
-
-                {/* Text Directives */}
-                <div className="bg-[#f2f5f7] border border-[#d8e0e4] hover:border-[#b3c2c9] rounded-2xl p-5 text-center flex flex-col items-center justify-center shadow-xs transition-all">
-                    <div className="w-11 h-11 rounded-xl bg-[#e2eaed] border border-[#c7d5db] text-[#3d5a6c] flex items-center justify-center mb-2.5">
-                        <Megaphone className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#4c6a7d] tracking-wider uppercase mb-1">
-                        TEXT DIRECTIVES
-                    </span>
-                    <span className="text-3xl font-black text-[#263b48]">
-                        {announcements.filter(a => !a.image_url).length}
-                    </span>
-                </div>
+                <KpiCard
+                    title="Total Bulletins"
+                    value={announcements.length}
+                    trendText="Published"
+                    trendSubtext="visible to all interns"
+                    trendTone="blue"
+                />
+                <KpiCard
+                    title="Banner Posts"
+                    value={announcements.filter(a => a.image_url).length}
+                    trendText="With media"
+                    trendSubtext="featured visual updates"
+                    trendTone="positive"
+                />
+                <KpiCard
+                    title="Text Directives"
+                    value={announcements.filter(a => !a.image_url).length}
+                    trendText="Standard memos"
+                    trendSubtext="policy notices"
+                    trendTone="neutral"
+                />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

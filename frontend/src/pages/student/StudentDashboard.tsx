@@ -4,8 +4,9 @@ import { getAdminSettings } from '../admin/AdminSettings';
 import { PrintableDTRModal } from '../../components/PrintableDTRModal';
 import { CertificateOfCompletionModal } from '../../components/CertificateOfCompletionModal';
 import { FinalGradeSheetModal } from '../../components/FinalGradeSheetModal';
+import { KpiCard, SmoothLineChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import { 
-    Clock, Play, Square, CheckCircle2, ShieldCheck, AlertCircle, AlertTriangle, 
+    Clock, Play, Square, CheckCircle2, AlertCircle, AlertTriangle, 
     Printer, Filter, X, Plus, Calendar, FileText, HelpCircle, Award, FileSpreadsheet 
 } from 'lucide-react';
 
@@ -427,6 +428,26 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
     const inProgressTasksCount = allTasks.filter(t => t.status === 'In-Progress' || t.status === 'In-Process').length;
     const completedTasksCount = allTasks.filter(t => t.status === 'Completed').length;
 
+    const studentAttendanceRate = logs.length > 0 ? Math.round(((presentCount + lateCount) / logs.length) * 100) : 100;
+    const studentHoursTrend = [...logs]
+        .filter((l) => l.date)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+        .slice(-14)
+        .map((l) => {
+            const ymd = String(l.date).split('T')[0];
+            const d = new Date(ymd + 'T00:00:00');
+            return {
+                label: isNaN(d.getTime()) ? ymd : d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }),
+                Hours: Number(Number(l.total_hours || 0).toFixed(1)),
+            };
+        });
+
+    const studentDonutData = [
+        { name: 'Present', value: presentCount, color: '#2563EB' },
+        { name: 'Late', value: lateCount, color: '#38BDF8' },
+        { name: 'Absent', value: absentCount, color: '#F59E0B' },
+    ];
+
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
             {/* Toast Notification System */}
@@ -443,14 +464,14 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                 </div>
             )}
 
-            {/* Header Action Banner Card */}
-            <div className="bg-[#f0f4fe] p-6 rounded-2xl border border-indigo-200/90 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            {/* Header Action Banner Card (DORA Crisp White Style) */}
+            <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <span className="text-[10px] font-bold text-white bg-indigo-600 px-2.5 py-0.5 rounded-md uppercase tracking-wider inline-block mb-1 shadow-2xs">
+                    <span className="text-[10px] font-bold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-1 rounded-lg uppercase tracking-wider inline-block mb-1.5">
                         OJT Time Tracking Portal
                     </span>
-                    <h1 className="text-2xl font-extrabold text-indigo-950 tracking-tight">Student Dashboard</h1>
-                    <p className="text-xs text-indigo-800/80 mt-0.5 font-medium">
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">Student Dashboard</h1>
+                    <p className="text-xs text-slate-500 mt-0.5 font-medium">
                         {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                     </p>
                 </div>
@@ -464,16 +485,16 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                             (!isClockedIn && adminSettings.maintenanceMode) ||
                             (!isClockedIn && !isWithinShiftHours(adminSettings.shiftStart, adminSettings.shiftEnd).allowed)
                         }
-                        className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer ${
+                        className={`px-6 py-2.5 rounded-xl text-xs font-semibold transition-all shadow-xs flex items-center gap-2 cursor-pointer ${
                             isClockedIn
                                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
                                 : (!isClockedIn && adminSettings.maintenanceMode)
-                                    ? 'bg-amber-100 text-amber-700 cursor-not-allowed border border-amber-300'
+                                    ? 'bg-amber-50 text-amber-700 cursor-not-allowed border border-amber-200'
                                     : (!isClockedIn && !isWithinShiftHours(adminSettings.shiftStart, adminSettings.shiftEnd).allowed)
                                         ? 'bg-slate-100 text-slate-500 cursor-not-allowed border border-slate-200'
                                         : hasCompletedShift
                                             ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
-                                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                            : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-blue-600/20'
                         }`}
                     >
                         {!isClockedIn && adminSettings.maintenanceMode ? (
@@ -616,175 +637,177 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                 </div>
             )}
 
-            {/* Metric Cards Grid - Distinct Colors */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
-                {/* OJT Target Progress Card (Sky Blue Theme) */}
-                <div className="bg-[#e0f2fe] p-6 rounded-2xl border border-sky-200/90 shadow-xs space-y-4">
-                    <div className="flex justify-between items-center">
-                        <span className="text-xs font-extrabold text-sky-900 uppercase tracking-wider">Total OJT Progress</span>
-                        <span className="text-xs font-mono font-extrabold text-sky-800 bg-white px-2.5 py-1 rounded-md border border-sky-300 shadow-2xs">
+            {/* 4 DORA-Style Top KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <KpiCard
+                    title="OJT Hours Rendered"
+                    value={report.accumulated_hours.toFixed(1)}
+                    unit="hrs"
+                    trendText={`${progressPercentage.toFixed(1)}%`}
+                    trendSubtext={`of ${totalTargetHours} required hrs`}
+                    trendTone="blue"
+                />
+                <KpiCard
+                    title="Remaining Hours"
+                    value={remainingHours.toFixed(1)}
+                    unit="hrs"
+                    trendText={remainingHours === 0 ? 'Completed!' : 'To target'}
+                    trendSubtext="OJT requirement"
+                    trendTone={remainingHours === 0 ? 'positive' : 'warning'}
+                />
+                <KpiCard
+                    title="Attendance Rate"
+                    value={`${studentAttendanceRate}%`}
+                    trendText={`${presentCount} present`}
+                    trendSubtext={`• ${lateCount} late • ${absentCount} absent`}
+                    trendTone="positive"
+                />
+                <KpiCard
+                    title="Assigned Tasks"
+                    value={allTasks.length}
+                    trendText={`${completedTasksCount} done`}
+                    trendSubtext={`• ${pendingTasksCount} pending`}
+                    trendTone="blue"
+                />
+            </div>
+
+            {/* OJT Progress Bar Card (Crisp White) */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                        <span className="text-[15px] font-bold text-slate-900">Total OJT Progress</span>
+                        <span className="text-xs font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-0.5 rounded-full">
                             {progressPercentage.toFixed(1)}% Complete
                         </span>
                     </div>
-
-                    <div className="flex items-baseline justify-between">
-                        <div className="flex items-baseline gap-2">
-                            <span className="text-4xl font-extrabold text-sky-950 font-mono tracking-tight">
-                                {report.accumulated_hours.toFixed(1)}
-                            </span>
-                            <span className="text-xs font-bold text-sky-700/90">/ {totalTargetHours} required hrs</span>
-                        </div>
-                        <div className="text-right">
-                            <span className="text-[10px] font-extrabold text-sky-800 uppercase tracking-wider block">Remaining Time</span>
-                            <span className="text-base font-extrabold font-mono text-sky-900">
-                                {remainingHours.toFixed(1)} <span className="text-xs font-semibold text-sky-700">hrs left</span>
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Progress Bar */}
-                    <div className="w-full bg-sky-200/80 h-3 rounded-full overflow-hidden p-0.5">
-                        <div 
-                            className="bg-sky-600 h-full rounded-full transition-all duration-700" 
-                            style={{ width: `${progressPercentage}%` }}
-                        ></div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs pt-1 border-t border-sky-200/70">
-                        <span className="text-sky-800 font-bold flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-sky-600" />
-                            Time to Completion
-                        </span>
-                        <span className="font-mono font-extrabold text-sky-800 bg-white px-3 py-1 rounded-full border border-sky-300 shadow-2xs">
-                            {remainingHours === 0 ? 'Target Reached! 🎉' : `${remainingHours.toFixed(1)} hours remaining`}
-                        </span>
-                    </div>
-
-                    {remainingHours === 0 && (
-                        <div className="pt-2 flex flex-col sm:flex-row gap-2 animate-in fade-in">
-                            <button
-                                onClick={() => setIsCertModalOpen(true)}
-                                className="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                                <Award className="w-4 h-4 text-slate-950" />
-                                <span>Claim Certificate of Completion 🎉</span>
-                            </button>
-                            <button
-                                onClick={() => setIsGradeSheetOpen(true)}
-                                className="bg-white hover:bg-sky-50 text-sky-900 border border-sky-300 font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-2xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                                <FileSpreadsheet className="w-4 h-4 text-sky-700" />
-                                <span>Grade Sheet</span>
-                            </button>
-                        </div>
-                    )}
+                    <span className="text-xs font-medium text-slate-500 tabular-nums">
+                        {report.accumulated_hours.toFixed(1)} / {totalTargetHours} hrs •{' '}
+                        <strong className="text-slate-800">
+                            {remainingHours === 0 ? 'Target Reached!' : `${remainingHours.toFixed(1)} hrs left`}
+                        </strong>
+                    </span>
+                </div>
+                <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                    <div
+                        className="bg-[#2563EB] h-full rounded-full transition-all duration-700"
+                        style={{ width: `${progressPercentage}%` }}
+                    />
                 </div>
 
-                {/* Attendance Summary Card (Emerald Green Theme) */}
-                <div className="bg-[#e6f4ea] p-6 rounded-2xl border border-emerald-200/90 shadow-xs space-y-3">
-                    <div className="flex justify-between items-center">
-                        <span className="text-xs font-extrabold text-emerald-900 uppercase tracking-wider">Attendance Verification</span>
-                        <span className="text-xs font-extrabold text-emerald-800 bg-white px-2.5 py-1 rounded-md border border-emerald-300 shadow-2xs flex items-center gap-1">
-                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Verified
-                        </span>
+                {remainingHours === 0 && (
+                    <div className="pt-2 flex flex-col sm:flex-row gap-2">
+                        <button
+                            onClick={() => setIsCertModalOpen(true)}
+                            className="flex-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                            <Award className="w-4 h-4" />
+                            <span>Claim Certificate of Completion</span>
+                        </button>
+                        <button
+                            onClick={() => setIsGradeSheetOpen(true)}
+                            className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                            <FileSpreadsheet className="w-4 h-4 text-[#2563EB]" />
+                            <span>Grade Sheet</span>
+                        </button>
                     </div>
-
-                    {/* Present, Late, and Absent Breakdown Counters */}
-                    <div className="grid grid-cols-3 gap-2.5 text-center pt-1">
-                        <div className="bg-white border border-emerald-200/90 p-3.5 rounded-xl shadow-2xs">
-                            <span className="text-2xl font-black text-emerald-700 font-mono block">
-                                {presentCount}
-                            </span>
-                            <span className="text-[11px] font-extrabold text-emerald-800 uppercase tracking-wider block mt-0.5">Present</span>
-                        </div>
-
-                        <div className="bg-white border border-amber-200/90 p-3.5 rounded-xl shadow-2xs">
-                            <span className="text-2xl font-black text-amber-600 font-mono block">
-                                {lateCount}
-                            </span>
-                            <span className="text-[11px] font-extrabold text-amber-800 uppercase tracking-wider block mt-0.5">Late</span>
-                        </div>
-
-                        <div className="bg-white border border-rose-200/90 p-3.5 rounded-xl shadow-2xs">
-                            <span className="text-2xl font-black text-rose-600 font-mono block">
-                                {absentCount}
-                            </span>
-                            <span className="text-[11px] font-extrabold text-rose-800 uppercase tracking-wider block mt-0.5">Absent</span>
-                        </div>
-                    </div>
-                </div>
+                )}
             </div>
 
-            {/* Overview Grid: Pending Tasks & Office Bulletin */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Student Analytics Row: Hours Line Graph + Attendance Donut */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <SmoothLineChartCard
+                    className="lg:col-span-8"
+                    title="Daily Credited Hours Trend"
+                    subtitle="Your logged OJT hours across recent shifts"
+                    data={studentHoursTrend}
+                    xKey="label"
+                    yAxisSuffix="h"
+                    height={220}
+                    series={[{ dataKey: 'Hours', name: 'Credited Hours', color: '#2563EB' }]}
+                    emptyText="Clock in and complete shifts to track your daily hours curve."
+                />
+                <DonutBreakdownCard
+                    className="lg:col-span-4"
+                    title="Attendance Verification"
+                    subtitle="Present, Late, and Absent logs"
+                    data={studentDonutData}
+                    centerLabel={logs.length}
+                    centerCaption="Shifts"
+                    height={180}
+                />
+            </div>
+
+            {/* Overview Grid: Pending Tasks & Office Bulletin (Crisp White Cards) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 
-                {/* Task Directives Overview Widget (Soft Purple Theme) */}
-                <div className="bg-[#f5f0ff] p-5.5 rounded-2xl border border-purple-200/90 shadow-xs flex flex-col justify-between">
+                {/* Task Directives Overview Widget */}
+                <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between">
                     <div>
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2.5 border-b border-purple-200/70">
-                            <h4 className="text-xs font-extrabold text-purple-950 uppercase tracking-wider flex items-center gap-1.5">
-                                📌 Assigned Directives & Status
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5 pb-3 border-b border-slate-100">
+                            <h4 className="text-[15px] font-bold text-slate-900">
+                                Assigned Directives &amp; Status
                             </h4>
 
-                            {/* Task Breakdown Badges: Pending, In-Progress, Completed */}
                             <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700">
                                     {pendingTasksCount} Pending
                                 </span>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300">
-                                    {inProgressTasksCount} In-Progress
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EBF3FF] text-[#2563EB]">
+                                    {inProgressTasksCount} Active
                                 </span>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                    {completedTasksCount} Completed
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">
+                                    {completedTasksCount} Done
                                 </span>
                             </div>
                         </div>
 
                         {pendingTasks.length > 0 ? (
-                            <div className="space-y-2">
+                            <div className="space-y-2.5">
                                 {pendingTasks.slice(0, 3).map((task) => (
-                                    <div key={task.id} className="bg-white p-3 rounded-xl border border-purple-100/90 shadow-2xs flex items-center justify-between">
+                                    <div key={task.id} className="bg-[#F6F8FB] p-3 rounded-xl border border-slate-200/70 flex items-center justify-between">
                                         <div className="space-y-0.5 max-w-[65%]">
                                             <div className="flex items-center gap-2">
-                                                <span className={`inline-block px-1.5 py-0.2 text-[9px] font-extrabold border rounded ${
+                                                <span className={`inline-block px-2 py-0.5 text-[10px] font-semibold rounded-full ${
                                                     task.status === 'In-Progress' || task.status === 'In-Process'
-                                                        ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                                                        ? 'bg-[#EBF3FF] text-[#2563EB]'
+                                                        : 'bg-amber-50 text-amber-700'
                                                 }`}>
                                                     {task.status}
                                                 </span>
-                                                <p className="text-xs font-bold text-purple-950 truncate">{task.title}</p>
+                                                <p className="text-xs font-bold text-slate-900 truncate">{task.title}</p>
                                             </div>
-                                            <p className="text-[11px] text-purple-700/80 truncate">{task.task_description || 'No description'}</p>
+                                            <p className="text-[11px] text-slate-500 truncate">{task.task_description || 'No description'}</p>
                                         </div>
-                                        <span className="text-[10px] font-mono font-bold text-purple-800 bg-purple-50 px-2 py-1 rounded-lg border border-purple-200">
+                                        <span className="text-[11px] font-medium text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200/80 shrink-0">
                                             Due {task.due_date ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'N/A'}
                                         </span>
                                     </div>
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-purple-600/70 text-xs italic py-6 text-center">No active task directives assigned.</p>
+                            <p className="text-slate-400 text-xs italic py-6 text-center">No active task directives assigned.</p>
                         )}
                     </div>
                 </div>
 
-                {/* Latest Office Bulletin Widget (Soft Warm Amber Theme) */}
-                <div className="bg-[#fffbeb] p-5.5 rounded-2xl border border-amber-200/90 shadow-xs flex flex-col justify-between">
+                {/* Latest Office Bulletin Widget */}
+                <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between">
                     <div>
-                        <div className="flex justify-between items-center mb-3 pb-2.5 border-b border-amber-200/70">
-                            <h4 className="text-xs font-extrabold text-amber-950 uppercase tracking-wider flex items-center gap-1.5">
-                                📢 Office Bulletin
+                        <div className="flex justify-between items-center mb-3.5 pb-3 border-b border-slate-100">
+                            <h4 className="text-[15px] font-bold text-slate-900">
+                                Office Bulletin
                             </h4>
-                            <span className="text-[10px] font-bold text-amber-800 bg-white px-2 py-0.5 rounded-full border border-amber-300">Latest Announcement</span>
+                            <span className="text-[10px] font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-0.5 rounded-full">
+                                Latest Announcement
+                            </span>
                         </div>
 
                         {latestAnnouncement ? (
-                            <div className="bg-white p-3.5 rounded-xl border border-amber-200/80 shadow-2xs space-y-1.5">
-                                <h5 className="text-xs font-bold text-amber-950">{latestAnnouncement.title}</h5>
-                                <p className="text-xs text-amber-800/90 line-clamp-2 leading-relaxed">{latestAnnouncement.content}</p>
-                                <p className="text-[10px] font-mono text-amber-700 font-semibold text-right pt-1">
+                            <div className="bg-[#F6F8FB] p-4 rounded-xl border border-slate-200/70 space-y-1.5">
+                                <h5 className="text-xs font-bold text-slate-900">{latestAnnouncement.title}</h5>
+                                <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{latestAnnouncement.content}</p>
+                                <p className="text-[11px] text-slate-400 font-medium text-right pt-1">
                                     Posted {new Date(latestAnnouncement.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                 </p>
                             </div>

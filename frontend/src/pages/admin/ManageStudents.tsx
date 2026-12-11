@@ -4,12 +4,13 @@ import { exportToCSV } from '../../utils/exportCsv';
 import { 
     Search, Filter, Download, Edit2, Trash2, CheckCircle2, 
     XCircle, ChevronLeft, ChevronRight, X, UserPlus,
-    Users, UserCheck, UserX, Clock, Eye, School, 
+    Eye, School, 
     Briefcase, User, ShieldCheck, Mail, Award, FileSpreadsheet,
     Building2, AlertCircle
 } from 'lucide-react';
 import CertificateOfCompletionModal from '../../components/CertificateOfCompletionModal';
 import FinalGradeSheetModal from '../../components/FinalGradeSheetModal';
+import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 
 interface Student {
     id: number;
@@ -198,6 +199,24 @@ const ManageStudents = () => {
     const disabledCount = students.filter(s => !s.is_active).length;
     const totalHoursRequired = students.reduce((acc, curr) => acc + (curr.ojt_hours_required || 0), 0);
     const totalCount = students.length;
+    const avgRequiredHours = totalCount > 0 ? Math.round(totalHoursRequired / totalCount) : 0;
+
+    // Bar Graph: Interns grouped by Course / Program
+    const courseCountsMap: Record<string, number> = {};
+    students.forEach(s => {
+        const key = (s.course || 'Unspecified').trim();
+        const shortKey = key.length > 18 ? key.slice(0, 18) + '…' : key;
+        courseCountsMap[shortKey] = (courseCountsMap[shortKey] || 0) + 1;
+    });
+    const courseBarData = Object.entries(courseCountsMap)
+        .map(([course, count]) => ({ course, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8);
+
+    const statusDonutData = [
+        { name: 'Active', value: activeCount, color: '#2563EB' },
+        { name: 'Disabled', value: disabledCount, color: '#F59E0B' },
+    ];
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -205,19 +224,11 @@ const ManageStudents = () => {
             {/* Top Title & Primary Action Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">OJT Intern Directory</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Manage enrolled OJT students, inspect full profile verification details, and edit records</p>
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">OJT Intern Directory</h1>
+                    <p className="text-xs text-slate-500 mt-1">Manage enrolled OJT students, inspect full profile verification details, and edit records</p>
                 </div>
 
-                <div className="flex items-center gap-3">
-                    <button 
-                        onClick={() => alert("Student registration is managed via reference codes or the registration portal.")} 
-                        className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer active:scale-98"
-                    >
-                        <UserPlus className="w-4 h-4" />
-                        <span>Add Student</span>
-                    </button>
-
+                <div className="flex items-center gap-2.5">
                     <button 
                         onClick={() => {
                             if (!students.length) return;
@@ -233,84 +244,85 @@ const ManageStudents = () => {
                             }));
                             exportToCSV('student_roster', exportData);
                         }} 
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-3 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-2 text-xs font-semibold"
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2.5 rounded-xl shadow-2xs transition-all cursor-pointer flex items-center gap-2 text-xs font-semibold"
                         title="Export Directory to CSV"
                     >
-                        <Download className="w-4 h-4 text-blue-600" />
+                        <Download className="w-3.5 h-3.5 text-[#2563EB]" />
                         <span>Export CSV</span>
+                    </button>
+
+                    <button 
+                        onClick={() => alert("Student registration is managed via reference codes or the registration portal.")} 
+                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-2 cursor-pointer"
+                    >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>Add Student</span>
                     </button>
                 </div>
             </div>
 
-            {/* Status Metric Cards Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {/* Active Interns */}
-                <div 
+            {/* 4 DORA-Style KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <KpiCard
+                    title="Total Interns"
+                    value={totalCount}
+                    trendText={`${Object.keys(courseCountsMap).length} programs`}
+                    trendSubtext="enrolled in portal"
+                    trendTone="blue"
+                    active={filterStatus === 'All'}
+                    onClick={() => setFilterStatus('All')}
+                />
+                <KpiCard
+                    title="Active Interns"
+                    value={activeCount}
+                    trendText={totalCount > 0 ? `${Math.round((activeCount / totalCount) * 100)}%` : '0%'}
+                    trendSubtext="currently active"
+                    trendTone="positive"
+                    active={filterStatus === 'Active'}
                     onClick={() => setFilterStatus(filterStatus === 'Active' ? 'All' : 'Active')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f2f6f3] ${
-                        filterStatus === 'Active' ? 'border-[#2d4a34] ring-2 ring-[#2d4a34]/20 shadow-xs' : 'border-[#d4e2d6] hover:border-[#b0c7b3]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#e0ece2] border border-[#c0d6c3] text-[#2d4a34] flex items-center justify-center mb-2.5">
-                        <UserCheck className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#486650] tracking-wider uppercase mb-1">
-                        ACTIVE INTERNS
-                    </span>
-                    <span className="text-3xl font-black text-[#243c2a]">
-                        {activeCount}
-                    </span>
-                </div>
-
-                {/* Disabled Accounts */}
-                <div 
+                />
+                <KpiCard
+                    title="Disabled Accounts"
+                    value={disabledCount}
+                    trendText={disabledCount > 0 ? 'Inactive' : 'All clear'}
+                    trendSubtext="account status"
+                    trendTone={disabledCount > 0 ? 'warning' : 'positive'}
+                    active={filterStatus === 'Disabled'}
                     onClick={() => setFilterStatus(filterStatus === 'Disabled' ? 'All' : 'Disabled')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#faf2f4] ${
-                        filterStatus === 'Disabled' ? 'border-[#9c4b60] ring-2 ring-[#9c4b60]/20 shadow-xs' : 'border-[#f3d7df] hover:border-[#e2b4c2]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#f6e1e6] border border-[#ebc8d1] text-[#9c4b60] flex items-center justify-center mb-2.5">
-                        <UserX className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#995364] tracking-wider uppercase mb-1">
-                        DISABLED ACCOUNTS
-                    </span>
-                    <span className="text-3xl font-black text-[#6e2f3e]">
-                        {disabledCount}
-                    </span>
-                </div>
-
-                {/* Target Hours */}
-                <div 
+                />
+                <KpiCard
+                    title="Target OJT Hours"
+                    value={totalHoursRequired.toLocaleString()}
+                    unit="hrs"
+                    trendText={`Avg ${avgRequiredHours} hrs`}
+                    trendSubtext="per intern"
+                    trendTone="blue"
                     onClick={() => setFilterStatus('All')}
-                    className="bg-[#fcf8f1] border-[#f5e6d2] hover:border-[#e6cb9f] rounded-2xl border p-5 text-center flex flex-col items-center justify-center shadow-xs transition-all hover:shadow-xs cursor-pointer active:scale-98"
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#f8ead7] border border-[#edd6b6] text-[#996825] flex items-center justify-center mb-2.5">
-                        <Clock className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#946e38] tracking-wider uppercase mb-1">
-                        TARGET OJT HOURS
-                    </span>
-                    <span className="text-3xl font-black text-[#6e4614]">
-                        {totalHoursRequired.toLocaleString()} <span className="text-xs font-bold text-[#946e38]">hrs</span>
-                    </span>
-                </div>
+                />
+            </div>
 
-                {/* Total Students */}
-                <div 
-                    onClick={() => setFilterStatus('All')}
-                    className="bg-[#f2f5f7] border-[#d8e0e4] hover:border-[#b3c2c9] rounded-2xl border p-5 text-center flex flex-col items-center justify-center shadow-xs transition-all hover:shadow-xs cursor-pointer active:scale-98"
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#e2eaed] border border-[#c7d5db] text-[#3d5a6c] flex items-center justify-center mb-2.5">
-                        <Users className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#4c6a7d] tracking-wider uppercase mb-1">
-                        TOTAL INTERNS
-                    </span>
-                    <span className="text-3xl font-black text-[#263b48]">
-                        {totalCount}
-                    </span>
-                </div>
+            {/* Analytics Row: Interns by Course Bar Graph + Status Donut Chart */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <ModernBarChartCard
+                    className="lg:col-span-8"
+                    title="Interns by Academic Program"
+                    subtitle="Enrolled student distribution across courses"
+                    data={courseBarData}
+                    xKey="course"
+                    series={[{ dataKey: 'count', name: 'Interns', color: '#2563EB' }]}
+                    barColors={['#2563EB', '#38BDF8', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899']}
+                    height={220}
+                    emptyText="No course distribution data available."
+                />
+                <DonutBreakdownCard
+                    className="lg:col-span-4"
+                    title="Account Status"
+                    subtitle="Active vs. disabled intern accounts"
+                    data={statusDonutData}
+                    centerLabel={totalCount}
+                    centerCaption="Interns"
+                    height={180}
+                />
             </div>
 
             {/* Filter & Control Bar */}

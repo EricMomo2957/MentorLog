@@ -4,8 +4,9 @@ import api from '../../services/api';
 import { 
     Plus, Search, Download, Filter, Edit2, Trash2, 
     CheckCircle2, Clock, AlertCircle, ChevronLeft, ChevronRight, X,
-    ListTodo, CheckSquare, Paperclip, FileText, ExternalLink, Image as ImageIcon
+    Paperclip, FileText, ExternalLink, Image as ImageIcon
 } from 'lucide-react';
+import { KpiCard, ModernBarChartCard, SmoothLineChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 
 interface User {
     id: number;
@@ -226,6 +227,35 @@ const ManageTasks = () => {
     const inProgressCount = tasks.filter(t => t.status === 'In-Progress').length;
     const completedCount = tasks.filter(t => t.status === 'Completed').length;
     const totalCount = tasks.length;
+    const completionRate = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+    // Task Timeline Trend (grouped by due_date)
+    const taskTrendMap: Record<string, { sortKey: string; label: string; Pending: number; InProgress: number; Completed: number }> = {};
+    tasks.forEach(t => {
+        if (!t.due_date) return;
+        const ymd = String(t.due_date).split('T')[0];
+        if (!taskTrendMap[ymd]) {
+            const d = new Date(ymd + 'T00:00:00');
+            const label = isNaN(d.getTime()) ? ymd : d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+            taskTrendMap[ymd] = { sortKey: ymd, label, Pending: 0, InProgress: 0, Completed: 0 };
+        }
+        if (t.status === 'Completed') taskTrendMap[ymd].Completed += 1;
+        else if (t.status === 'In-Progress') taskTrendMap[ymd].InProgress += 1;
+        else taskTrendMap[ymd].Pending += 1;
+    });
+    const taskTrendData = Object.values(taskTrendMap).sort((a, b) => a.sortKey.localeCompare(b.sortKey)).slice(-12);
+
+    const taskStatusBarData = [
+        { status: 'Pending', count: pendingCount },
+        { status: 'In-Progress', count: inProgressCount },
+        { status: 'Completed', count: completedCount },
+    ];
+
+    const taskDonutData = [
+        { name: 'Completed', value: completedCount, color: '#2563EB' },
+        { name: 'In-Progress', value: inProgressCount, color: '#38BDF8' },
+        { name: 'Pending', value: pendingCount, color: '#F59E0B' },
+    ];
 
     const filteredTasks = tasks.filter(t => {
         const matchesFilter = filter === 'All' || t.status === filter;
@@ -258,102 +288,105 @@ const ManageTasks = () => {
             {/* Top Title & Primary Action Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">OJT Task Directives</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Manage, assign, attach resources, and track intern project tasks</p>
+                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">OJT Task Directives</h1>
+                    <p className="text-xs text-slate-500 mt-1">Manage, assign, attach resources, and track intern project tasks</p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                     <button 
-                        onClick={() => openModal()} 
-                        className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2 active:scale-98"
+                        onClick={() => alert("Exporting task ledger...")} 
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2.5 rounded-xl shadow-2xs transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                        title="Export Tasks"
                     >
-                        <Plus className="w-4 h-4" />
-                        <span>Add Task</span>
+                        <Download className="w-3.5 h-3.5 text-[#2563EB]" />
+                        <span>Export</span>
                     </button>
 
                     <button 
-                        onClick={() => alert("Exporting task ledger...")} 
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 p-2.5 rounded-lg shadow-xs transition-all"
-                        title="Export Tasks"
+                        onClick={() => openModal()} 
+                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
-                        <Download className="w-4 h-4" />
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Task</span>
                     </button>
                 </div>
             </div>
 
-            {/* Status Metric Cards Grid with Light Earth Tone Colors */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {/* Pending Tasks */}
-                <div 
-                    onClick={() => setFilter(filter === 'Pending' ? 'All' : 'Pending')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#fcf8f1] ${
-                        filter === 'Pending' ? 'border-[#996825] ring-2 ring-[#996825]/20 shadow-xs' : 'border-[#f5e6d2] hover:border-[#e6cb9f]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#f8ead7] border border-[#edd6b6] text-[#996825] flex items-center justify-center mb-2.5">
-                        <Clock className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#946e38] tracking-wider uppercase mb-1">
-                        PENDING
-                    </span>
-                    <span className="text-3xl font-black text-[#6e4614]">
-                        {pendingCount}
-                    </span>
-                </div>
-
-                {/* In-Progress Tasks */}
-                <div 
-                    onClick={() => setFilter(filter === 'In-Progress' ? 'All' : 'In-Progress')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#fcf4f1] ${
-                        filter === 'In-Progress' ? 'border-[#9c4c36] ring-2 ring-[#9c4c36]/20 shadow-xs' : 'border-[#f4dcd4] hover:border-[#e6b9ab]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#f7e4dd] border border-[#eccdcb] text-[#9c4c36] flex items-center justify-center mb-2.5">
-                        <CheckSquare className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#9c5645] tracking-wider uppercase mb-1">
-                        IN-PROGRESS
-                    </span>
-                    <span className="text-3xl font-black text-[#753424]">
-                        {inProgressCount}
-                    </span>
-                </div>
-
-                {/* Completed Tasks */}
-                <div 
-                    onClick={() => setFilter(filter === 'Completed' ? 'All' : 'Completed')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f2f6f3] ${
-                        filter === 'Completed' ? 'border-[#2d4a34] ring-2 ring-[#2d4a34]/20 shadow-xs' : 'border-[#d4e2d6] hover:border-[#b0c7b3]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#e0ece2] border border-[#c0d6c3] text-[#2d4a34] flex items-center justify-center mb-2.5">
-                        <CheckCircle2 className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#486650] tracking-wider uppercase mb-1">
-                        COMPLETED
-                    </span>
-                    <span className="text-3xl font-black text-[#243c2a]">
-                        {completedCount}
-                    </span>
-                </div>
-
-                {/* Total Tasks */}
-                <div 
+            {/* 4 DORA-Style KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <KpiCard
+                    title="Total Tasks"
+                    value={totalCount}
+                    trendText={`${completionRate}%`}
+                    trendSubtext="completion rate"
+                    trendTone="blue"
+                    active={filter === 'All'}
                     onClick={() => setFilter('All')}
-                    className={`rounded-2xl border p-5 text-center flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:shadow-xs active:scale-98 bg-[#f6f4f8] ${
-                        filter === 'All' ? 'border-[#59516e] ring-2 ring-[#59516e]/20 shadow-xs' : 'border-[#e4dfed] hover:border-[#c7bed8]'
-                    }`}
-                >
-                    <div className="w-11 h-11 rounded-xl bg-[#eae5f3] border border-[#d6cdcf] text-[#59516e] flex items-center justify-center mb-2.5">
-                        <ListTodo className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-extrabold text-[#645b7d] tracking-wider uppercase mb-1">
-                        TOTAL TASKS
-                    </span>
-                    <span className="text-3xl font-black text-[#3c364c]">
-                        {totalCount}
-                    </span>
-                </div>
+                />
+                <KpiCard
+                    title="Pending Tasks"
+                    value={pendingCount}
+                    trendText="Awaiting start"
+                    trendSubtext="assigned directives"
+                    trendTone={pendingCount > 0 ? 'warning' : 'positive'}
+                    active={filter === 'Pending'}
+                    onClick={() => setFilter(filter === 'Pending' ? 'All' : 'Pending')}
+                />
+                <KpiCard
+                    title="In-Progress"
+                    value={inProgressCount}
+                    trendText="Active work"
+                    trendSubtext="in intern pipeline"
+                    trendTone="blue"
+                    active={filter === 'In-Progress'}
+                    onClick={() => setFilter(filter === 'In-Progress' ? 'All' : 'In-Progress')}
+                />
+                <KpiCard
+                    title="Completed Tasks"
+                    value={completedCount}
+                    trendText="Delivered"
+                    trendSubtext="ready for review"
+                    trendTone="positive"
+                    active={filter === 'Completed'}
+                    onClick={() => setFilter(filter === 'Completed' ? 'All' : 'Completed')}
+                />
+            </div>
+
+            {/* Analytics Row: Task Timeline Line Graph + Status Bar & Donut */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <SmoothLineChartCard
+                    className="lg:col-span-5"
+                    title="Task Schedule Trend"
+                    subtitle="Directives grouped by target due date"
+                    data={taskTrendData}
+                    xKey="label"
+                    height={210}
+                    series={[
+                        { dataKey: 'Completed', name: 'Completed', color: '#2563EB' },
+                        { dataKey: 'InProgress', name: 'In-Progress', color: '#38BDF8' },
+                        { dataKey: 'Pending', name: 'Pending', color: '#F59E0B' },
+                    ]}
+                    emptyText="Assign tasks with due dates to view timeline."
+                />
+                <ModernBarChartCard
+                    className="lg:col-span-4"
+                    title="Tasks by Status"
+                    subtitle="Workload volume comparison"
+                    data={taskStatusBarData}
+                    xKey="status"
+                    series={[{ dataKey: 'count', name: 'Tasks', color: '#2563EB' }]}
+                    barColors={['#F59E0B', '#38BDF8', '#10B981']}
+                    height={210}
+                />
+                <DonutBreakdownCard
+                    className="lg:col-span-3"
+                    title="Completion Split"
+                    subtitle="Overall progress"
+                    data={taskDonutData}
+                    centerLabel={`${completionRate}%`}
+                    centerCaption="Done"
+                    height={175}
+                />
             </div>
 
             {/* Filter & Control Bar */}
