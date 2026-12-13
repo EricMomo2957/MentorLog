@@ -1,5 +1,11 @@
-import React, { useState } from 'react';
+import React, { Fragment, useState } from 'react';
 import { Search, CheckCircle2, Clock, AlertCircle, CheckSquare } from 'lucide-react';
+import {
+    HistoryToggleButton,
+    StudentHistoryExpandableRow,
+    type AttendanceHistoryLog,
+} from '../../components/admin/StudentLoginHistoryPanel';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
 
 interface Task {
     id: number;
@@ -14,6 +20,7 @@ interface Task {
 
 interface TaskFeedProps {
     tasks: Task[];
+    attendanceLogs?: AttendanceHistoryLog[];
 }
 
 const getFullPicUrl = (path?: string) => {
@@ -71,8 +78,9 @@ const getStatusBadge = (status: string) => {
     }
 };
 
-const TaskFeed: React.FC<TaskFeedProps> = ({ tasks }) => {
+const TaskFeed: React.FC<TaskFeedProps> = ({ tasks, attendanceLogs }) => {
     const [searchTerm, setSearchTerm] = useState('');
+    const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
 
     const filteredTasks = tasks.filter(t => 
         (t.title && t.title.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -103,26 +111,29 @@ const TaskFeed: React.FC<TaskFeedProps> = ({ tasks }) => {
                 </div>
             </div>
 
-            {/* SaaS Table Container */}
-            <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                        <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                            <th className="py-3 px-4">Assignee (Intern) ↕</th>
-                            <th className="py-3 px-4">Task Title ↕</th>
-                            <th className="py-3 px-4">Description</th>
-                            <th className="py-3 px-4">Due Date ↕</th>
-                            <th className="py-3 px-4 text-right">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-slate-700">
-                        {filteredTasks.length > 0 ? (
-                            filteredTasks.map((task) => {
-                                const avatarStyle = getAvatarStyle(task.id || 0);
-                                const initials = getInitials(task.student_name);
+            {/* Executive Table Container */}
+            <div className="rounded-xl border border-slate-200/90 overflow-hidden bg-white">
+                <ZoomableTable label="Assigned Tasks Activity">
+                    <table className="exec-table text-left text-xs">
+                        <thead>
+                            <tr>
+                                <th>Assignee (Intern) ↕</th>
+                                <th>Task Title ↕</th>
+                                <th>Description</th>
+                                <th>Due Date ↕</th>
+                                <th className="text-right">Status &amp; History</th>
+                            </tr>
+                        </thead>
+                        <tbody className="text-slate-700">
+                            {filteredTasks.length > 0 ? (
+                                filteredTasks.map((task) => {
+                                    const avatarStyle = getAvatarStyle(task.id || 0);
+                                    const initials = getInitials(task.student_name);
+                                    const isHistoryOpen = expandedHistoryId === task.id;
 
-                                return (
-                                    <tr key={task.id} className="hover:bg-slate-50/80 transition-colors">
+                                    return (
+                                        <Fragment key={task.id}>
+                                        <tr className="transition-colors">
                                         {/* Assignee Intern Info */}
                                         <td className="py-3.5 px-4">
                                             <div className="flex items-center gap-3">
@@ -159,11 +170,29 @@ const TaskFeed: React.FC<TaskFeedProps> = ({ tasks }) => {
                                             {formatDate(task.due_date)}
                                         </td>
 
-                                        {/* Status Badge */}
+                                        {/* Status Badge & History */}
                                         <td className="py-3.5 px-4 text-right">
-                                            {getStatusBadge(task.status)}
+                                            <div className="inline-flex items-center justify-end gap-1.5">
+                                                {getStatusBadge(task.status)}
+                                                <HistoryToggleButton
+                                                    isOpen={isHistoryOpen}
+                                                    onClick={() =>
+                                                        setExpandedHistoryId(isHistoryOpen ? null : task.id)
+                                                    }
+                                                />
+                                            </div>
                                         </td>
                                     </tr>
+                                    {isHistoryOpen && (
+                                        <StudentHistoryExpandableRow
+                                            colSpan={5}
+                                            userId={task.user_id}
+                                            studentName={task.student_name || 'Unassigned Intern'}
+                                            studentRef={`Task #${task.id}`}
+                                            externalLogs={attendanceLogs}
+                                        />
+                                    )}
+                                    </Fragment>
                                 );
                             })
                         ) : (
@@ -173,8 +202,9 @@ const TaskFeed: React.FC<TaskFeedProps> = ({ tasks }) => {
                                 </td>
                             </tr>
                         )}
-                    </tbody>
-                </table>
+                        </tbody>
+                    </table>
+                </ZoomableTable>
             </div>
         </div>
     );
