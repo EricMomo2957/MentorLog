@@ -14,6 +14,8 @@ import {
     forgotPassword, 
     getProfile, 
     updateProfile,
+    logout,
+    getMyLoginHistory,
     getPublicStats
 } from '../controllers/authController';    
 import { 
@@ -63,6 +65,8 @@ router.post('/forgot-password', forgotPassword);
 // GET & PUT profile with optional image upload
 router.get('/profile', protect, getProfile);
 router.put('/profile', protect, uploadProfile.single('profile_pic'), updateProfile);
+router.post('/logout', protect, logout);
+router.get('/login-history', protect, getMyLoginHistory);
 
 // ==========================================
 // ADMIN MANAGEMENT ROUTES
