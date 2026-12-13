@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Users, CheckSquare, Clock,
@@ -14,6 +14,11 @@ import {
     ModernBarChartCard,
     DonutBreakdownCard,
 } from '../../components/ui/DashboardWidgets';
+import {
+    HistoryToggleButton,
+    StudentHistoryExpandableRow,
+} from '../../components/admin/StudentLoginHistoryPanel';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
 
 // --- TYPES ---
 interface User {
@@ -130,6 +135,7 @@ const AdminDashboard = () => {
     const [analyticsStats, setAnalyticsStats] = useState<SystemStats | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
 
     const fetchAllData = useCallback(async () => {
         setIsLoading(true);
@@ -491,8 +497,8 @@ const AdminDashboard = () => {
             )}
 
             {/* OJT Intern Required Hours & Remaining Balance Table */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
-                <div className="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100">
+            <div className="exec-table-card">
+                <div className="px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white">
                     <div>
                         <h3 className="text-[15px] font-bold text-slate-900">
                             Intern OJT Hours &amp; Remaining Balance
@@ -509,24 +515,24 @@ const AdminDashboard = () => {
                             placeholder="Search student name or ID..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-[#F6F8FB] border border-slate-200/90 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-blue-500 outline-none transition-all"
+                            className="w-full bg-[#F6F8FB] border border-slate-200/90 rounded-full pl-9 pr-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-teal-600 outline-none transition-all"
                         />
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
+                <ZoomableTable label="Intern OJT Hours Table">
+                    <table className="exec-table text-left text-xs">
                         <thead>
-                            <tr className="border-b border-slate-100 text-[12px] font-medium text-slate-400">
-                                <th className="py-3.5 px-5 font-medium">Intern List</th>
-                                <th className="py-3.5 px-5 font-medium">Required Hours</th>
-                                <th className="py-3.5 px-5 font-medium">Rendered Hours</th>
-                                <th className="py-3.5 px-5 font-medium">Remaining</th>
-                                <th className="py-3.5 px-5 font-medium">Completion Progress</th>
-                                <th className="py-3.5 px-5 font-medium text-right">Action</th>
+                            <tr>
+                                <th>Intern List</th>
+                                <th>Required Hours</th>
+                                <th>Rendered Hours</th>
+                                <th>Remaining</th>
+                                <th>Completion Progress</th>
+                                <th className="text-right">Action</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 text-slate-700">
+                        <tbody className="text-slate-700">
                             {filteredStudents.length > 0 ? (
                                 filteredStudents.map((user) => {
                                     const avatarStyle = getAvatarStyle(user.id);
@@ -537,8 +543,11 @@ const AdminDashboard = () => {
                                     const remainingHours = Math.max(0, requiredHours - renderedHours);
                                     const progressPct = Math.min(100, (renderedHours / requiredHours) * 100);
 
+                                    const isHistoryOpen = expandedHistoryId === user.id;
+
                                     return (
-                                        <tr key={user.id} className="hover:bg-[#F6F8FB]/70 transition-colors">
+                                        <Fragment key={user.id}>
+                                        <tr className="transition-colors">
                                             <td className="py-3.5 px-5">
                                                 <div className="flex items-center gap-3">
                                                     {user.profile_pic ? (
@@ -625,22 +634,40 @@ const AdminDashboard = () => {
                                             </td>
 
                                             <td className="py-3.5 px-5 text-right">
-                                                <button
-                                                    onClick={() =>
-                                                        navigate('/manage-tasks', {
-                                                            state: {
-                                                                studentId: user.id,
-                                                                studentName: user.full_name,
-                                                                openModal: true,
-                                                            },
-                                                        })
-                                                    }
-                                                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#EBF3FF] hover:bg-[#2563EB] text-[#2563EB] hover:text-white rounded-xl font-semibold text-xs transition-all cursor-pointer"
-                                                >
-                                                    <Plus className="w-3.5 h-3.5" /> Assign Task
-                                                </button>
+                                                <div className="inline-flex items-center justify-end gap-1.5">
+                                                    <HistoryToggleButton
+                                                        isOpen={isHistoryOpen}
+                                                        onClick={() =>
+                                                            setExpandedHistoryId(isHistoryOpen ? null : user.id)
+                                                        }
+                                                    />
+                                                    <button
+                                                        onClick={() =>
+                                                            navigate('/manage-tasks', {
+                                                                state: {
+                                                                    studentId: user.id,
+                                                                    studentName: user.full_name,
+                                                                    openModal: true,
+                                                                },
+                                                            })
+                                                        }
+                                                        className="inline-flex items-center gap-1 px-3 py-1 bg-teal-50 hover:bg-[#0F766E] text-[#0F766E] hover:text-white border border-teal-200/80 hover:border-[#0F766E] rounded-full font-semibold text-[11px] transition-all cursor-pointer"
+                                                    >
+                                                        <Plus className="w-3 h-3" /> Assign Task
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
+                                        {isHistoryOpen && (
+                                            <StudentHistoryExpandableRow
+                                                colSpan={6}
+                                                userId={user.id}
+                                                studentName={user.full_name}
+                                                studentRef={user.student_id || `#${user.id}`}
+                                                externalLogs={logs}
+                                            />
+                                        )}
+                                        </Fragment>
                                     );
                                 })
                             ) : (
@@ -652,6 +679,31 @@ const AdminDashboard = () => {
                             )}
                         </tbody>
                     </table>
+                </ZoomableTable>
+
+                {/* Executive Table Footer */}
+                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
+                    <span>
+                        Displaying <strong className="text-slate-700">{filteredStudents.length}</strong> of{' '}
+                        <strong className="text-slate-700">{studentUsers.length}</strong> interns
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45"
+                            disabled
+                        >
+                            Previous
+                        </button>
+                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                            1
+                        </button>
+                        <button
+                            className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45"
+                            disabled
+                        >
+                            Next
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -661,7 +713,7 @@ const AdminDashboard = () => {
                     <h3 className="text-[15px] font-bold text-slate-900">Task Activity Feed</h3>
                     <p className="text-xs text-slate-400 mt-0.5">Live task status updates across all OJT interns</p>
                 </div>
-                <TaskFeed tasks={tasks} />
+                <TaskFeed tasks={tasks} attendanceLogs={logs} />
             </div>
         </div>
     );
