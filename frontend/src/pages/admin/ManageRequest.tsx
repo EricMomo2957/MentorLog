@@ -1,10 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     CheckCircle2, Clock, XCircle, AlertCircle, Search, 
     Filter, Download, ChevronLeft, ChevronRight, Check, X, RefreshCw
 } from 'lucide-react';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
+import {
+    HistoryToggleButton,
+    StudentHistoryExpandableRow,
+} from '../../components/admin/StudentLoginHistoryPanel';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
 
 type RequestStatus = 'Pending' | 'Processing' | 'Accepted' | 'Rejected';
 type UrgencyLevel = 'Normal' | 'Urgent' | 'Immediate Attention';
@@ -50,6 +55,7 @@ const ManageRequest = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<RequestStatus | 'All'>('All');
     const [selectedRequests, setSelectedRequests] = useState<number[]>([]);
+    const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
     const fetchRequests = useCallback(async () => {
@@ -304,8 +310,8 @@ const ManageRequest = () => {
                 </div>
             </div>
 
-            {/* SaaS Table Container */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            {/* Executive Table Container */}
+            <div className="exec-table-card">
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Synchronizing service requests...
@@ -315,39 +321,41 @@ const ManageRequest = () => {
                         No service requests found.
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
+                    <ZoomableTable label={`Service Requests (${filteredRequests.length})`}>
+                        <table className="exec-table text-left">
                             <thead>
-                                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                    <th className="py-3 px-4 w-10 text-center">
+                                <tr>
+                                    <th className="w-10 text-center">
                                         <input 
                                             type="checkbox"
                                             checked={selectedRequests.length === filteredRequests.length && filteredRequests.length > 0}
                                             onChange={toggleSelectAll}
-                                            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                            className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th className="py-3 px-4">Student Requester ↕</th>
-                                    <th className="py-3 px-4">Subject & Message ↕</th>
-                                    <th className="py-3 px-4">Priority ↕</th>
-                                    <th className="py-3 px-4">Status ↕</th>
-                                    <th className="py-3 px-4 text-right">Actions</th>
+                                    <th>Student Requester ↕</th>
+                                    <th>Subject & Message ↕</th>
+                                    <th>Priority ↕</th>
+                                    <th>Status ↕</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                            <tbody className="text-xs text-slate-700">
                                 {filteredRequests.map((req) => {
                                     const avatarStyle = getAvatarStyle(req.id);
                                     const initials = getInitials(req.student_name);
                                     const isChecked = selectedRequests.includes(req.id);
+                                    const isHistoryOpen = expandedHistoryId === req.id;
 
                                     return (
-                                        <tr key={req.id} className={`hover:bg-slate-50/80 transition-colors ${isChecked ? 'bg-blue-50/30' : ''}`}>
+                                        <Fragment key={req.id}>
+                                        <tr className={`transition-colors ${isChecked ? 'bg-teal-50/50' : ''}`}>
                                             <td className="py-3.5 px-4 text-center">
                                                 <input 
                                                     type="checkbox"
                                                     checked={isChecked}
                                                     onChange={() => toggleSelectReq(req.id)}
-                                                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                    className="rounded border-slate-300 accent-teal-700 cursor-pointer"
                                                 />
                                             </td>
                                             
@@ -393,6 +401,12 @@ const ManageRequest = () => {
                                             {/* Action Buttons */}
                                             <td className="py-3.5 px-4 text-right">
                                                 <div className="flex items-center justify-end gap-1.5">
+                                                    <HistoryToggleButton
+                                                        isOpen={isHistoryOpen}
+                                                        onClick={() =>
+                                                            setExpandedHistoryId(isHistoryOpen ? null : req.id)
+                                                        }
+                                                    />
                                                     {req.status !== 'Accepted' && (
                                                         <button 
                                                             onClick={() => handleUpdateStatus(req.id, 'Accepted')}
@@ -426,18 +440,26 @@ const ManageRequest = () => {
                                                 </div>
                                             </td>
                                         </tr>
+                                        {isHistoryOpen && (
+                                            <StudentHistoryExpandableRow
+                                                colSpan={6}
+                                                studentName={req.student_name}
+                                                studentRef={`Req #${req.id}`}
+                                            />
+                                        )}
+                                        </Fragment>
                                     );
                                 })}
                             </tbody>
                         </table>
-                    </div>
+                    </ZoomableTable>
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="bg-slate-50/50 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500">
+                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
                     <div className="flex items-center gap-2">
                         <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded px-2 py-1 text-xs text-slate-700 outline-none">
+                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
                             <option value="10">10</option>
                             <option value="20">20</option>
                             <option value="50">50</option>
@@ -446,12 +468,14 @@ const ManageRequest = () => {
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                        <button className="p-1 rounded border border-slate-200 hover:bg-white disabled:opacity-50" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5 text-slate-600" />
+                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <span>Previous</span>
                         </button>
-                        <button className="px-2.5 py-1 rounded bg-blue-600 text-white font-semibold text-xs">1</button>
-                        <button className="p-1 rounded border border-slate-200 hover:bg-white disabled:opacity-50" disabled>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
+                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            <span>Next</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                     </div>
                 </div>
