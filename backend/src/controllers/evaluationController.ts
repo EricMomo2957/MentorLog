@@ -169,7 +169,7 @@ export const getFinalGradeSummary = async (req: AuthRequest, res: Response) => {
     try {
         // 1. Fetch Student User Details
         const [userRows]: any = await db.execute(
-            'SELECT id, full_name, email, student_id, course, company_name, required_hours, profile_pic FROM users WHERE id = ?',
+            'SELECT id, full_name, email, student_id, course, COALESCE(supervisor_department, school_name) AS company_name, COALESCE(ojt_hours_required, 600) AS required_hours, profile_pic FROM users WHERE id = ?',
             [studentId]
         );
 
