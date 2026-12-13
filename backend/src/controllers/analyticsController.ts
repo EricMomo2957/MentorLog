@@ -91,8 +91,8 @@ export const getSystemStats = async (req: AuthRequest, res: Response) => {
                     u.email, 
                     u.student_id as student_number,
                     u.course,
-                    u.company_name, 
-                    COALESCE(u.required_hours, 600) as required_hours,
+                    COALESCE(u.supervisor_department, u.school_name) as company_name, 
+                    COALESCE(u.ojt_hours_required, 600) as required_hours,
                     u.created_at,
                     COALESCE(SUM(CASE WHEN a.approval_status = 'Approved' OR a.approval_status IS NULL THEN a.total_hours ELSE 0 END), 0) as total_hours,
                     COUNT(CASE WHEN a.status = 'Absent' THEN 1 END) as absent_count,
@@ -102,8 +102,8 @@ export const getSystemStats = async (req: AuthRequest, res: Response) => {
                     COUNT(DISTINCT a.date) as active_days
                 FROM users u
                 LEFT JOIN attendance a ON u.id = a.user_id
-                WHERE u.role = 'student' AND (u.is_active = 1 OR u.is_active = TRUE)
-                GROUP BY u.id, u.full_name, u.email, u.student_id, u.course, u.company_name, u.required_hours, u.created_at
+                WHERE u.role = 'student' AND (u.is_active IS NOT FALSE)
+                GROUP BY u.id, u.full_name, u.email, u.student_id, u.course, u.supervisor_department, u.school_name, u.ojt_hours_required, u.created_at
             `);
 
             const now = new Date();
