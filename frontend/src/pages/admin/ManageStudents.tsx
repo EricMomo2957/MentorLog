@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { exportToCSV } from '../../utils/exportCsv';
 import { 
@@ -11,6 +11,11 @@ import {
 import CertificateOfCompletionModal from '../../components/CertificateOfCompletionModal';
 import FinalGradeSheetModal from '../../components/FinalGradeSheetModal';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
+import {
+    HistoryToggleButton,
+    StudentHistoryExpandableRow,
+} from '../../components/admin/StudentLoginHistoryPanel';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
 
 interface Student {
     id: number;
@@ -102,6 +107,7 @@ const ManageStudents = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<string>('All');
     const [selectedStudents, setSelectedStudents] = useState<number[]>([]);
+    const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
     
     // View Detail Modal State
     const [viewingStudent, setViewingStudent] = useState<Student | null>(null);
@@ -357,8 +363,8 @@ const ManageStudents = () => {
                 </div>
             </div>
 
-            {/* SaaS Directory Table */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            {/* Executive Directory Table */}
+            <div className="exec-table-card">
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Loading student directory...
@@ -368,42 +374,44 @@ const ManageStudents = () => {
                         No student records found.
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
+                    <ZoomableTable label={`Student Directory (${filteredStudents.length})`}>
+                        <table className="exec-table text-left">
                             <thead>
-                                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                    <th className="py-3 px-4 w-10 text-center">
+                                <tr>
+                                    <th className="w-10 text-center">
                                         <input 
                                             type="checkbox"
                                             checked={selectedStudents.length === filteredStudents.length && filteredStudents.length > 0}
                                             onChange={toggleSelectAll}
-                                            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                            className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th className="py-3 px-4">Student Info & Photo</th>
-                                    <th className="py-3 px-4">School & Course</th>
-                                    <th className="py-3 px-4">IT Track & Supervisor</th>
-                                    <th className="py-3 px-4">I.D / Student ID</th>
-                                    <th className="py-3 px-4">Hours</th>
-                                    <th className="py-3 px-4">Status</th>
-                                    <th className="py-3 px-4 text-right">Actions</th>
+                                    <th>Student Info & Photo</th>
+                                    <th>School & Course</th>
+                                    <th>IT Track & Supervisor</th>
+                                    <th>I.D / Student ID</th>
+                                    <th>Hours</th>
+                                    <th>Status</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                            <tbody className="text-xs text-slate-700">
                                 {filteredStudents.map((student) => {
                                     const avatarStyle = getAvatarStyle(student.id);
                                     const initials = getInitials(student.full_name);
                                     const isChecked = selectedStudents.includes(student.id);
                                     const picUrl = student.profile_pic ? getFullPicUrl(student.profile_pic) : null;
+                                    const isHistoryOpen = expandedHistoryId === student.id;
 
                                     return (
-                                        <tr key={student.id} className={`hover:bg-slate-50/80 transition-colors ${isChecked ? 'bg-blue-50/30' : ''}`}>
+                                        <Fragment key={student.id}>
+                                        <tr className={`transition-colors ${isChecked ? 'bg-teal-50/50' : ''}`}>
                                             <td className="py-3.5 px-4 text-center">
                                                 <input 
                                                     type="checkbox"
                                                     checked={isChecked}
                                                     onChange={() => toggleSelectStudent(student.id)}
-                                                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                    className="rounded border-slate-300 accent-teal-700 cursor-pointer"
                                                 />
                                             </td>
                                             
@@ -483,6 +491,12 @@ const ManageStudents = () => {
                                             {/* Actions */}
                                             <td className="py-3.5 px-4 text-right">
                                                 <div className="flex items-center justify-end gap-1">
+                                                    <HistoryToggleButton
+                                                        isOpen={isHistoryOpen}
+                                                        onClick={() =>
+                                                            setExpandedHistoryId(isHistoryOpen ? null : student.id)
+                                                        }
+                                                    />
                                                     {/* GRADE SHEET BUTTON */}
                                                     <button 
                                                         onClick={() => {
@@ -534,18 +548,27 @@ const ManageStudents = () => {
                                                 </div>
                                             </td>
                                         </tr>
+                                        {isHistoryOpen && (
+                                            <StudentHistoryExpandableRow
+                                                colSpan={8}
+                                                userId={student.id}
+                                                studentName={student.full_name}
+                                                studentRef={student.id_number || student.student_id || student.email}
+                                            />
+                                        )}
+                                        </Fragment>
                                     );
                                 })}
                             </tbody>
                         </table>
-                    </div>
+                    </ZoomableTable>
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="bg-slate-50/50 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500">
+                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
                     <div className="flex items-center gap-2">
                         <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-700 outline-none">
+                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
                             <option value="10">10</option>
                             <option value="20">20</option>
                             <option value="50">50</option>
@@ -554,12 +577,14 @@ const ManageStudents = () => {
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                        <button className="p-1 rounded-lg border border-slate-200 hover:bg-white disabled:opacity-50" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5 text-slate-600" />
+                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <span>Previous</span>
                         </button>
-                        <button className="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold text-xs">1</button>
-                        <button className="p-1 rounded-lg border border-slate-200 hover:bg-white disabled:opacity-50" disabled>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
+                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            <span>Next</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                     </div>
                 </div>
