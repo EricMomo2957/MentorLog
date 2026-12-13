@@ -211,7 +211,7 @@ export const verifyRegistrationOTP = async (req: Request, res: Response) => {
                 payload.first_name || null,
                 payload.middle_name || null,
                 payload.last_name || null,
-                payload.id_number || null,
+                payload.id_number || payload.student_id || null,
                 payload.full_name || payload.email,
                 payload.email,
                 payload.phone || null,
@@ -221,7 +221,7 @@ export const verifyRegistrationOTP = async (req: Request, res: Response) => {
                 payload.civil_status || null,
                 payload.address || null,
                 payload.school_name || null,
-                payload.student_id || null,
+                payload.student_id || payload.id_number || null,
                 payload.course || null,
                 payload.year_level || null,
                 payload.it_position || null,
@@ -753,6 +753,45 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
     } catch (error) {
         console.error("Update Profile Error:", error);
         res.status(500).json({ success: false, message: 'Error updating profile' });
+    }
+};
+
+export const logout = async (req: AuthRequest, res: Response) => {
+    const userId = req.user?.id;
+    const role = req.user?.role || 'student';
+    const fullName = req.user?.full_name || 'User';
+
+    try {
+        if (userId) {
+            await logAction(userId, 'LOGOUT', 'Authentication', `${fullName} (${role}) logged out`);
+        }
+        res.status(200).json({ success: true, message: 'Logged out successfully' });
+    } catch (error) {
+        console.error('Logout Log Error:', error);
+        res.status(200).json({ success: true, message: 'Logged out' });
+    }
+};
+
+export const getMyLoginHistory = async (req: AuthRequest, res: Response) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+        return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+
+    try {
+        const [rows]: any = await pool.query(
+            `SELECT id, user_id, action, module, details, created_at
+             FROM audit_logs
+             WHERE user_id = ? AND action IN ('LOGIN', 'LOGOUT')
+             ORDER BY created_at DESC
+             LIMIT 50`,
+            [userId]
+        );
+        res.status(200).json({ success: true, data: rows || [] });
+    } catch (error) {
+        console.error('Get Login History Error:', error);
+        res.status(500).json({ success: false, message: 'Error fetching login history' });
     }
 };
 
