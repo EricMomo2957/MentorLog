@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
 import { 
     ChevronLeft, ChevronRight, Plus, 
     MapPin, Clock, Edit2, Trash2, Search, Download, X
@@ -231,26 +232,26 @@ const AdminCalendar = () => {
                 </div>
             </div>
 
-            {/* SaaS Table Container for Events */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
-                    <h3 className="text-sm font-bold text-slate-900">Upcoming Events List</h3>
+            {/* Executive Table Container for Events */}
+            <div className="exec-table-card">
+                <div className="px-6 py-4 bg-white flex justify-between items-center">
+                    <h3 className="text-[15px] font-bold text-slate-900">Upcoming Events List</h3>
                     <span className="text-xs font-mono text-slate-500">{filteredEvents.length} Events Scheduled</span>
                 </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
+                <ZoomableTable label={`Scheduled Events (${filteredEvents.length})`}>
+                    <table className="exec-table text-left text-xs">
                         <thead>
-                            <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                <th className="py-3 px-4">Event Details ↕</th>
-                                <th className="py-3 px-4">Schedule Date ↕</th>
-                                <th className="py-3 px-4">Location ↕</th>
-                                <th className="py-3 px-4 text-right">Actions</th>
+                            <tr>
+                                <th>Event Details ↕</th>
+                                <th>Schedule Date ↕</th>
+                                <th>Location ↕</th>
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 text-slate-700">
+                        <tbody className="text-slate-700">
                             {filteredEvents.length > 0 ? (
                                 filteredEvents.map((event, idx) => (
-                                    <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                                    <tr key={idx} className="transition-colors">
                                         <td className="py-3.5 px-4 max-w-xs">
                                             <p className="font-bold text-slate-900 leading-snug">{event.title}</p>
                                             <p className="text-slate-500 text-[11px] line-clamp-1 mt-0.5">{event.description || 'No description specified.'}</p>
@@ -302,6 +303,23 @@ const AdminCalendar = () => {
                             )}
                         </tbody>
                     </table>
+                </ZoomableTable>
+
+                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
+                    <span>
+                        Displaying <strong className="text-slate-700">{filteredEvents.length}</strong> scheduled events
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                        <button className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            Previous
+                        </button>
+                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                            1
+                        </button>
+                        <button className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            Next
+                        </button>
+                    </div>
                 </div>
             </div>
 
