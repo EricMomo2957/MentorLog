@@ -6,6 +6,7 @@ import {
     ChevronLeft, ChevronRight, User, AlertCircle
 } from 'lucide-react';
 import { KpiCard } from '../../components/ui/DashboardWidgets';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
 
 interface AdminCode {
     id: number;
@@ -233,8 +234,8 @@ const AdminCode = () => {
                 </div>
             </div>
 
-            {/* SaaS Table Container */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            {/* Executive Table Container */}
+            <div className="exec-table-card">
                 {loading && codes.length === 0 ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Retrieving reference codes...
@@ -244,39 +245,39 @@ const AdminCode = () => {
                         No reference codes found.
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
+                    <ZoomableTable label={`Reference Codes (${filteredCodes.length})`}>
+                        <table className="exec-table text-left">
                             <thead>
-                                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                    <th className="py-3 px-4 w-10 text-center">
+                                <tr>
+                                    <th className="w-10 text-center">
                                         <input 
                                             type="checkbox"
                                             checked={selectedCodes.length === filteredCodes.length && filteredCodes.length > 0}
                                             onChange={toggleSelectAll}
-                                            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                            className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th className="py-3 px-4">Secure Reference Code ↕</th>
-                                    <th className="py-3 px-4">Created By ↕</th>
-                                    <th className="py-3 px-4">Created Date ↕</th>
-                                    <th className="py-3 px-4">Code Status ↕</th>
-                                    <th className="py-3 px-4 text-right">Actions</th>
+                                    <th>Secure Reference Code ↕</th>
+                                    <th>Created By ↕</th>
+                                    <th>Created Date ↕</th>
+                                    <th>Code Status ↕</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                            <tbody className="text-xs text-slate-700">
                                 {filteredCodes.map((item) => {
                                     const avatarStyle = getAvatarStyle(item.id);
                                     const initials = getInitials(item.created_by_name);
                                     const isChecked = selectedCodes.includes(item.id);
 
                                     return (
-                                        <tr key={item.id} className={`hover:bg-slate-50/80 transition-colors ${isChecked ? 'bg-blue-50/30' : ''}`}>
+                                        <tr key={item.id} className={`transition-colors ${isChecked ? 'bg-teal-50/50' : ''}`}>
                                             <td className="py-3.5 px-4 text-center">
                                                 <input 
                                                     type="checkbox"
                                                     checked={isChecked}
                                                     onChange={() => toggleSelectCode(item.id)}
-                                                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                    className="rounded border-slate-300 accent-teal-700 cursor-pointer"
                                                 />
                                             </td>
 
@@ -335,14 +336,14 @@ const AdminCode = () => {
                                 })}
                             </tbody>
                         </table>
-                    </div>
+                    </ZoomableTable>
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="bg-slate-50/50 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500">
+                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
                     <div className="flex items-center gap-2">
                         <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded px-2 py-1 text-xs text-slate-700 outline-none">
+                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
                             <option value="10">10</option>
                             <option value="20">20</option>
                             <option value="50">50</option>
@@ -351,12 +352,14 @@ const AdminCode = () => {
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                        <button className="p-1 rounded border border-slate-200 hover:bg-white disabled:opacity-50" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5 text-slate-600" />
+                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <span>Previous</span>
                         </button>
-                        <button className="px-2.5 py-1 rounded bg-blue-600 text-white font-semibold text-xs">1</button>
-                        <button className="p-1 rounded border border-slate-200 hover:bg-white disabled:opacity-50" disabled>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
+                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            <span>Next</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                     </div>
                 </div>
