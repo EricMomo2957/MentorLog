@@ -107,7 +107,12 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
         });
     };
 
-    const confirmLogout = () => {
+    const confirmLogout = async () => {
+        try {
+            await api.post('/auth/logout');
+        } catch {
+            // Proceed with local logout even if network call fails
+        }
         localStorage.removeItem('token');
         localStorage.removeItem('role');
         localStorage.removeItem('userName');
