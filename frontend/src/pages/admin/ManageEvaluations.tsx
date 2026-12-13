@@ -1,10 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     Award, Star, User, Save, Search, RefreshCw, 
     CheckCircle2, AlertCircle, GraduationCap
 } from 'lucide-react';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
+import {
+    HistoryToggleButton,
+    StudentHistoryExpandableRow,
+} from '../../components/admin/StudentLoginHistoryPanel';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
 
 interface Student {
     id: number;
@@ -48,6 +53,7 @@ const ManageEvaluations = () => {
     const [loading, setLoading] = useState<boolean>(false);
     const [submitting, setSubmitting] = useState<boolean>(false);
     const [searchQuery, setSearchQuery] = useState<string>('');
+    const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
     const showToast = (message: string, type: 'success' | 'error' = 'success') => {
@@ -445,11 +451,11 @@ const ManageEvaluations = () => {
             </div>
 
             {/* Evaluation History Log Table */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-                <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="exec-table-card">
+                <div className="px-6 py-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h3 className="text-sm font-bold text-slate-900">Submitted Evaluation Logs</h3>
-                        <p className="text-xs text-slate-500">History of Midterm and Final scorecards across all program interns</p>
+                        <h3 className="text-[15px] font-bold text-slate-900">Submitted Evaluation Logs</h3>
+                        <p className="text-xs text-slate-400 mt-0.5">History of Midterm and Final scorecards across all program interns</p>
                     </div>
 
                     <div className="relative max-w-xs w-full">
@@ -459,27 +465,30 @@ const ManageEvaluations = () => {
                             placeholder="Filter by student name or course..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-800 outline-none focus:border-blue-500"
+                            className="w-full bg-[#F6F8FB] border border-slate-200 rounded-full pl-9 pr-3.5 py-1.5 text-xs text-slate-800 outline-none focus:bg-white focus:border-teal-600 transition-all"
                         />
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
+                <ZoomableTable label={`Evaluation Records (${filteredEvaluations.length})`}>
+                    <table className="exec-table text-left text-xs">
                         <thead>
-                            <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                <th className="py-3 px-4">Student Intern</th>
-                                <th className="py-3 px-4">Type</th>
-                                <th className="py-3 px-4">Overall Score</th>
-                                <th className="py-3 px-4">Rubric Breakdown</th>
-                                <th className="py-3 px-4">Evaluator</th>
-                                <th className="py-3 px-4">Date</th>
-                                <th className="py-3 px-4 text-right">Action</th>
+                            <tr>
+                                <th>Student Intern</th>
+                                <th>Type</th>
+                                <th>Overall Score</th>
+                                <th>Rubric Breakdown</th>
+                                <th>Evaluator</th>
+                                <th>Date</th>
+                                <th className="text-right">Action</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 text-slate-700">
-                            {filteredEvaluations.length > 0 ? filteredEvaluations.map((ev) => (
-                                <tr key={ev.id} className="hover:bg-slate-50/80 transition-colors">
+                        <tbody className="text-slate-700">
+                            {filteredEvaluations.length > 0 ? filteredEvaluations.map((ev) => {
+                                const isHistoryOpen = expandedHistoryId === ev.id;
+                                return (
+                                <Fragment key={ev.id}>
+                                <tr className="transition-colors">
                                     <td className="py-3.5 px-4">
                                         <p className="font-bold text-slate-900">{ev.student_name || 'Student'}</p>
                                         <p className="text-[10px] text-slate-500 font-mono">{ev.course || 'Internship Track'}</p>
@@ -505,21 +514,56 @@ const ManageEvaluations = () => {
                                         {new Date(ev.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                     </td>
                                     <td className="py-3.5 px-4 text-right">
-                                        <button
-                                            onClick={() => handleSelectStudentForEdit(ev)}
-                                            className="px-3 py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer"
-                                        >
-                                            Edit Ratings
-                                        </button>
+                                        <div className="inline-flex items-center justify-end gap-1.5">
+                                            <HistoryToggleButton
+                                                isOpen={isHistoryOpen}
+                                                onClick={() =>
+                                                    setExpandedHistoryId(isHistoryOpen ? null : ev.id)
+                                                }
+                                            />
+                                            <button
+                                                onClick={() => handleSelectStudentForEdit(ev)}
+                                                className="px-3 py-1 bg-teal-50 hover:bg-[#0F766E] text-[#0F766E] hover:text-white border border-teal-200/80 hover:border-[#0F766E] rounded-full text-[11px] font-semibold transition-all cursor-pointer"
+                                            >
+                                                Edit Ratings
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
-                            )) : (
+                                {isHistoryOpen && (
+                                    <StudentHistoryExpandableRow
+                                        colSpan={7}
+                                        userId={ev.student_id}
+                                        studentName={ev.student_name || 'Student'}
+                                        studentRef={ev.student_number || ev.course || `ID #${ev.student_id}`}
+                                    />
+                                )}
+                                </Fragment>
+                            );
+                            }) : (
                                 <tr>
                                     <td colSpan={7} className="py-12 text-center text-slate-400 text-xs italic">No evaluation logs recorded yet.</td>
                                 </tr>
                             )}
                         </tbody>
                     </table>
+                </ZoomableTable>
+
+                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
+                    <span>
+                        Displaying <strong className="text-slate-700">{filteredEvaluations.length}</strong> evaluation records
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                        <button className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            Previous
+                        </button>
+                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                            1
+                        </button>
+                        <button className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            Next
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
