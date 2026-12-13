@@ -332,7 +332,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             {/* --- MAIN CONTENT WRAPPER --- */}
             <div className="flex-1 flex flex-col min-w-0">
                 {/* TOP NAVIGATION BAR (DORA Style) */}
-                <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-6 lg:px-8 flex items-center justify-between gap-4">
+                <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-5 sm:px-8 lg:px-12 xl:px-16 flex items-center justify-between gap-4">
                     {/* Left: Breadcrumbs + Global Search */}
                     <div className="flex items-center gap-6 min-w-0">
                         <div className="flex items-center gap-2 text-[13px] whitespace-nowrap">
@@ -387,7 +387,9 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                 </header>
 
                 {/* PAGE CONTENT ON UNIFIED #F6F8FB CANVAS */}
-                <main className="flex-1 bg-[#F6F8FB] p-6 lg:p-8 min-w-0">{children}</main>
+                <main className="flex-1 bg-[#F6F8FB] py-6 lg:py-8 px-5 sm:px-8 lg:px-12 xl:px-16 min-w-0">
+                    <div className="w-full max-w-[1220px] mx-auto">{children}</div>
+                </main>
             </div>
 
             {/* --- QUICK JUMP COMMAND MODAL (Cmd+K) --- */}

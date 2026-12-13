@@ -234,7 +234,7 @@ const LandingPage = () => {
             {/* 1. STICKY CRISP WHITE NAVIGATION BAR                      */}
             {/* ========================================================= */}
             <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-                <nav className="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between">
+                <nav className="max-w-[1240px] mx-auto px-6 sm:px-10 lg:px-16 h-18 flex items-center justify-between">
                     {/* Brand Logo */}
                     <Link to="/" className="flex items-center gap-2.5">
                         <div className="w-9 h-9 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shadow-2xs">
@@ -276,7 +276,7 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 2. HERO SECTION                                           */}
             {/* ========================================================= */}
-            <section className="relative z-10 pt-14 sm:pt-20 pb-20 px-6 max-w-7xl mx-auto">
+            <section className="relative z-10 pt-14 sm:pt-20 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
                 <div className="text-center max-w-3xl mx-auto mb-14">
                     {/* Pill Badge */}
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200/90 text-xs font-semibold text-[#2563EB] mb-6 shadow-2xs">
@@ -419,7 +419,7 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 3. LIVE METRICS / STATS CARDS (DORA STYLE)                */}
             {/* ========================================================= */}
-            <section id="metrics" className="relative z-10 py-14 px-6 max-w-7xl mx-auto">
+            <section id="metrics" className="relative z-10 py-14 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {stats.map((s, idx) => (
                         <div
@@ -439,7 +439,7 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 4. KEY FEATURES SECTION                                   */}
             {/* ========================================================= */}
-            <section id="features" className="relative z-10 py-20 px-6 max-w-7xl mx-auto">
+            <section id="features" className="relative z-10 py-20 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
                 <div className="text-center max-w-2xl mx-auto mb-12">
                     <span className="inline-block text-xs font-semibold text-[#2563EB] bg-[#EBF3FF] px-3 py-1 rounded-full mb-3">
                         Designed for Efficiency
@@ -471,8 +471,8 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 5. HOW IT WORKS (WORKFLOW)                                */}
             {/* ========================================================= */}
-            <section id="workflow" className="relative z-10 py-20 px-6 bg-white border-y border-slate-200/80">
-                <div className="max-w-7xl mx-auto">
+            <section id="workflow" className="relative z-10 py-20 px-6 sm:px-10 lg:px-16 bg-white border-y border-slate-200/80">
+                <div className="max-w-[1240px] mx-auto">
                     <div className="text-center max-w-2xl mx-auto mb-12">
                         <span className="inline-block text-xs font-semibold text-[#2563EB] bg-[#EBF3FF] px-3 py-1 rounded-full mb-3">
                             Simple Process
@@ -507,7 +507,7 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 6. STUDENT INTERN RATINGS & REVIEWS                       */}
             {/* ========================================================= */}
-            <section id="reviews" className="relative z-10 py-20 px-6 max-w-7xl mx-auto">
+            <section id="reviews" className="relative z-10 py-20 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
                 <div className="text-center max-w-2xl mx-auto mb-12">
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-3 py-1 rounded-full mb-3">
                         <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
@@ -596,7 +596,7 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 7. CALL TO ACTION BANNER                                  */}
             {/* ========================================================= */}
-            <section className="relative z-10 py-16 px-6 max-w-7xl mx-auto">
+            <section className="relative z-10 py-16 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
                 <div className="relative rounded-3xl bg-[#2563EB] p-10 sm:p-14 text-center overflow-hidden shadow-xl shadow-blue-600/20">
                     <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full blur-2xl pointer-events-none" />
                     <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-sky-300/20 rounded-full blur-2xl pointer-events-none" />

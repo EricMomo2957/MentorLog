@@ -38,8 +38,8 @@ const Footer: React.FC = () => {
 
     return (
         <>
-            <footer className="w-full bg-white text-slate-600 border-t border-slate-200/80 font-sans pt-14 pb-8 px-6 sm:px-12 relative z-30 select-none">
-                <div className="max-w-7xl mx-auto space-y-10">
+            <footer className="w-full bg-white text-slate-600 border-t border-slate-200/80 font-sans pt-14 pb-8 px-6 sm:px-10 lg:px-16 relative z-30 select-none">
+                <div className="max-w-[1240px] mx-auto space-y-10">
                     {/* Top Content Grid */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
                         {/* Brand & Description Column */}
