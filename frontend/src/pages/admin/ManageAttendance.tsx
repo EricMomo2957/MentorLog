@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { Fragment, useEffect, useState, useMemo } from 'react';
 import api from '../../services/api';
 import { PrintableDTRModal } from '../../components/PrintableDTRModal';
 import { exportToCSV } from '../../utils/exportCsv';
@@ -12,9 +12,15 @@ import {
     DonutBreakdownCard,
     ModernBarChartCard,
 } from '../../components/ui/DashboardWidgets';
+import {
+    HistoryToggleButton,
+    StudentHistoryExpandableRow,
+} from '../../components/admin/StudentLoginHistoryPanel';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
 
 interface AttendanceRecord {
     id: number;
+    user_id?: number;
     student_name: string;
     date: string;
     clock_in: string;
@@ -80,6 +86,7 @@ const ManageAttendance = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<string>('All');
     const [selectedRecords, setSelectedRecords] = useState<number[]>([]);
+    const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
 
     const [dateRange, setDateRange] = useState<string>('All');
     const [isDTRModalOpen, setIsDTRModalOpen] = useState(false);
@@ -497,8 +504,8 @@ const ManageAttendance = () => {
                 emptyText="No daily hours recorded yet."
             />
 
-            {/* DORA Attendance Table Container */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
+            {/* Executive Attendance Table Container */}
+            <div className="exec-table-card">
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Synchronizing time logs...
@@ -508,11 +515,11 @@ const ManageAttendance = () => {
                         No attendance records found matching your filters.
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
+                    <ZoomableTable label={`Attendance Records (${filteredRecords.length})`}>
+                        <table className="exec-table text-left">
                             <thead>
-                                <tr className="border-b border-slate-100 text-[12px] font-medium text-slate-400">
-                                    <th className="py-3.5 px-4 w-10 text-center">
+                                <tr>
+                                    <th className="w-10 text-center">
                                         <input
                                             type="checkbox"
                                             checked={
@@ -520,30 +527,31 @@ const ManageAttendance = () => {
                                                 filteredRecords.length > 0
                                             }
                                             onChange={toggleSelectAll}
-                                            className="rounded border-slate-300 text-[#2563EB] focus:ring-blue-500"
+                                            className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th className="py-3.5 px-4 font-medium">Intern List</th>
-                                    <th className="py-3.5 px-4 font-medium">Date</th>
-                                    <th className="py-3.5 px-4 font-medium">Check In</th>
-                                    <th className="py-3.5 px-4 font-medium">Check Out</th>
-                                    <th className="py-3.5 px-4 font-medium">Work Hours</th>
-                                    <th className="py-3.5 px-4 font-medium">Status</th>
-                                    <th className="py-3.5 px-4 font-medium text-center">Approval</th>
+                                    <th>Intern List</th>
+                                    <th>Date</th>
+                                    <th>Check In</th>
+                                    <th>Check Out</th>
+                                    <th>Work Hours</th>
+                                    <th>Status</th>
+                                    <th className="text-center">Approval</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-[13px] text-slate-700">
+                            <tbody className="text-[13px] text-slate-700">
                                 {filteredRecords.map((record) => {
                                     const avatarStyle = getAvatarStyle(record.id);
                                     const initials = getInitials(record.student_name);
                                     const isChecked = selectedRecords.includes(record.id);
                                     const isPending = record.approval_status === 'Pending';
+                                    const isHistoryOpen = expandedHistoryId === record.id;
 
                                     return (
+                                        <Fragment key={record.id}>
                                         <tr
-                                            key={record.id}
-                                            className={`hover:bg-[#F6F8FB]/75 transition-colors ${
-                                                isChecked ? 'bg-blue-50/40' : ''
+                                            className={`transition-colors ${
+                                                isChecked ? 'bg-teal-50/50' : ''
                                             }`}
                                         >
                                             <td className="py-3.5 px-4 text-center">
@@ -551,7 +559,7 @@ const ManageAttendance = () => {
                                                     type="checkbox"
                                                     checked={isChecked}
                                                     onChange={() => toggleSelectRecord(record.id)}
-                                                    className="rounded border-slate-300 text-[#2563EB] focus:ring-blue-500"
+                                                    className="rounded border-slate-300 accent-teal-700 cursor-pointer"
                                                 />
                                             </td>
 
@@ -629,62 +637,82 @@ const ManageAttendance = () => {
                                             </td>
 
                                             <td className="py-3.5 px-4 text-center">
-                                                {isPending ? (
-                                                    <div className="flex items-center justify-center gap-1.5">
-                                                        <button
-                                                            onClick={() => handleSingleApprove(record.id)}
-                                                            disabled={isActionLoading}
-                                                            title="Approve"
-                                                            className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors cursor-pointer"
-                                                        >
-                                                            <CheckCircle2 className="w-4 h-4" />
-                                                        </button>
-                                                        <button
-                                                            onClick={() => {
-                                                                setRejectingId(record.id);
-                                                                setRejectRemarks('');
-                                                            }}
-                                                            disabled={isActionLoading}
-                                                            title="Reject"
-                                                            className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors cursor-pointer"
-                                                        >
-                                                            <XCircle className="w-4 h-4" />
-                                                        </button>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-[11px] font-medium text-slate-400">
-                                                        {record.approval_status || 'Approved'}
-                                                    </span>
-                                                )}
+                                                <div className="flex items-center justify-center gap-1.5">
+                                                    <HistoryToggleButton
+                                                        isOpen={isHistoryOpen}
+                                                        onClick={() =>
+                                                            setExpandedHistoryId(isHistoryOpen ? null : record.id)
+                                                        }
+                                                    />
+                                                    {isPending ? (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleSingleApprove(record.id)}
+                                                                disabled={isActionLoading}
+                                                                title="Approve"
+                                                                className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors cursor-pointer"
+                                                            >
+                                                                <CheckCircle2 className="w-4 h-4" />
+                                                            </button>
+                                                            <button
+                                                                onClick={() => {
+                                                                    setRejectingId(record.id);
+                                                                    setRejectRemarks('');
+                                                                }}
+                                                                disabled={isActionLoading}
+                                                                title="Reject"
+                                                                className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors cursor-pointer"
+                                                            >
+                                                                <XCircle className="w-4 h-4" />
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-[11px] font-medium text-slate-400">
+                                                            {record.approval_status || 'Approved'}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
+                                        {isHistoryOpen && (
+                                            <StudentHistoryExpandableRow
+                                                colSpan={8}
+                                                userId={record.user_id}
+                                                studentName={record.student_name || 'System Student'}
+                                                studentRef={`#${record.user_id || record.id}`}
+                                                externalLogs={records}
+                                            />
+                                        )}
+                                        </Fragment>
                                     );
                                 })}
                             </tbody>
                         </table>
-                    </div>
+                    </ZoomableTable>
                 )}
 
                 {/* Table Footer */}
-                <div className="bg-[#F6F8FB]/60 border-t border-slate-100 px-5 py-3 flex items-center justify-between text-xs text-slate-500">
+                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
                     <span>
                         Showing <strong className="text-slate-700">{filteredRecords.length}</strong> attendance logs
                     </span>
                     <div className="flex items-center gap-1.5">
                         <button
-                            className="p-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45"
                             disabled
                         >
-                            <ChevronLeft className="w-3.5 h-3.5 text-slate-600" />
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <span>Previous</span>
                         </button>
-                        <button className="px-2.5 py-1 rounded-lg bg-[#2563EB] text-white font-semibold text-xs">
+                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">
                             1
                         </button>
                         <button
-                            className="p-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45"
                             disabled
                         >
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+                            <span>Next</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                     </div>
                 </div>
