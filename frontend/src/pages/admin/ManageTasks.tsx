@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Fragment, useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import api from '../../services/api';
 import { 
@@ -7,6 +7,11 @@ import {
     Paperclip, FileText, ExternalLink, Image as ImageIcon
 } from 'lucide-react';
 import { KpiCard, ModernBarChartCard, SmoothLineChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
+import {
+    HistoryToggleButton,
+    StudentHistoryExpandableRow,
+} from '../../components/admin/StudentLoginHistoryPanel';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
 
 interface User {
     id: number;
@@ -74,6 +79,7 @@ const ManageTasks = () => {
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [loading, setLoading] = useState(true);
     const [selectedTasks, setSelectedTasks] = useState<number[]>([]);
+    const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
     
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -427,8 +433,8 @@ const ManageTasks = () => {
                 </div>
             </div>
 
-            {/* SaaS Table Container */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            {/* Executive Table Container */}
+            <div className="exec-table-card">
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Loading task directives...
@@ -438,40 +444,42 @@ const ManageTasks = () => {
                         No task directives found.
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
+                    <ZoomableTable label={`Task Directives (${filteredTasks.length})`}>
+                        <table className="exec-table text-left">
                             <thead>
-                                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                    <th className="py-3 px-4 w-10 text-center">
+                                <tr>
+                                    <th className="w-10 text-center">
                                         <input 
                                             type="checkbox"
                                             checked={selectedTasks.length === filteredTasks.length && filteredTasks.length > 0}
                                             onChange={toggleSelectAll}
-                                            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                            className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th className="py-3 px-4">Intern Assigned ↕</th>
-                                    <th className="py-3 px-4">Task Details & Resources ↕</th>
-                                    <th className="py-3 px-4">Due Date ↕</th>
-                                    <th className="py-3 px-4">Status ↕</th>
-                                    <th className="py-3 px-4 text-right">Actions</th>
+                                    <th>Intern Assigned ↕</th>
+                                    <th>Task Details & Resources ↕</th>
+                                    <th>Due Date ↕</th>
+                                    <th>Status ↕</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                            <tbody className="text-xs text-slate-700">
                                 {filteredTasks.map((task) => {
                                     const avatarStyle = getAvatarStyle(task.user_id || task.id);
                                     const initials = getInitials(task.student_name);
                                     const isChecked = selectedTasks.includes(task.id);
                                     const hasAttachment = !!task.attachment_url;
+                                    const isHistoryOpen = expandedHistoryId === task.id;
 
                                     return (
-                                        <tr key={task.id} className={`hover:bg-slate-50/80 transition-colors ${isChecked ? 'bg-blue-50/30' : ''}`}>
+                                        <Fragment key={task.id}>
+                                        <tr className={`transition-colors ${isChecked ? 'bg-teal-50/50' : ''}`}>
                                             <td className="py-3.5 px-4 text-center">
                                                 <input 
                                                     type="checkbox"
                                                     checked={isChecked}
                                                     onChange={() => toggleSelectTask(task.id)}
-                                                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                    className="rounded border-slate-300 accent-teal-700 cursor-pointer"
                                                 />
                                             </td>
                                             
@@ -571,6 +579,12 @@ const ManageTasks = () => {
                                             {/* Actions */}
                                             <td className="py-3.5 px-4 text-right">
                                                 <div className="flex items-center justify-end gap-1.5">
+                                                    <HistoryToggleButton
+                                                        isOpen={isHistoryOpen}
+                                                        onClick={() =>
+                                                            setExpandedHistoryId(isHistoryOpen ? null : task.id)
+                                                        }
+                                                    />
                                                     {task.status === 'Completed' && (
                                                         <button
                                                             onClick={() => toggleVerifyDeliverable(task.id, task.verified_by_mentor)}
@@ -603,18 +617,27 @@ const ManageTasks = () => {
                                                 </div>
                                             </td>
                                         </tr>
+                                        {isHistoryOpen && (
+                                            <StudentHistoryExpandableRow
+                                                colSpan={6}
+                                                userId={task.user_id}
+                                                studentName={task.student_name || 'System Student'}
+                                                studentRef={`ID: #${task.user_id}`}
+                                            />
+                                        )}
+                                        </Fragment>
                                     );
                                 })}
                             </tbody>
                         </table>
-                    </div>
+                    </ZoomableTable>
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="bg-slate-50/50 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500">
+                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
                     <div className="flex items-center gap-2">
                         <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded px-2 py-1 text-xs text-slate-700 outline-none">
+                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
                             <option value="10">10</option>
                             <option value="20">20</option>
                             <option value="50">50</option>
@@ -623,12 +646,14 @@ const ManageTasks = () => {
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                        <button className="p-1 rounded border border-slate-200 hover:bg-white disabled:opacity-50" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5 text-slate-600" />
+                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <span>Previous</span>
                         </button>
-                        <button className="px-2.5 py-1 rounded bg-blue-600 text-white font-semibold text-xs">1</button>
-                        <button className="p-1 rounded border border-slate-200 hover:bg-white disabled:opacity-50" disabled>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
+                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            <span>Next</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                     </div>
                 </div>
