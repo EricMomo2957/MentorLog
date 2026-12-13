@@ -1,7 +1,12 @@
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import api from '../../services/api';
 import { Search } from 'lucide-react';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
+import {
+    HistoryToggleButton,
+    StudentHistoryExpandableRow,
+} from '../../components/admin/StudentLoginHistoryPanel';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
 
 interface InternProgress {
     student_id: string;
@@ -16,6 +21,7 @@ const AdminProgressTracker = () => {
     const [interns, setInterns] = useState<InternProgress[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
+    const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
 
     useEffect(() => {
         const fetchProgress = async () => {
@@ -114,34 +120,37 @@ const AdminProgressTracker = () => {
                 />
             </div>
 
-            {/* Progress Table */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            {/* Executive Progress Table */}
+            <div className="exec-table-card">
                 {loading ? (
                     <div className="p-20 text-center text-xs text-slate-400 animate-pulse font-medium">
                         Synchronizing Intern Progress Data...
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
+                    <ZoomableTable label={`Intern Progress (${filteredInterns.length})`}>
+                        <table className="exec-table text-left">
                             <thead>
-                                <tr className="border-b border-slate-100 text-[12px] font-medium text-slate-400">
-                                    <th className="py-3.5 px-5 font-medium">Student Name</th>
-                                    <th className="py-3.5 px-5 font-medium">Rendered Hours</th>
-                                    <th className="py-3.5 px-5 font-medium">Completion Progress</th>
-                                    <th className="py-3.5 px-5 font-medium">Last Activity</th>
-                                    <th className="py-3.5 px-5 font-medium">Status</th>
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Rendered Hours</th>
+                                    <th>Completion Progress</th>
+                                    <th>Last Activity</th>
+                                    <th>Status</th>
+                                    <th className="text-right">Login History</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                            <tbody className="text-xs text-slate-700">
                                 {filteredInterns.length > 0 ? (
                                     filteredInterns.map((intern) => {
                                         const percent = Math.min(
                                             (intern.total_hours_rendered / (intern.required_hours || 1)) * 100,
                                             100
                                         );
+                                        const isHistoryOpen = expandedHistoryId === intern.student_id;
 
                                         return (
-                                            <tr key={intern.student_id} className="hover:bg-[#F6F8FB]/75 transition-colors">
+                                            <Fragment key={intern.student_id}>
+                                            <tr className="transition-colors">
                                                 <td className="py-3.5 px-5">
                                                     <p className="font-semibold text-slate-900">{intern.full_name}</p>
                                                     <p className="text-[11px] text-slate-400 font-mono">ID: #{intern.student_id}</p>
@@ -181,20 +190,57 @@ const AdminProgressTracker = () => {
                                                         {intern.status}
                                                     </span>
                                                 </td>
+                                                <td className="py-3.5 px-5 text-right">
+                                                    <HistoryToggleButton
+                                                        isOpen={isHistoryOpen}
+                                                        onClick={() =>
+                                                            setExpandedHistoryId(
+                                                                isHistoryOpen ? null : intern.student_id
+                                                            )
+                                                        }
+                                                    />
+                                                </td>
                                             </tr>
+                                            {isHistoryOpen && (
+                                                <StudentHistoryExpandableRow
+                                                    colSpan={6}
+                                                    userId={intern.student_id}
+                                                    studentName={intern.full_name}
+                                                    studentRef={`ID #${intern.student_id}`}
+                                                />
+                                            )}
+                                            </Fragment>
                                         );
                                     })
                                 ) : (
                                     <tr>
-                                        <td colSpan={5} className="p-16 text-center text-xs text-slate-400 italic">
+                                        <td colSpan={6} className="p-16 text-center text-xs text-slate-400 italic">
                                             No intern records found matching "{searchQuery}"
                                         </td>
                                     </tr>
                                 )}
                             </tbody>
                         </table>
-                    </div>
+                    </ZoomableTable>
                 )}
+
+                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
+                    <span>
+                        Displaying <strong className="text-slate-700">{filteredInterns.length}</strong> of{' '}
+                        <strong className="text-slate-700">{totalInterns}</strong> interns
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                        <button className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            Previous
+                        </button>
+                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                            1
+                        </button>
+                        <button className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
+                            Next
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     );
