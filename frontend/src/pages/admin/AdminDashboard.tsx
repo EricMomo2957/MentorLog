@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Users, CheckSquare, Clock,
-    RefreshCw, Search, Plus, Megaphone,
+    RefreshCw, Plus, Megaphone,
     Calendar as CalendarIcon, MessageSquare, Inbox,
     Hourglass, AlertTriangle, ExternalLink
 } from 'lucide-react';
@@ -271,30 +271,41 @@ const AdminDashboard = () => {
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
-            {/* Header Section */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">
-                        Control Center Dashboard
-                    </h1>
-                    <p className="text-xs text-slate-500 mt-1">
-                        Real-time telemetry, intern performance metrics, and activity summary
-                    </p>
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <Users className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                Control Center Dashboard
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Live Telemetry
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Real-time telemetry, intern performance metrics, and activity summary
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                     <button
                         onClick={fetchAllData}
                         disabled={isLoading}
-                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xs transition-all flex items-center gap-2 cursor-pointer"
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
-                        <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-blue-600' : ''}`} />
-                        <span>{isLoading ? 'Syncing...' : 'Refresh Data'}</span>
+                        <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[#0F766E]' : ''}`} />
+                        <span>{isLoading ? 'Syncing...' : 'Refresh'}</span>
                     </button>
 
                     <button
                         onClick={() => navigate('/manage-tasks')}
-                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Assign Task</span>
@@ -498,29 +509,24 @@ const AdminDashboard = () => {
 
             {/* OJT Intern Required Hours & Remaining Balance Table */}
             <div className="exec-table-card">
-                <div className="px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white">
-                    <div>
-                        <h3 className="text-[15px] font-bold text-slate-900">
-                            Intern OJT Hours &amp; Remaining Balance
-                        </h3>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                            Live tracking of required hours, rendered hours, and remaining balance per intern
-                        </p>
-                    </div>
-
-                    <div className="relative w-full sm:w-64">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                            type="text"
-                            placeholder="Search student name or ID..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-[#F6F8FB] border border-slate-200/90 rounded-full pl-9 pr-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-teal-600 outline-none transition-all"
-                        />
-                    </div>
-                </div>
-
-                <ZoomableTable label="Intern OJT Hours Table">
+                <ZoomableTable
+                    toolbarLeft={
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <span className="exec-filter-pill exec-filter-pill-active cursor-default">
+                                <span>Intern OJT Hours &amp; Balance</span>
+                                <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold tabular-nums">
+                                    {filteredStudents.length}
+                                </span>
+                            </span>
+                            <span className="text-xs text-slate-400 hidden md:inline">
+                                Live tracking of required, rendered, and remaining OJT hours
+                            </span>
+                        </div>
+                    }
+                    searchValue={searchTerm}
+                    onSearchChange={setSearchTerm}
+                    searchPlaceholder="Search student name or ID..."
+                >
                     <table className="exec-table text-left text-xs">
                         <thead>
                             <tr>
