@@ -1,5 +1,5 @@
 import React, { Fragment, useState } from 'react';
-import { Search, CheckCircle2, Clock, AlertCircle, CheckSquare } from 'lucide-react';
+import { CheckCircle2, Clock, AlertCircle, CheckSquare } from 'lucide-react';
 import {
     HistoryToggleButton,
     StudentHistoryExpandableRow,
@@ -89,31 +89,23 @@ const TaskFeed: React.FC<TaskFeedProps> = ({ tasks, attendanceLogs }) => {
     );
 
     return (
-        <div className="space-y-4">
-            {/* Table Control Header */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                <div className="flex items-center gap-2">
-                    <CheckSquare className="w-4 h-4 text-blue-600" />
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                        Assigned Tasks Log ({filteredTasks.length})
-                    </span>
-                </div>
-
-                <div className="relative w-full sm:w-64">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input 
-                        type="text" 
-                        placeholder="Search by title or intern..." 
-                        value={searchTerm} 
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 outline-none transition-all"
-                    />
-                </div>
-            </div>
-
+        <div className="space-y-3">
             {/* Executive Table Container */}
             <div className="rounded-xl border border-slate-200/90 overflow-hidden bg-white">
-                <ZoomableTable label="Assigned Tasks Activity">
+                <ZoomableTable
+                    toolbarLeft={
+                        <span className="exec-filter-pill exec-filter-pill-active cursor-default">
+                            <CheckSquare className="w-3.5 h-3.5" />
+                            <span>Assigned Tasks Log</span>
+                            <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold tabular-nums">
+                                {filteredTasks.length}
+                            </span>
+                        </span>
+                    }
+                    searchValue={searchTerm}
+                    onSearchChange={setSearchTerm}
+                    searchPlaceholder="Search by title or intern..."
+                >
                     <table className="exec-table text-left text-xs">
                         <thead>
                             <tr>
