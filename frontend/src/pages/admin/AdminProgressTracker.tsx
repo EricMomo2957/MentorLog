@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect } from 'react';
 import api from '../../services/api';
-import { Search } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
     HistoryToggleButton,
@@ -62,26 +62,26 @@ const AdminProgressTracker = () => {
 
     return (
         <div className="max-w-7xl mx-auto space-y-6 text-slate-800">
-            {/* Header Section */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">
-                        Student OJT Hours Tracker
-                    </h1>
-                    <p className="text-xs text-slate-500 mt-1">
-                        Monitor hourly progress, completion benchmarks, and attendance alerts.
-                    </p>
-                </div>
-
-                <div className="relative w-full md:w-64">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                        type="text"
-                        placeholder="Search intern name..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full bg-white border border-slate-200/90 pl-9 pr-4 py-2 text-xs text-slate-800 rounded-xl focus:border-blue-500 outline-none transition-all shadow-2xs"
-                    />
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <Activity className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                Student OJT Hours Tracker
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Live Progress
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Monitor hourly progress, completion benchmarks, and attendance alerts.
+                        </p>
+                    </div>
                 </div>
             </div>
 
@@ -127,7 +127,33 @@ const AdminProgressTracker = () => {
                         Synchronizing Intern Progress Data...
                     </div>
                 ) : (
-                    <ZoomableTable label={`Intern Progress (${filteredInterns.length})`}>
+                    <ZoomableTable
+                        toolbarLeft={
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <span className="exec-filter-pill exec-filter-pill-active cursor-default">
+                                    <span>All Intern Progress</span>
+                                    <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold tabular-nums">
+                                        {filteredInterns.length}
+                                    </span>
+                                </span>
+                                <span className="exec-filter-pill cursor-default">
+                                    <span>On Track</span>
+                                    <span className="px-1.5 py-0.5 rounded-full bg-teal-50 text-[#0F766E] text-[10px] font-bold tabular-nums">
+                                        {onTrackInterns}
+                                    </span>
+                                </span>
+                                <span className="exec-filter-pill cursor-default">
+                                    <span>Completed</span>
+                                    <span className="px-1.5 py-0.5 rounded-full bg-teal-50 text-[#0F766E] text-[10px] font-bold tabular-nums">
+                                        {completedInterns}
+                                    </span>
+                                </span>
+                            </div>
+                        }
+                        searchValue={searchQuery}
+                        onSearchChange={setSearchQuery}
+                        searchPlaceholder="Search intern name..."
+                    >
                         <table className="exec-table text-left">
                             <thead>
                                 <tr>
