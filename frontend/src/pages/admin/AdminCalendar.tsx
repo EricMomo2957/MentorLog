@@ -122,28 +122,44 @@ const AdminCalendar = () => {
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
             
-            {/* Top Title & Primary Action Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Admin Schedule & Calendar</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Schedule evaluation events, company meetings, and training sessions</p>
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <Clock className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                Admin Schedule &amp; Calendar
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Live Schedule
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Schedule evaluation events, company meetings, and training sessions
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => { setIsEditing(false); setEventData({title:'', description:'', location:'', start_time:'', end_time:''}); setShowModal(true); }}
-                        className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2"
+                        onClick={() => alert("Exporting calendar schedule...")} 
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                        title="Export Calendar"
                     >
-                        <Plus className="w-4 h-4" />
-                        <span>Create Event</span>
+                        <Download className="w-3.5 h-3.5 text-[#0F766E]" />
+                        <span>Export</span>
                     </button>
 
                     <button 
-                        onClick={() => alert("Exporting calendar schedule...")} 
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 p-2.5 rounded-lg shadow-xs transition-all"
-                        title="Export Calendar"
+                        onClick={() => { setIsEditing(false); setEventData({title:'', description:'', location:'', start_time:'', end_time:''}); setShowModal(true); }}
+                        className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
-                        <Download className="w-4 h-4" />
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Create Event</span>
                     </button>
                 </div>
             </div>
