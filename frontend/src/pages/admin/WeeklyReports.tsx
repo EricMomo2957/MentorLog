@@ -239,29 +239,40 @@ const WeeklyReports = () => {
                 </div>
             )}
 
-            {/* Header Section */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">
-                        Weekly OJT Reports &amp; Journals
-                    </h1>
-                    <p className="text-xs text-slate-500 mt-1">
-                        Track intern accomplishments, review weekly narrative journals, and issue formal mentor sign-offs.
-                    </p>
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <BookOpen className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                Weekly OJT Reports &amp; Journals
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Live Reports
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Track intern accomplishments, review weekly narrative journals, and issue formal mentor sign-offs.
+                        </p>
+                    </div>
                 </div>
 
                 {/* Primary Tab Switcher */}
-                <div className="flex items-center gap-1 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-2xs self-start md:self-auto">
+                <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-full border border-slate-200/80 self-start md:self-auto">
                     <button
                         onClick={() => setActiveTab('journals')}
-                        className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                             activeTab === 'journals'
-                                ? 'bg-[#EBF3FF] text-[#2563EB]'
-                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                                ? 'bg-[#0F766E] text-white shadow-xs'
+                                : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
                         <BookOpen className="w-3.5 h-3.5" />
-                        <span>Accomplishment Journals</span>
+                        <span>Journals</span>
                         {pendingCount > 0 && (
                             <span className="px-1.5 py-0.2 bg-amber-500 text-white rounded-full text-[10px] font-bold">
                                 {pendingCount}
@@ -270,14 +281,14 @@ const WeeklyReports = () => {
                     </button>
                     <button
                         onClick={() => setActiveTab('telemetry')}
-                        className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                             activeTab === 'telemetry'
-                                ? 'bg-[#EBF3FF] text-[#2563EB]'
-                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                                ? 'bg-[#0F766E] text-white shadow-xs'
+                                : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
                         <BarChart3 className="w-3.5 h-3.5" />
-                        <span>Hours Telemetry</span>
+                        <span>Telemetry</span>
                     </button>
                 </div>
             </div>
