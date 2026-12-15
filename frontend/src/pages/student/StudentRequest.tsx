@@ -117,21 +117,36 @@ const StudentRequest = () => {
                 </div>
             )}
 
-            {/* Top Title & Primary Action Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Service Requests & Applications</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Submit document applications, schedule adjustments, or endorsement requests</p>
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <Clock className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                Service Requests &amp; Applications
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Paperwork Desk
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Submit document applications, schedule adjustments, or endorsement requests
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                     <button 
                         onClick={fetchMyRequests}
                         disabled={fetching}
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-all flex items-center gap-2"
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
-                        <RefreshCw className={`w-3.5 h-3.5 ${fetching ? 'animate-spin text-blue-600' : ''}`} />
-                        <span>Refresh Requests</span>
+                        <RefreshCw className={`w-3.5 h-3.5 ${fetching ? 'animate-spin text-[#0F766E]' : ''}`} />
+                        <span>Refresh</span>
                     </button>
                 </div>
             </div>

@@ -626,29 +626,36 @@ const StudentProfile = () => {
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto pb-12 text-slate-800">
-            {/* Top Title & Primary Action Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-                <div>
-                    <div className="flex items-center gap-2 mb-1">
-                        <User className="w-4 h-4 text-[#2563EB]" />
-                        <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">
-                            Verified Intern Account
-                        </span>
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <User className="w-4.5 h-4.5" />
                     </div>
-                    <h1 className="text-2xl font-bold text-slate-900">Student Account Profile</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                        Auto-synced registration details covering personal identification, contact &amp; demography,
-                        academic track, account credentials, and login/logout history.
-                    </p>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                Student Account Profile
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Verified Intern
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Auto-synced registration details covering personal identification, contact &amp; demography,
+                            academic track, account credentials, and login/logout history.
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                     {currentPicUrl && (
                         <button
                             onClick={handleDownloadPic}
-                            className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer"
+                            className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
                         >
-                            <Download className="w-4 h-4 text-[#2563EB]" />
+                            <Download className="w-3.5 h-3.5 text-[#0F766E]" />
                             <span>Download Photo</span>
                         </button>
                     )}
@@ -688,9 +695,9 @@ const StudentProfile = () => {
                             setSelectedFile(null);
                             setIsEditModalOpen(true);
                         }}
-                        className="bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold px-5 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer"
+                        className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
-                        <Edit2 className="w-4 h-4" />
+                        <Edit2 className="w-3.5 h-3.5" />
                         <span>Edit Full Profile</span>
                     </button>
                 </div>
