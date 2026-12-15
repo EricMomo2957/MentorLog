@@ -147,26 +147,36 @@ const StudentSubmission = () => {
                 </div>
             )}
 
-            {/* Top Title & Primary Action Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#f0f4fe] p-6 rounded-2xl border border-indigo-200/90 shadow-xs">
-                <div>
-                    <span className="text-[10px] font-bold text-white bg-indigo-600 px-2.5 py-0.5 rounded-md uppercase tracking-wider inline-block mb-1 shadow-2xs">
-                        Academic Practicum Compliance
-                    </span>
-                    <h1 className="text-2xl font-extrabold text-indigo-950 tracking-tight">OJT Document Submissions & Vault</h1>
-                    <p className="text-xs text-indigo-800/80 mt-0.5 font-medium">
-                        Upload required institutional documents, waivers, and track mentor verification approvals
-                    </p>
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <FileText className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                OJT Document Submissions &amp; Vault
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Practicum Vault
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Upload required institutional documents, waivers, and track mentor verification approvals
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                     <button 
                         onClick={fetchMySubmissions}
                         disabled={loadingSubmissions}
-                        className="bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-900 text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer active:scale-98"
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
-                        <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${loadingSubmissions ? 'animate-spin' : ''}`} />
-                        <span>Refresh Vault</span>
+                        <RefreshCw className={`w-3.5 h-3.5 ${loadingSubmissions ? 'animate-spin text-[#0F766E]' : ''}`} />
+                        <span>Refresh</span>
                     </button>
                 </div>
             </div>
