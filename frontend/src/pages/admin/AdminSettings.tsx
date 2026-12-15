@@ -249,50 +249,59 @@ const AdminSettings: React.FC = () => {
 
     return (
         <div className="max-w-7xl mx-auto space-y-6 text-slate-800 pb-12">
-            {/* Top Header Grid Box */}
-            <div className="bg-white p-6 md:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <Settings className="w-4.5 h-4.5" />
+                    </div>
                     <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <Settings className="w-4 h-4 text-blue-600" />
-                            <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">
-                                System Preferences
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                System Configuration
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Preferences
                             </span>
                             {isDirty && (
-                                <span className="ml-2 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full animate-pulse">
+                                <span className="px-2.5 py-0.5 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full animate-pulse">
                                     Unsaved Changes
                                 </span>
                             )}
                         </div>
-                        <h1 className="text-2xl font-bold text-slate-900">System Configuration</h1>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs text-slate-500 mt-0.5">
                             Manage attendance shift rules, location verification, and report submission policies across MentorLog.
                         </p>
                     </div>
+                </div>
 
-                    <div className="flex items-center gap-3">
-                        <button
-                            type="button"
-                            onClick={() => setShowResetModal(true)}
-                            className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-4 py-2.5 rounded-xl font-semibold text-xs transition-all flex items-center gap-2 cursor-pointer"
-                        >
-                            <RotateCcw className="w-3.5 h-3.5" />
-                            <span>Reset Defaults</span>
-                        </button>
+                <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setShowResetModal(true)}
+                        className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 px-3.5 py-2 rounded-full font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Reset Defaults</span>
+                    </button>
 
-                        <button
-                            type="button"
-                            onClick={handleSave}
-                            className={`px-6 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer ${
-                                isDirty
-                                    ? 'bg-blue-600 hover:bg-blue-700 text-white ring-2 ring-blue-200'
-                                    : 'bg-blue-600 hover:bg-blue-700 text-white'
-                            }`}
-                        >
-                            <Save className="w-4 h-4" />
-                            <span>Save Configuration</span>
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={handleSave}
+                        className={`px-4 py-2 rounded-full font-semibold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer bg-[#0F766E] hover:bg-[#134E4A] text-white ${
+                            isDirty ? 'ring-2 ring-teal-300' : ''
+                        }`}
+                    >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>Save Configuration</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* Settings Search & Category Container */}
+            <div className="bg-white p-6 md:p-7 rounded-2xl border border-slate-200/85 shadow-xs space-y-6">
+                <div className="hidden">
                 </div>
 
                 {/* Integrated Search Input & Quick Status Summary Bar */}
