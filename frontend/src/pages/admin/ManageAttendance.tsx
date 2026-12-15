@@ -3,8 +3,8 @@ import api from '../../services/api';
 import { PrintableDTRModal } from '../../components/PrintableDTRModal';
 import { exportToCSV } from '../../utils/exportCsv';
 import {
-    Clock, CheckCircle2, AlertCircle, XCircle, Search,
-    Filter, Download, RefreshCw, ChevronLeft, ChevronRight, Printer, Calendar
+    Clock, CheckCircle2, AlertCircle, XCircle,
+    Download, RefreshCw, ChevronLeft, ChevronRight, Printer, Calendar
 } from 'lucide-react';
 import {
     KpiCard,
@@ -332,22 +332,33 @@ const ManageAttendance = () => {
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
-            {/* Top Title & Action Header (DORA Style) */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">
-                        Attendance
-                    </h1>
-                    <p className="text-xs text-slate-500 mt-1">
-                        Track intern attendance, clock-in/out logs, work hours, and manual approvals
-                    </p>
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <Clock className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                Attendance &amp; Time Logs
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Live Logs
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Track intern attendance, clock-in/out logs, work hours, and manual approvals
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                     {selectedRecords.length > 0 && (
                         <button
                             onClick={handleBulkApprove}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-full shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                         >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Approve ({selectedRecords.length})</span>
@@ -355,36 +366,10 @@ const ManageAttendance = () => {
                     )}
 
                     <div className="relative">
-                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                            type="text"
-                            placeholder="Search by intern name or date..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="bg-white border border-slate-200/90 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 transition-all w-56 shadow-2xs"
-                        />
-                    </div>
-
-                    <div className="relative">
-                        <select
-                            value={filterStatus}
-                            onChange={(e) => setFilterStatus(e.target.value)}
-                            className="appearance-none bg-white border border-slate-200/90 rounded-xl pl-3 pr-8 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 cursor-pointer shadow-2xs"
-                        >
-                            <option value="All">Filter: All ({totalCount})</option>
-                            <option value="Present">Present ({presentCount})</option>
-                            <option value="Late">Late ({lateCount})</option>
-                            <option value="Absent">Absent ({absentCount})</option>
-                            <option value="Pending">Pending ({pendingCount})</option>
-                        </select>
-                        <Filter className="w-3 h-3 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-
-                    <div className="relative">
                         <select
                             value={dateRange}
                             onChange={(e) => setDateRange(e.target.value)}
-                            className="appearance-none bg-white border border-slate-200/90 rounded-xl pl-8 pr-7 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 cursor-pointer shadow-2xs"
+                            className="appearance-none bg-slate-50 border border-slate-200/90 rounded-full pl-8 pr-7 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#0F766E] cursor-pointer"
                         >
                             <option value="All">All Time</option>
                             <option value="Today">Today</option>
@@ -395,29 +380,29 @@ const ManageAttendance = () => {
                     </div>
 
                     <button
-                        onClick={() => setIsDTRModalOpen(true)}
-                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
-                    >
-                        <Printer className="w-3.5 h-3.5 text-[#2563EB]" />
-                        <span>Print DTR</span>
-                    </button>
-
-                    <button
                         onClick={fetchAllAttendance}
                         disabled={loading}
                         title="Refresh Logs"
-                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-600 p-2 rounded-xl shadow-2xs transition-all cursor-pointer"
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-600 p-2 rounded-full shadow-2xs transition-all cursor-pointer"
                     >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-blue-600' : ''}`} />
+                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#0F766E]' : ''}`} />
                     </button>
 
                     <button
                         onClick={handleExportCSV}
                         disabled={filteredRecords.length === 0}
-                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-3.5 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5" />
-                        <span>Export Data</span>
+                        <span>Export CSV</span>
+                    </button>
+
+                    <button
+                        onClick={() => setIsDTRModalOpen(true)}
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                        <Printer className="w-3.5 h-3.5 text-[#0F766E]" />
+                        <span>Print DTR</span>
                     </button>
                 </div>
             </div>
@@ -515,7 +500,43 @@ const ManageAttendance = () => {
                         No attendance records found matching your filters.
                     </div>
                 ) : (
-                    <ZoomableTable label={`Attendance Records (${filteredRecords.length})`}>
+                    <ZoomableTable
+                        toolbarLeft={
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {[
+                                    { key: 'All', label: 'All Logs', count: totalCount },
+                                    { key: 'Present', label: 'Present', count: presentCount },
+                                    { key: 'Late', label: 'Late', count: lateCount },
+                                    { key: 'Absent', label: 'Absent', count: absentCount },
+                                    { key: 'Pending', label: 'Pending', count: pendingCount },
+                                ].map((tab) => {
+                                    const activeTab = filterStatus === tab.key;
+                                    return (
+                                        <button
+                                            key={tab.key}
+                                            type="button"
+                                            onClick={() => setFilterStatus(tab.key)}
+                                            className={`exec-filter-pill ${activeTab ? 'exec-filter-pill-active' : ''}`}
+                                        >
+                                            <span>{tab.label}</span>
+                                            <span
+                                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                                                    activeTab
+                                                        ? 'bg-white/15 text-teal-50'
+                                                        : 'bg-teal-50 text-[#0F766E]'
+                                                }`}
+                                            >
+                                                {tab.count}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        }
+                        searchValue={searchTerm}
+                        onSearchChange={setSearchTerm}
+                        searchPlaceholder="Search intern name or date..."
+                    >
                         <table className="exec-table text-left">
                             <thead>
                                 <tr>
