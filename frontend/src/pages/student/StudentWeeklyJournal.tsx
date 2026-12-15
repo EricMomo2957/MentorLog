@@ -159,26 +159,32 @@ const StudentWeeklyJournal = () => {
                 </div>
             )}
 
-            {/* Header Card */}
-            <div className="bg-[#f0f4fe] p-6 rounded-2xl border border-indigo-200/90 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <span className="text-[10px] font-bold text-white bg-indigo-600 px-2.5 py-0.5 rounded-md uppercase tracking-wider inline-block mb-1 shadow-2xs">
-                        Academic OJT Documentation
-                    </span>
-                    <h1 className="text-2xl font-extrabold text-indigo-950 tracking-tight flex items-center gap-2">
-                        <BookOpen className="w-6 h-6 text-indigo-600" />
-                        Weekly Accomplishment Journal
-                    </h1>
-                    <p className="text-xs text-indigo-800/80 mt-0.5 font-medium">
-                        Document weekly tasks, technical competencies, challenges, and receive formal mentor sign-offs & star ratings.
-                    </p>
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <BookOpen className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                Weekly Accomplishment Journal
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                OJT Documentation
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Document weekly tasks, technical competencies, challenges, and receive formal mentor sign-offs &amp; star ratings.
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                    <div className="bg-white px-4 py-2 rounded-xl border border-indigo-200/80 shadow-2xs text-center">
-                        <span className="text-[10px] uppercase font-bold text-indigo-800 block">Submitted Journals</span>
-                        <span className="text-lg font-black text-indigo-950 font-mono">{journals.length} Entries</span>
-                    </div>
+                <div className="flex items-center gap-2 shrink-0">
+                    <span className="px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-xs font-bold tabular-nums">
+                        {journals.length} Submitted Entries
+                    </span>
                 </div>
             </div>
 
