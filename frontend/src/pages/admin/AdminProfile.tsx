@@ -147,6 +147,29 @@ const AdminProfile = () => {
     return (
         <>
             <div className="max-w-6xl mx-auto space-y-6 text-slate-800">
+                {/* Executive Page Header Strip */}
+                <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                            <ShieldCheck className="w-4.5 h-4.5" />
+                        </div>
+                        <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                    Administrator Profile
+                                </h1>
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                    Verified Admin
+                                </span>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                                Manage coordinator identity, contact details, and digital approval signature
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
                 {/* --- HEADER CARD (DORA Crisp White) --- */}
                 <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 md:p-8">
                     <div className="flex flex-col md:flex-row items-center gap-6">
