@@ -51,46 +51,62 @@ export const KpiCard: React.FC<KpiCardProps> = ({
     className = '',
 }) => {
     const toneClasses: Record<NonNullable<KpiCardProps['trendTone']>, string> = {
-        positive: 'text-emerald-600',
+        positive: 'text-[#0F766E]',
         negative: 'text-rose-600',
         warning: 'text-amber-600',
-        blue: 'text-blue-600',
+        blue: 'text-[#2563EB]',
         neutral: 'text-slate-500',
     };
+
+    const valueColorClass =
+        trendTone === 'positive'
+            ? 'text-[#0F766E]'
+            : trendTone === 'negative'
+            ? 'text-rose-600'
+            : 'text-slate-900';
+
+    const labelColorClass =
+        active || trendTone === 'positive'
+            ? 'text-[#0F766E]'
+            : 'text-slate-500';
 
     return (
         <div
             onClick={onClick}
-            className={`bg-white rounded-2xl border p-5 transition-all duration-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] ${
+            className={`bg-white rounded-2xl border px-4 py-4 sm:px-5 sm:py-4 transition-all duration-200 ${
                 active
-                    ? 'border-blue-500 ring-2 ring-blue-500/15 shadow-sm'
-                    : 'border-slate-200/80 hover:border-blue-200 hover:shadow-sm'
+                    ? 'border-[#0F766E]/65 ring-2 ring-teal-500/15 shadow-[0_6px_20px_-8px_rgba(15,118,110,0.22)]'
+                    : 'border-slate-200/85 shadow-[0_1px_2px_rgba(16,24,40,0.03)] hover:border-teal-300/80 hover:shadow-[0_4px_16px_-6px_rgba(15,23,42,0.08)]'
             } ${onClick ? 'cursor-pointer active:scale-[0.99]' : ''} ${className}`}
         >
-            <div className="flex items-start justify-between gap-2">
-                <span className="text-[13px] font-medium text-slate-500 leading-snug">{title}</span>
+            <div className="flex items-center justify-between gap-2">
+                <span
+                    className={`text-[10px] font-extrabold uppercase tracking-[0.07em] leading-snug truncate ${labelColorClass}`}
+                >
+                    {title}
+                </span>
                 {icon ? (
-                    <div className="w-8 h-8 rounded-xl bg-slate-50 border border-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 text-slate-500 flex items-center justify-center shrink-0">
                         {icon}
                     </div>
                 ) : (
-                    <MoreVertical className="w-4 h-4 text-slate-300 shrink-0" />
+                    <MoreVertical className="w-3.5 h-3.5 text-slate-300 shrink-0" />
                 )}
             </div>
 
-            <div className="mt-3 flex items-baseline gap-1.5 tabular-nums">
-                <span className="text-[28px] font-bold text-slate-900 tracking-tight leading-none">
+            <div className="mt-2 flex items-baseline gap-1.5 tabular-nums">
+                <span className={`text-[24px] sm:text-[26px] font-black tracking-tight leading-none ${valueColorClass}`}>
                     {value}
                 </span>
                 {unit && (
-                    <span className="text-base font-semibold text-slate-400 leading-none">
+                    <span className="text-sm font-bold text-slate-400 leading-none">
                         {unit}
                     </span>
                 )}
             </div>
 
             {(trendText || trendSubtext) && (
-                <div className="mt-3 flex items-center gap-1.5 text-[11px] leading-snug truncate">
+                <div className="mt-2 flex items-center gap-1.5 text-[11px] leading-snug truncate">
                     {trendText && (
                         <span className={`font-semibold ${toneClasses[trendTone]}`}>
                             {trendText}
@@ -132,7 +148,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
 }) => {
     return (
         <div
-            className={`bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5 flex flex-col ${className}`}
+            className={`bg-white rounded-2xl border border-slate-200/85 shadow-[0_1px_3px_rgba(15,23,42,0.03),0_6px_20px_-12px_rgba(15,23,42,0.06)] p-5 flex flex-col ${className}`}
         >
             <div className="flex items-start justify-between gap-3 mb-4">
                 <div className="min-w-0">
