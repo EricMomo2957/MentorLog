@@ -17,12 +17,14 @@ if (isPostgres) {
         connectionString: databaseUrl,
         ssl: databaseUrl.includes('localhost') ? false : { rejectUnauthorized: false },
         max: 10,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 10000
+        idleTimeoutMillis: 20000,
+        connectionTimeoutMillis: 30000,
+        keepAlive: true,
+        keepAliveInitialDelayMillis: 10000
     });
 
     pgPool.on('error', (err) => {
-        console.error('❌ Unexpected PostgreSQL error on idle client:', err);
+        console.warn('⚠️ PostgreSQL idle client disconnected (pool will reconnect automatically):', err.message);
     });
 } else {
     console.log("🐬 Initializing MySQL Connection Pool (XAMPP/Local)...");
@@ -90,6 +92,27 @@ function normalizeQueryForPostgres(sql: string): { normalizedSql: string; isInse
 }
 
 /**
+ * Detects transient Neon/network socket drops or cold-start timeouts safe to retry
+ */
+function isTransientPgError(err: any): boolean {
+    if (!err) return false;
+    const msg = String(err.message || '') + ' ' + String(err.cause?.message || '');
+    const code = String(err.code || err.cause?.code || '');
+    return (
+        msg.includes('Connection terminated') ||
+        msg.includes('connection timeout') ||
+        msg.includes('ECONNRESET') ||
+        msg.includes('ETIMEDOUT') ||
+        msg.includes('EPIPE') ||
+        code === '57P01' || // admin_shutdown (Neon auto-suspend)
+        code === '08006' || // connection_failure
+        code === '08003' || // connection_does_not_exist
+        code === 'ECONNRESET' ||
+        code === 'ETIMEDOUT'
+    );
+}
+
+/**
  * Universal Database Adapter Interface
  */
 class UniversalDbPool {
@@ -97,7 +120,21 @@ class UniversalDbPool {
         if (isPostgres && pgPool) {
             const { normalizedSql, isInsert } = normalizeQueryForPostgres(sql);
             const flatParams = Array.isArray(params) ? params : [];
-            const result: QueryResult = await pgPool.query(normalizedSql, flatParams);
+
+            let result!: QueryResult;
+            const maxAttempts = 3;
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+                try {
+                    result = await pgPool.query(normalizedSql, flatParams);
+                    break;
+                } catch (err: any) {
+                    if (attempt < maxAttempts && isTransientPgError(err)) {
+                        await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+                        continue;
+                    }
+                    throw err;
+                }
+            }
 
             if (isInsert) {
                 const insertId = result.rows[0]?.id || (result.rowCount ? 1 : 0);
