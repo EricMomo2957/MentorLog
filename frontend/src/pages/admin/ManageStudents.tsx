@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { exportToCSV } from '../../utils/exportCsv';
 import { 
-    Search, Filter, Download, Edit2, Trash2, CheckCircle2, 
+    Download, Edit2, Trash2, CheckCircle2, 
     XCircle, ChevronLeft, ChevronRight, X, UserPlus,
     Eye, School, 
     Briefcase, User, ShieldCheck, Mail, Award, FileSpreadsheet,
@@ -227,14 +227,29 @@ const ManageStudents = () => {
     return (
         <div className="space-y-6 max-w-7xl mx-auto pb-12">
             
-            {/* Top Title & Primary Action Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">OJT Intern Directory</h1>
-                    <p className="text-xs text-slate-500 mt-1">Manage enrolled OJT students, inspect full profile verification details, and edit records</p>
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <User className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                OJT Intern Directory
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Live Roster
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Manage enrolled OJT students, inspect full profile verification details, and edit records
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                     <button 
                         onClick={() => {
                             if (!students.length) return;
@@ -250,16 +265,16 @@ const ManageStudents = () => {
                             }));
                             exportToCSV('student_roster', exportData);
                         }} 
-                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2.5 rounded-xl shadow-2xs transition-all cursor-pointer flex items-center gap-2 text-xs font-semibold"
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-full shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
                         title="Export Directory to CSV"
                     >
-                        <Download className="w-3.5 h-3.5 text-[#2563EB]" />
+                        <Download className="w-3.5 h-3.5 text-[#0F766E]" />
                         <span>Export CSV</span>
                     </button>
 
                     <button 
                         onClick={() => alert("Student registration is managed via reference codes or the registration portal.")} 
-                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center gap-2 cursor-pointer"
+                        className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>Add Student</span>
@@ -331,50 +346,53 @@ const ManageStudents = () => {
                 />
             </div>
 
-            {/* Filter & Control Bar */}
-            <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
-                
-                {/* Left Filter Controls */}
-                <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative">
-                        <select 
-                            value={filterStatus}
-                            onChange={(e) => setFilterStatus(e.target.value)}
-                            className="appearance-none bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 pr-8 text-xs font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
-                        >
-                            <option value="All">Status: All Interns</option>
-                            <option value="Active">Active</option>
-                            <option value="Disabled">Disabled</option>
-                        </select>
-                        <Filter className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                </div>
-
-                {/* Right Search Input */}
-                <div className="relative w-full sm:w-72">
-                    <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input 
-                        type="text"
-                        placeholder="Search student, school, ID, or supervisor..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 outline-none focus:bg-white focus:border-blue-500 transition-all"
-                    />
-                </div>
-            </div>
-
             {/* Executive Directory Table */}
             <div className="exec-table-card">
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Loading student directory...
                     </div>
-                ) : filteredStudents.length === 0 ? (
-                    <div className="py-16 text-center text-slate-500 text-xs font-medium">
-                        No student records found.
-                    </div>
                 ) : (
-                    <ZoomableTable label={`Student Directory (${filteredStudents.length})`}>
+                    <ZoomableTable
+                        toolbarLeft={
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {[
+                                    { key: 'All', label: 'All Interns', count: totalCount },
+                                    { key: 'Active', label: 'Active', count: activeCount },
+                                    { key: 'Disabled', label: 'Disabled', count: disabledCount },
+                                ].map((tab) => {
+                                    const activeTab = filterStatus === tab.key;
+                                    return (
+                                        <button
+                                            key={tab.key}
+                                            type="button"
+                                            onClick={() => setFilterStatus(tab.key)}
+                                            className={`exec-filter-pill ${activeTab ? 'exec-filter-pill-active' : ''}`}
+                                        >
+                                            <span>{tab.label}</span>
+                                            <span
+                                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                                                    activeTab
+                                                        ? 'bg-white/15 text-teal-50'
+                                                        : 'bg-teal-50 text-[#0F766E]'
+                                                }`}
+                                            >
+                                                {tab.count}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        }
+                        searchValue={searchTerm}
+                        onSearchChange={setSearchTerm}
+                        searchPlaceholder="Search student, school, ID..."
+                    >
+                        {filteredStudents.length === 0 ? (
+                            <div className="py-16 text-center text-slate-500 text-xs font-medium">
+                                No student records found.
+                            </div>
+                        ) : (
                         <table className="exec-table text-left">
                             <thead>
                                 <tr>
@@ -561,6 +579,7 @@ const ManageStudents = () => {
                                 })}
                             </tbody>
                         </table>
+                        )}
                     </ZoomableTable>
                 )}
 
