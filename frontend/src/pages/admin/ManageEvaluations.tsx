@@ -1,7 +1,7 @@
 import { Fragment, useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
-    Award, Star, User, Save, Search, RefreshCw, 
+    Award, Star, User, Save, RefreshCw, 
     CheckCircle2, AlertCircle, GraduationCap
 } from 'lucide-react';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
@@ -201,20 +201,35 @@ const ManageEvaluations = () => {
                 </div>
             )}
 
-            {/* Top Title & Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-tight">Manage Internship Evaluations</h1>
-                    <p className="text-xs text-slate-500 mt-1">Submit standardized Midterm &amp; Final performance evaluation rubrics for student interns</p>
+            {/* Executive Page Header Strip */}
+            <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <Award className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">
+                                Manage Internship Evaluations
+                            </h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10px] font-extrabold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+                                Rubric Scorecards
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Submit standardized Midterm &amp; Final performance evaluation rubrics for student interns
+                        </p>
+                    </div>
                 </div>
 
                 <button 
                     onClick={fetchData}
                     disabled={loading}
-                    className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xs transition-all flex items-center gap-2 cursor-pointer w-fit"
+                    className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer w-fit"
                 >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-blue-600' : ''}`} />
-                    <span>Refresh Data</span>
+                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#0F766E]' : ''}`} />
+                    <span>Refresh</span>
                 </button>
             </div>
 
@@ -452,25 +467,24 @@ const ManageEvaluations = () => {
 
             {/* Evaluation History Log Table */}
             <div className="exec-table-card">
-                <div className="px-6 py-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h3 className="text-[15px] font-bold text-slate-900">Submitted Evaluation Logs</h3>
-                        <p className="text-xs text-slate-400 mt-0.5">History of Midterm and Final scorecards across all program interns</p>
-                    </div>
-
-                    <div className="relative max-w-xs w-full">
-                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                            type="text"
-                            placeholder="Filter by student name or course..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-[#F6F8FB] border border-slate-200 rounded-full pl-9 pr-3.5 py-1.5 text-xs text-slate-800 outline-none focus:bg-white focus:border-teal-600 transition-all"
-                        />
-                    </div>
-                </div>
-
-                <ZoomableTable label={`Evaluation Records (${filteredEvaluations.length})`}>
+                <ZoomableTable
+                    toolbarLeft={
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <span className="exec-filter-pill exec-filter-pill-active cursor-default">
+                                <span>Submitted Evaluation Logs</span>
+                                <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold tabular-nums">
+                                    {filteredEvaluations.length}
+                                </span>
+                            </span>
+                            <span className="text-xs text-slate-400 hidden md:inline">
+                                History of Midterm and Final scorecards
+                            </span>
+                        </div>
+                    }
+                    searchValue={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    searchPlaceholder="Filter by student name or course..."
+                >
                     <table className="exec-table text-left text-xs">
                         <thead>
                             <tr>
