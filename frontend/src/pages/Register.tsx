@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 import {
@@ -307,12 +307,12 @@ const Register = () => {
     };
 
     const inputClass =
-        'w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200/90 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15 outline-none text-xs font-medium text-slate-900 placeholder:text-slate-400 transition-all';
+        'w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200/90 focus:border-[#0F766E] focus:ring-2 focus:ring-teal-500/15 outline-none text-xs font-medium text-slate-900 placeholder:text-slate-400 transition-all';
 
     return (
         <div className="min-h-screen w-full relative bg-[#F6F8FB] text-slate-800 font-sans overflow-x-hidden flex flex-col justify-between items-center select-none">
             {/* Subtle Ambient Light Glows */}
-            <div className="fixed top-[-120px] left-1/2 -translate-x-1/2 w-[720px] h-[420px] bg-blue-500/8 blur-[120px] rounded-full pointer-events-none" />
+            <div className="fixed top-[-120px] left-1/2 -translate-x-1/2 w-[720px] h-[420px] bg-teal-500/8 blur-[120px] rounded-full pointer-events-none" />
             <div className="fixed bottom-10 left-10 w-80 h-80 bg-sky-400/8 blur-[110px] rounded-full pointer-events-none" />
 
             {/* Subtle Floating OJT Icons */}
@@ -339,7 +339,7 @@ const Register = () => {
                         <span>Back to Home</span>
                     </button>
 
-                    <Link to="/login" className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors">
+                    <Link to="/login" className="text-xs font-semibold text-[#0F766E] hover:text-[#134E4A] transition-colors">
                         Already have an account? Sign In →
                     </Link>
                 </div>
@@ -349,10 +349,10 @@ const Register = () => {
             <main className="w-full flex-1 flex flex-col items-center justify-center z-20 px-4 py-10">
                 <div className="flex flex-col items-center text-center mb-6">
                     <div className="flex items-center gap-2.5 mb-2">
-                        <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shadow-2xs">
+                        <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shadow-2xs">
                             <img src={mentorLogLogo} alt="MentorLog Logo" className="w-6 h-6 object-contain" />
                         </div>
-                        <span className="text-2xl font-black tracking-tight text-[#2563EB]">
+                        <span className="text-2xl font-black tracking-tight text-[#0F766E]">
                             MENTOR<span className="text-slate-900">LOG</span>
                         </span>
                     </div>
@@ -368,37 +368,37 @@ const Register = () => {
                             <div
                                 className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
                                     step > 1
-                                        ? 'bg-[#2563EB] text-white'
-                                        : 'bg-[#EBF3FF] text-[#2563EB] border border-blue-200'
+                                        ? 'bg-[#0F766E] text-white'
+                                        : 'bg-[#F0FDFA] text-[#0F766E] border border-teal-200'
                                 }`}
                             >
                                 {step > 1 ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : '1'}
                             </div>
-                            <span className={`text-xs font-semibold ${step >= 1 ? 'text-[#2563EB]' : 'text-slate-400'}`}>
+                            <span className={`text-xs font-semibold ${step >= 1 ? 'text-[#0F766E]' : 'text-slate-400'}`}>
                                 Account Info
                             </span>
                         </div>
 
-                        <div className={`flex-1 h-0.5 mx-3 rounded-full ${step > 1 ? 'bg-[#2563EB]' : 'bg-slate-200'}`} />
+                        <div className={`flex-1 h-0.5 mx-3 rounded-full ${step > 1 ? 'bg-[#0F766E]' : 'bg-slate-200'}`} />
 
                         <div className="flex items-center gap-2">
                             <div
                                 className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
                                     step > 2
-                                        ? 'bg-[#2563EB] text-white'
+                                        ? 'bg-[#0F766E] text-white'
                                         : step === 2
-                                        ? 'bg-[#EBF3FF] text-[#2563EB] border border-blue-200'
+                                        ? 'bg-[#F0FDFA] text-[#0F766E] border border-teal-200'
                                         : 'bg-slate-100 text-slate-400 border border-slate-200'
                                 }`}
                             >
                                 {step > 2 ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : '2'}
                             </div>
-                            <span className={`text-xs font-semibold ${step >= 2 ? 'text-[#2563EB]' : 'text-slate-400'}`}>
+                            <span className={`text-xs font-semibold ${step >= 2 ? 'text-[#0F766E]' : 'text-slate-400'}`}>
                                 Verify Email
                             </span>
                         </div>
 
-                        <div className={`flex-1 h-0.5 mx-3 rounded-full ${step === 3 ? 'bg-[#2563EB]' : 'bg-slate-200'}`} />
+                        <div className={`flex-1 h-0.5 mx-3 rounded-full ${step === 3 ? 'bg-[#0F766E]' : 'bg-slate-200'}`} />
 
                         <div className="flex items-center gap-2">
                             <div
@@ -442,7 +442,7 @@ const Register = () => {
                                         Complete your personal details and institutional profile
                                     </p>
                                 </div>
-                                <span className="px-3 py-1 bg-[#EBF3FF] text-[#2563EB] text-[11px] font-semibold rounded-full">
+                                <span className="px-3 py-1 bg-[#F0FDFA] text-[#0F766E] text-[11px] font-semibold rounded-full">
                                     Step 1 of 3
                                 </span>
                             </div>
@@ -450,7 +450,7 @@ const Register = () => {
                             <form onSubmit={handleStep1Submit} className="space-y-4">
                                 {/* SECTION 1: PERSONAL IDENTIFICATION */}
                                 <div className="bg-[#F6F8FB] border border-slate-200/80 p-4 sm:p-5 rounded-2xl space-y-3.5">
-                                    <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70 text-xs font-bold text-[#2563EB]">
+                                    <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70 text-xs font-bold text-[#0F766E]">
                                         <UserCircle className="w-4 h-4" /> Personal Identification
                                     </div>
 
@@ -474,7 +474,7 @@ const Register = () => {
 
                                         <div className="sm:col-span-2">
                                             <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-                                                <Hash className="w-3 h-3 text-[#2563EB]" /> I.D Number *
+                                                <Hash className="w-3 h-3 text-[#0F766E]" /> I.D Number *
                                             </label>
                                             <input
                                                 type="text"
@@ -529,14 +529,14 @@ const Register = () => {
 
                                 {/* SECTION 2: CONTACT & DEMOGRAPHICS */}
                                 <div className="bg-[#F6F8FB] border border-slate-200/80 p-4 sm:p-5 rounded-2xl space-y-3.5">
-                                    <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70 text-xs font-bold text-[#2563EB]">
+                                    <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70 text-xs font-bold text-[#0F766E]">
                                         <Mail className="w-4 h-4" /> Contact &amp; Demographics
                                     </div>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         <div>
                                             <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-                                                <Mail className="w-3 h-3 text-[#2563EB]" /> Email Address *
+                                                <Mail className="w-3 h-3 text-[#0F766E]" /> Email Address *
                                             </label>
                                             <input
                                                 type="email"
@@ -551,7 +551,7 @@ const Register = () => {
 
                                         <div>
                                             <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-                                                <Phone className="w-3 h-3 text-[#2563EB]" /> Phone Number *
+                                                <Phone className="w-3 h-3 text-[#0F766E]" /> Phone Number *
                                             </label>
                                             <input
                                                 type="text"
@@ -568,7 +568,7 @@ const Register = () => {
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                         <div>
                                             <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-                                                <Calendar className="w-3 h-3 text-[#2563EB]" /> Date of Birth *
+                                                <Calendar className="w-3 h-3 text-[#0F766E]" /> Date of Birth *
                                             </label>
                                             <input
                                                 type="date"
@@ -588,7 +588,7 @@ const Register = () => {
                                                 readOnly
                                                 value={formData.age}
                                                 placeholder="Auto"
-                                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-[#2563EB] cursor-not-allowed"
+                                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-[#0F766E] cursor-not-allowed"
                                             />
                                         </div>
 
@@ -626,7 +626,7 @@ const Register = () => {
 
                                         <div className="sm:col-span-2">
                                             <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-                                                <MapPin className="w-3 h-3 text-[#2563EB]" /> Address *
+                                                <MapPin className="w-3 h-3 text-[#0F766E]" /> Address *
                                             </label>
                                             <input
                                                 type="text"
@@ -643,13 +643,13 @@ const Register = () => {
 
                                 {/* SECTION 3: ACADEMIC & SCHOOL DETAILS */}
                                 <div className="bg-[#F6F8FB] border border-slate-200/80 p-4 sm:p-5 rounded-2xl space-y-3.5">
-                                    <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70 text-xs font-bold text-[#2563EB]">
+                                    <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70 text-xs font-bold text-[#0F766E]">
                                         <School className="w-4 h-4" /> Academic Track
                                     </div>
 
                                     <div>
                                         <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-                                            <School className="w-3 h-3 text-[#2563EB]" /> School / University *
+                                            <School className="w-3 h-3 text-[#0F766E]" /> School / University *
                                         </label>
                                         <input
                                             type="text"
@@ -665,7 +665,7 @@ const Register = () => {
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         <div>
                                             <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-                                                <BookOpen className="w-3 h-3 text-[#2563EB]" /> Course / Program
+                                                <BookOpen className="w-3 h-3 text-[#0F766E]" /> Course / Program
                                             </label>
                                             <input
                                                 type="text"
@@ -693,7 +693,7 @@ const Register = () => {
 
                                 {/* SECTION 4: ACCOUNT CREDENTIALS & IT POSITION */}
                                 <div className="bg-[#F6F8FB] border border-slate-200/80 p-4 sm:p-5 rounded-2xl space-y-3.5">
-                                    <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70 text-xs font-bold text-[#2563EB]">
+                                    <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70 text-xs font-bold text-[#0F766E]">
                                         <Lock className="w-4 h-4" /> Account Credentials &amp; Role
                                     </div>
 
@@ -713,7 +713,7 @@ const Register = () => {
 
                                         <div>
                                             <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-                                                <Briefcase className="w-3.5 h-3.5 text-[#2563EB]" /> IT Track *
+                                                <Briefcase className="w-3.5 h-3.5 text-[#0F766E]" /> IT Track *
                                             </label>
                                             <select
                                                 name="it_position"
@@ -735,7 +735,7 @@ const Register = () => {
                                         <div>
                                             <div className="flex items-center justify-between mb-1">
                                                 <label className="text-[11px] font-semibold text-slate-600 flex items-center gap-1.5">
-                                                    <Lock className="w-3 h-3 text-[#2563EB]" /> Password *
+                                                    <Lock className="w-3 h-3 text-[#0F766E]" /> Password *
                                                 </label>
                                                 {strength.label && (
                                                     <span className={`text-[10px] font-semibold ${strength.textColor}`}>
@@ -770,7 +770,7 @@ const Register = () => {
 
                                         <div>
                                             <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-                                                <Lock className="w-3 h-3 text-[#2563EB]" /> Confirm Password *
+                                                <Lock className="w-3 h-3 text-[#0F766E]" /> Confirm Password *
                                             </label>
                                             <div className="relative">
                                                 <input
@@ -814,7 +814,7 @@ const Register = () => {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full mt-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-blue-600/20 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm flex items-center justify-center gap-2"
+                                    className="w-full mt-2 bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-teal-900/15 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm flex items-center justify-center gap-2"
                                 >
                                     <span>{loading ? 'Sending Verification Code...' : 'Continue to Email Verification'}</span>
                                     {!loading && <ArrowRight className="w-4 h-4" />}
@@ -826,14 +826,14 @@ const Register = () => {
                     {/* STEP 2: VERIFY EMAIL SCREEN */}
                     {step === 2 && (
                         <div className="text-center space-y-5 py-2 max-w-md mx-auto">
-                            <div className="mx-auto w-14 h-14 bg-[#EBF3FF] border border-blue-100 text-[#2563EB] rounded-2xl flex items-center justify-center">
+                            <div className="mx-auto w-14 h-14 bg-[#F0FDFA] border border-teal-100 text-[#0F766E] rounded-2xl flex items-center justify-center">
                                 <ShieldCheck className="w-7 h-7" />
                             </div>
 
                             <div>
                                 <h2 className="text-xl font-bold text-slate-900 tracking-tight">Verify Your Email</h2>
                                 <p className="text-slate-500 text-xs mt-1">
-                                    We sent a 6-digit code to <span className="text-[#2563EB] font-semibold">{formData.email}</span>
+                                    We sent a 6-digit code to <span className="text-[#0F766E] font-semibold">{formData.email}</span>
                                 </p>
                                 <p className="text-[11px] text-slate-400 mt-1">
                                     Please check your <strong>Primary Inbox</strong>, <strong>Spam</strong>, or <strong>All Mail</strong> folder.
@@ -841,11 +841,11 @@ const Register = () => {
                             </div>
 
                             {devOtp && (
-                                <div className="bg-[#EBF3FF] border border-blue-200 rounded-xl p-3 text-xs text-blue-800 flex items-center justify-between gap-2 text-left">
+                                <div className="bg-[#F0FDFA] border border-teal-200 rounded-xl p-3 text-xs text-blue-800 flex items-center justify-between gap-2 text-left">
                                     <div>
-                                        <p className="text-[10px] uppercase font-bold text-[#2563EB] tracking-wider">Dev Mode Active</p>
+                                        <p className="text-[10px] uppercase font-bold text-[#0F766E] tracking-wider">Dev Mode Active</p>
                                         <p className="text-xs text-slate-700">
-                                            Code: <strong className="font-mono text-[#2563EB] text-sm tracking-widest">{devOtp}</strong>
+                                            Code: <strong className="font-mono text-[#0F766E] text-sm tracking-widest">{devOtp}</strong>
                                         </p>
                                     </div>
                                     <button
@@ -855,7 +855,7 @@ const Register = () => {
                                             setOtpDigits(digits);
                                             otpInputRefs.current[5]?.focus();
                                         }}
-                                        className="text-xs bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition-all"
+                                        className="text-xs bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition-all"
                                     >
                                         Auto-Fill
                                     </button>
@@ -879,8 +879,8 @@ const Register = () => {
                                             onPaste={handleOtpPaste}
                                             className={`w-11 h-13 text-center text-xl font-mono font-bold rounded-xl bg-[#F6F8FB] border transition-all outline-none text-slate-900 ${
                                                 digit
-                                                    ? 'bg-white border-[#2563EB] ring-2 ring-blue-500/15'
-                                                    : 'border-slate-200 focus:bg-white focus:border-[#2563EB]'
+                                                    ? 'bg-white border-[#0F766E] ring-2 ring-teal-500/15'
+                                                    : 'border-slate-200 focus:bg-white focus:border-[#0F766E]'
                                             }`}
                                         />
                                     ))}
@@ -895,7 +895,7 @@ const Register = () => {
                                         disabled={!canResend || resendLoading}
                                         onClick={handleResendOTP}
                                         className={`flex items-center gap-1 font-semibold ${
-                                            canResend ? 'text-[#2563EB] cursor-pointer hover:underline' : 'text-slate-400 cursor-not-allowed'
+                                            canResend ? 'text-[#0F766E] cursor-pointer hover:underline' : 'text-slate-400 cursor-not-allowed'
                                         }`}
                                     >
                                         <RotateCw className={`w-3.5 h-3.5 ${resendLoading ? 'animate-spin' : ''}`} />
@@ -906,7 +906,7 @@ const Register = () => {
                                 <button
                                     type="submit"
                                     disabled={verifyLoading}
-                                    className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-blue-600/20 disabled:opacity-50 cursor-pointer text-sm"
+                                    className="w-full bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-teal-900/15 disabled:opacity-50 cursor-pointer text-sm"
                                 >
                                     {verifyLoading ? 'Verifying Code...' : 'Verify & Create Account'}
                                 </button>
@@ -930,7 +930,7 @@ const Register = () => {
 
                             <button
                                 onClick={() => navigate('/login')}
-                                className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-blue-600/20 cursor-pointer text-sm"
+                                className="w-full bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-teal-900/15 cursor-pointer text-sm"
                             >
                                 Continue to Sign In →
                             </button>
@@ -942,7 +942,7 @@ const Register = () => {
                         <div className="mt-6 pt-5 border-t border-slate-100 text-center">
                             <p className="text-xs font-medium text-slate-500">
                                 Already registered?{' '}
-                                <Link to="/login" className="text-[#2563EB] font-semibold hover:underline">
+                                <Link to="/login" className="text-[#0F766E] font-semibold hover:underline">
                                     Sign In to Portal
                                 </Link>
                             </p>
