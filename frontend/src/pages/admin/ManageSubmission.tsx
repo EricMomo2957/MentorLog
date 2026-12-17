@@ -1,8 +1,12 @@
-import { Fragment, useState, useEffect } from 'react';
+import { Fragment, useState, useEffect, useMemo } from 'react';
 import api from '../../services/api';
+import { exportToCSV } from '../../utils/exportCsv';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 import { 
     FileText, CheckCircle2, XCircle, Clock, ExternalLink, 
-    Edit2, Trash2, Download, ChevronLeft, ChevronRight, X, ShieldCheck
+    Edit2, Trash2, Download, X, ShieldCheck
 } from 'lucide-react';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
@@ -25,11 +29,7 @@ interface Submission {
     profile_pic?: string;
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const pastelAvatarStyles = [
     'bg-purple-100 text-purple-700 border-purple-200',
@@ -54,11 +54,18 @@ const ManageSubmission = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<string>('All');
+    const [filterDocType, setFilterDocType] = useState<string>('All');
     const [selectedSubmissions, setSelectedSubmissions] = useState<number[]>([]);
     const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
     const [editingSub, setEditingSub] = useState<Submission | null>(null);
     const [reviewingSub, setReviewingSub] = useState<Submission | null>(null);
     const [reviewFeedback, setReviewFeedback] = useState('');
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
 
     useEffect(() => {
         fetchSubmissions();
@@ -81,10 +88,49 @@ const ManageSubmission = () => {
             await api.put(`/documents/update/${id}`, { status, feedback: customFeedback || "" });
             setReviewingSub(null);
             setReviewFeedback('');
+            showToast(`Submission marked as ${status}.`);
             fetchSubmissions();
         } catch (_err) {
-            alert("Failed to update status");
+            showToast("Failed to update status", 'error');
         }
+    };
+
+    const handleBulkApproveSubmissions = async () => {
+        if (selectedSubmissions.length === 0) return;
+        try {
+            await Promise.all(
+                selectedSubmissions.map((id) =>
+                    api.put(`/documents/update/${id}`, { status: 'approved', feedback: 'Approved in bulk by administrator' })
+                )
+            );
+            showToast(`Approved ${selectedSubmissions.length} document(s).`);
+            setSelectedSubmissions([]);
+            fetchSubmissions();
+        } catch {
+            showToast('Bulk approval failed.', 'error');
+        }
+    };
+
+    const handleExportSubmissions = () => {
+        const list = selectedSubmissions.length > 0
+            ? submissions.filter((s) => selectedSubmissions.includes(s.id))
+            : filteredSubmissions;
+        if (list.length === 0) {
+            showToast('No submissions to export.', 'error');
+            return;
+        }
+        exportToCSV(
+            'MentorLog_Document_Submissions.csv',
+            list.map((s) => ({
+                'Ref ID': s.id,
+                Student: s.student_name,
+                'Document Type': s.document_type,
+                Status: s.status,
+                'Submitted At': new Date(s.submitted_at).toLocaleDateString('en-US'),
+                Feedback: s.feedback || '',
+            }))
+        );
+        showToast(`Exported ${list.length} submission(s) to CSV.`);
     };
 
     const handleEdit = async (e: React.FormEvent) => {
@@ -94,26 +140,23 @@ const ManageSubmission = () => {
             const docType = (document.getElementById('edit_doc_type') as HTMLInputElement).value;
             await api.put(`/documents/edit/${editingSub.id}`, { document_type: docType });
             setEditingSub(null);
+            showToast('Document category updated.');
             fetchSubmissions();
         } catch (_err) {
-            alert("Failed to update document");
+            showToast("Failed to update document", 'error');
         }
     };
 
-    const getFileUrl = (filePath: string) => {
-        if (!filePath) return '#';
-        if (filePath.startsWith('http')) return filePath;
-        const cleanPath = filePath.replace(/\\/g, '/');
-        return cleanPath.startsWith('/') ? `http://localhost:5000${cleanPath}` : `http://localhost:5000/${cleanPath}`;
-    };
+    const getFileUrl = (filePath: string) => getAssetUrl(filePath) || '#';
 
     const deleteSubmission = async (id: number) => {
         if (!window.confirm("Permanent delete? This will also remove the physical file.")) return;
         try {
             await api.delete(`/documents/delete/${id}`);
             setSubmissions(submissions.filter(sub => sub.id !== id));
+            showToast('Submission deleted.');
         } catch (_err) {
-            alert("Delete failed");
+            showToast("Delete failed", 'error');
         }
     };
 
@@ -128,11 +171,32 @@ const ManageSubmission = () => {
         }
     };
 
-    const filteredSubmissions = submissions.filter(sub => {
-        const matchesSearch = sub.student_name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-            sub.document_type.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = filterStatus === 'All' || sub.status === filterStatus;
-        return matchesSearch && matchesStatus;
+    const uniqueDocTypes = useMemo(
+        () => Array.from(new Set(submissions.map((s) => s.document_type).filter(Boolean))),
+        [submissions]
+    );
+
+    const filteredSubmissions = useMemo(
+        () =>
+            submissions.filter((sub) => {
+                const matchesSearch =
+                    sub.student_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    sub.document_type.toLowerCase().includes(searchTerm.toLowerCase());
+                const matchesStatus = filterStatus === 'All' || sub.status === filterStatus;
+                const matchesDocType = filterDocType === 'All' || sub.document_type === filterDocType;
+                return matchesSearch && matchesStatus && matchesDocType;
+            }),
+        [submissions, searchTerm, filterStatus, filterDocType]
+    );
+
+    const tableCtrl = useTableControls({
+        items: filteredSubmissions,
+        sortAccessors: {
+            student: (s) => s.student_name,
+            type: (s) => s.document_type,
+            date: (s) => new Date(s.submitted_at || 0).getTime(),
+            status: (s) => s.status,
+        },
     });
 
     const toggleSelectAll = () => {
@@ -177,6 +241,14 @@ const ManageSubmission = () => {
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
+            {toast && (
+                <div className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                    toast.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'
+                }`}>
+                    {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <XCircle className="w-4 h-4 text-rose-600" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
             
             {/* Executive Page Header Strip */}
             <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -202,11 +274,11 @@ const ManageSubmission = () => {
 
                 <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => alert("Exporting submissions report...")} 
+                        onClick={handleExportSubmissions} 
                         className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5" />
-                        <span>Export Submissions</span>
+                        <span>Export CSV</span>
                     </button>
                 </div>
             </div>
@@ -275,6 +347,28 @@ const ManageSubmission = () => {
                 />
             </div>
 
+            <BulkActionBar
+                selectedCount={selectedSubmissions.length}
+                onClear={() => setSelectedSubmissions([])}
+            >
+                <button
+                    type="button"
+                    onClick={handleBulkApproveSubmissions}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold cursor-pointer"
+                >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Bulk Approve</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={handleExportSubmissions}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                >
+                    <Download className="w-3.5 h-3.5 text-[#0F766E]" />
+                    <span>Export Selected</span>
+                </button>
+            </BulkActionBar>
+
             {/* Executive Table Container */}
             <div className="exec-table-card">
                 {loading ? (
@@ -312,6 +406,21 @@ const ManageSubmission = () => {
                                         </button>
                                     );
                                 })}
+
+                                {uniqueDocTypes.length > 0 && (
+                                    <select
+                                        value={filterDocType}
+                                        onChange={(e) => setFilterDocType(e.target.value)}
+                                        className="bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-slate-700 outline-none focus:border-[#0F766E] cursor-pointer"
+                                    >
+                                        <option value="All">All Doc Types</option>
+                                        {uniqueDocTypes.map((dt) => (
+                                            <option key={dt} value={dt}>
+                                                {dt}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
                             </div>
                         }
                         searchValue={searchTerm}
@@ -334,15 +443,15 @@ const ManageSubmission = () => {
                                             className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th>Student Contact ↕</th>
-                                    <th>Document Type ↕</th>
-                                    <th>Date Submitted ↕</th>
-                                    <th>Review Status ↕</th>
+                                    <th onClick={() => tableCtrl.toggleSort('student')} className="cursor-pointer select-none">Student Contact {tableCtrl.getSortIndicator('student')}</th>
+                                    <th onClick={() => tableCtrl.toggleSort('type')} className="cursor-pointer select-none">Document Type {tableCtrl.getSortIndicator('type')}</th>
+                                    <th onClick={() => tableCtrl.toggleSort('date')} className="cursor-pointer select-none">Date Submitted {tableCtrl.getSortIndicator('date')}</th>
+                                    <th onClick={() => tableCtrl.toggleSort('status')} className="cursor-pointer select-none">Review Status {tableCtrl.getSortIndicator('status')}</th>
                                     <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="text-xs text-slate-700">
-                                {filteredSubmissions.map((sub) => {
+                                {tableCtrl.paginatedItems.map((sub) => {
                                     const avatarStyle = getAvatarStyle(sub.id);
                                     const initials = getInitials(sub.student_name);
                                     const isChecked = selectedSubmissions.includes(sub.id);
@@ -463,53 +572,41 @@ const ManageSubmission = () => {
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <div className="flex items-center gap-2">
-                        <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
-                            <option value="10">10</option>
-                            <option value="20">20</option>
-                            <option value="50">50</option>
-                        </select>
-                        <span>out of {filteredSubmissions.length} submissions</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                            <span>Previous</span>
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <span>Next</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
-                </div>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="submissions"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
             </div>
 
-            {/* Mentor Review & Verification Modal */}
+            {/* Mentor Review & Verification Modal with Inline File Preview */}
             {reviewingSub && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-                    <div className="bg-white border border-slate-200 w-full max-w-lg rounded-2xl p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
+                    <div className="bg-white border border-slate-200 w-full max-w-2xl rounded-2xl p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto animate-in zoom-in-95 duration-150">
                         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
                             <div>
                                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                                    <ShieldCheck className="w-5 h-5 text-indigo-600" />
+                                    <ShieldCheck className="w-5 h-5 text-[#0F766E]" />
                                     Review OJT Document Submission
                                 </h3>
                                 <p className="text-xs text-slate-500 mt-0.5">
                                     Submitted by <strong className="text-slate-700">{reviewingSub.student_name}</strong>
                                 </p>
                             </div>
-                            <button onClick={() => setReviewingSub(null)} className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100">
+                            <button onClick={() => setReviewingSub(null)} className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 cursor-pointer">
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
-                        {/* Document File Info */}
-                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
-                            <div className="flex justify-between items-start">
+                        {/* Document File Info & Inline Preview */}
+                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3 text-xs">
+                            <div className="flex justify-between items-start gap-2">
                                 <div>
                                     <span className="text-[10px] text-slate-400 uppercase font-bold block">Document Classification</span>
                                     <p className="font-bold text-slate-900 text-sm mt-0.5">{reviewingSub.document_type}</p>
@@ -518,12 +615,34 @@ const ManageSubmission = () => {
                                     href={getFileUrl(reviewingSub.file_path)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-2xs"
+                                    className="bg-[#0F766E] hover:bg-[#134E4A] text-white font-bold text-xs px-3.5 py-1.5 rounded-full transition-all flex items-center gap-1.5 shadow-2xs"
                                 >
                                     <ExternalLink className="w-3.5 h-3.5" />
-                                    <span>Preview File</span>
+                                    <span>Open Full Tab</span>
                                 </a>
                             </div>
+
+                            {reviewingSub.file_path && (
+                                <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                                    {/\.(png|jpe?g|webp|gif)$/i.test(reviewingSub.file_path) ? (
+                                        <img
+                                            src={getFileUrl(reviewingSub.file_path)}
+                                            alt={reviewingSub.document_type}
+                                            className="w-full max-h-64 object-contain bg-slate-50"
+                                        />
+                                    ) : /\.pdf$/i.test(reviewingSub.file_path) ? (
+                                        <iframe
+                                            src={getFileUrl(reviewingSub.file_path)}
+                                            title="Document Preview"
+                                            className="w-full h-64 bg-white"
+                                        />
+                                    ) : (
+                                        <div className="p-4 text-center text-[11px] text-slate-500">
+                                            Inline preview unavailable for this file format — click <strong>Open Full Tab</strong> to view.
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             {reviewingSub.notes && (
                                 <div className="pt-2 border-t border-slate-200">
