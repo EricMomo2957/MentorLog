@@ -756,6 +756,39 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
     }
 };
 
+export const changePassword = async (req: AuthRequest, res: Response) => {
+    const userId = req.user?.id;
+    const { current_password, new_password } = req.body;
+
+    if (!userId) {
+        return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+    if (!current_password || !new_password || String(new_password).trim().length < 6) {
+        return res.status(400).json({ success: false, message: 'Current password and a new password (min 6 characters) are required.' });
+    }
+
+    try {
+        const [users]: any = await pool.query('SELECT id, password FROM users WHERE id = ?', [userId]);
+        if (!users || users.length === 0) {
+            return res.status(404).json({ success: false, message: 'User not found.' });
+        }
+
+        const isMatch = await bcrypt.compare(current_password, users[0].password);
+        if (!isMatch) {
+            return res.status(400).json({ success: false, message: 'Current password is incorrect.' });
+        }
+
+        const hashed = await bcrypt.hash(String(new_password).trim(), 10);
+        await pool.query('UPDATE users SET password = ? WHERE id = ?', [hashed, userId]);
+        await logAction(userId, 'UPDATE', 'Security', 'Changed account password');
+
+        res.status(200).json({ success: true, message: 'Password updated successfully.' });
+    } catch (error) {
+        console.error('Change Password Error:', error);
+        res.status(500).json({ success: false, message: 'Failed to update password.' });
+    }
+};
+
 export const logout = async (req: AuthRequest, res: Response) => {
     const userId = req.user?.id;
     const role = req.user?.role || 'student';
