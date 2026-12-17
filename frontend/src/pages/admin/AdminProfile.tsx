@@ -1,6 +1,21 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { Camera, Upload, Download, ShieldCheck, Mail, Phone, Building2, X } from 'lucide-react';
+import {
+    Camera, Upload, Download, ShieldCheck, Mail, Phone, Building2, X,
+    KeyRound, Clock, LogIn, LogOut, CheckCircle2, AlertCircle
+} from 'lucide-react';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
+
+interface LoginHistoryItem {
+    id: number;
+    action: string;
+    module: string;
+    details: string;
+    created_at: string;
+}
 
 interface UserProfile {
     full_name: string;
@@ -12,11 +27,7 @@ interface UserProfile {
     profile_pic?: string;
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const AdminProfile = () => {
     const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -35,9 +46,81 @@ const AdminProfile = () => {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
+    // Change Password Modal & Login History
+    const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+    const [pwdForm, setPwdForm] = useState({ current_password: '', new_password: '', confirm_password: '' });
+    const [savingPwd, setSavingPwd] = useState(false);
+    const [loginHistory, setLoginHistory] = useState<LoginHistoryItem[]>([]);
+    const [historySearch, setHistorySearch] = useState('');
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
+
     useEffect(() => {
         fetchProfile();
+        fetchLoginHistory();
     }, []);
+
+    const fetchLoginHistory = async () => {
+        try {
+            const res = await api.get('/auth/login-history');
+            const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+            setLoginHistory(list);
+        } catch (err) {
+            console.error('Login history fetch error:', err);
+        }
+    };
+
+    const handleChangePassword = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (pwdForm.new_password.length < 6) {
+            showToast('New password must be at least 6 characters.', 'error');
+            return;
+        }
+        if (pwdForm.new_password !== pwdForm.confirm_password) {
+            showToast('New password and confirmation do not match.', 'error');
+            return;
+        }
+        setSavingPwd(true);
+        try {
+            const res = await api.put('/auth/change-password', {
+                current_password: pwdForm.current_password,
+                new_password: pwdForm.new_password,
+            });
+            if (res.data?.success) {
+                setIsPasswordModalOpen(false);
+                setPwdForm({ current_password: '', new_password: '', confirm_password: '' });
+                showToast('Password changed successfully!');
+            } else {
+                showToast(res.data?.message || 'Failed to update password.', 'error');
+            }
+        } catch (err: any) {
+            showToast(err?.response?.data?.message || 'Failed to change password.', 'error');
+        } finally {
+            setSavingPwd(false);
+        }
+    };
+
+    const filteredHistory = loginHistory.filter(
+        (h) =>
+            !historySearch ||
+            h.action?.toLowerCase().includes(historySearch.toLowerCase()) ||
+            h.details?.toLowerCase().includes(historySearch.toLowerCase())
+    );
+
+    const historyCtrl = useTableControls<LoginHistoryItem>(filteredHistory, {
+        initialPageSize: 10,
+        initialSortKey: 'created_at',
+        initialSortDir: 'desc',
+        getSortValue: (h, key) => {
+            if (key === 'action') return h.action || '';
+            if (key === 'created_at') return h.created_at ? new Date(h.created_at).getTime() : 0;
+            return '';
+        },
+    });
 
     const fetchProfile = async () => {
         try {
@@ -102,18 +185,18 @@ const AdminProfile = () => {
             });
 
             if (res.data?.success) {
-                alert('Admin profile updated successfully!');
+                showToast('Admin profile updated successfully!');
                 setIsEditModalOpen(false);
                 setSelectedFile(null);
                 setPreviewUrl(null);
                 window.dispatchEvent(new Event('profileUpdated'));
                 await fetchProfile();
             } else {
-                alert(res.data?.message || 'Update failed.');
+                showToast(res.data?.message || 'Update failed.', 'error');
             }
         } catch (err) {
             console.error('Update Error:', err);
-            alert('Failed to update profile.');
+            showToast('Failed to update profile.', 'error');
         } finally {
             setIsSaving(false);
         }
@@ -121,7 +204,7 @@ const AdminProfile = () => {
 
     const handleDownloadPic = () => {
         if (!profile?.profile_pic) {
-            alert('No profile picture uploaded yet.');
+            showToast('No profile picture uploaded yet.', 'error');
             return;
         }
         const imgUrl = getFullPicUrl(profile.profile_pic);
@@ -137,7 +220,7 @@ const AdminProfile = () => {
     if (loading) {
         return (
             <div className="flex items-center justify-center h-[60vh]">
-                <div className="w-9 h-9 border-4 border-blue-500/20 border-t-[#2563EB] rounded-full animate-spin" />
+                <div className="w-9 h-9 border-4 border-teal-500/20 border-t-[#0F766E] rounded-full animate-spin" />
             </div>
         );
     }
@@ -181,7 +264,7 @@ const AdminProfile = () => {
                                     className="w-24 h-24 md:w-28 md:h-28 rounded-2xl object-cover shadow-sm border-2 border-slate-100"
                                 />
                             ) : (
-                                <div className="w-24 h-24 md:w-28 md:h-28 rounded-2xl bg-[#2563EB] flex items-center justify-center text-4xl font-bold text-white shadow-sm">
+                                <div className="w-24 h-24 md:w-28 md:h-28 rounded-2xl bg-[#0F766E] flex items-center justify-center text-4xl font-bold text-white shadow-sm">
                                     {profile?.full_name?.charAt(0) || 'A'}
                                 </div>
                             )}
@@ -207,7 +290,7 @@ const AdminProfile = () => {
                                 <span className="px-3 py-1 bg-[#F6F8FB] border border-slate-200/80 rounded-lg text-xs font-mono text-slate-600">
                                     ID: #{profile?.employee_id}
                                 </span>
-                                <span className="px-3 py-1 bg-[#EBF3FF] border border-blue-100 rounded-lg text-xs font-semibold text-[#2563EB]">
+                                <span className="px-3 py-1 bg-teal-50 border border-teal-200/80 rounded-lg text-xs font-semibold text-[#0F766E]">
                                     Full Authorization
                                 </span>
                             </div>
@@ -219,10 +302,18 @@ const AdminProfile = () => {
                                     onClick={handleDownloadPic}
                                     className="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 rounded-xl font-semibold text-xs transition-all flex items-center gap-2 cursor-pointer"
                                 >
-                                    <Download className="w-3.5 h-3.5 text-[#2563EB]" />
+                                    <Download className="w-3.5 h-3.5 text-[#0F766E]" />
                                     <span>Download Pic</span>
                                 </button>
                             )}
+
+                            <button
+                                onClick={() => setIsPasswordModalOpen(true)}
+                                className="px-4 py-2.5 bg-white hover:bg-teal-50 border border-teal-200 text-[#0F766E] rounded-xl font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <KeyRound className="w-3.5 h-3.5" />
+                                <span>Change Password</span>
+                            </button>
 
                             <button
                                 onClick={() => {
@@ -230,7 +321,7 @@ const AdminProfile = () => {
                                     setSelectedFile(null);
                                     setIsEditModalOpen(true);
                                 }}
-                                className="px-5 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl font-semibold text-xs transition-all shadow-xs shadow-blue-600/20 cursor-pointer"
+                                className="px-5 py-2.5 bg-[#0F766E] hover:bg-[#134E4A] text-white rounded-xl font-semibold text-xs transition-all shadow-xs shadow-teal-900/20 cursor-pointer"
                             >
                                 Edit Profile Details
                             </button>
@@ -242,7 +333,7 @@ const AdminProfile = () => {
                     <div className="md:col-span-1">
                         <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] h-full space-y-4">
                             <h4 className="text-slate-900 font-bold text-sm flex items-center gap-2">
-                                <Mail className="w-4 h-4 text-[#2563EB]" /> Contact Details
+                                <Mail className="w-4 h-4 text-[#0F766E]" /> Contact Details
                             </h4>
                             <div className="space-y-3">
                                 <div className="bg-[#F6F8FB] p-3.5 rounded-xl border border-slate-200/70">
@@ -261,23 +352,190 @@ const AdminProfile = () => {
 
                     <div className="md:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-4">
                         <h4 className="text-slate-900 font-bold text-sm flex items-center gap-2">
-                            <Building2 className="w-4 h-4 text-[#2563EB]" /> System Administrative Scope
+                            <Building2 className="w-4 h-4 text-[#0F766E]" /> System Administrative Scope
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="p-5 bg-[#F6F8FB] rounded-xl border border-slate-200/70 space-y-1">
-                                <p className="text-[11px] text-[#2563EB] font-semibold uppercase tracking-wider">Access Privilege</p>
+                                <p className="text-[11px] text-[#0F766E] font-semibold uppercase tracking-wider">Access Privilege</p>
                                 <p className="text-xl font-bold text-slate-900">Super Admin</p>
                                 <p className="text-xs text-slate-500">Unrestricted system control</p>
                             </div>
                             <div className="p-5 bg-[#F6F8FB] rounded-xl border border-slate-200/70 space-y-1">
-                                <p className="text-[11px] text-[#2563EB] font-semibold uppercase tracking-wider">Department</p>
+                                <p className="text-[11px] text-[#0F766E] font-semibold uppercase tracking-wider">Department</p>
                                 <p className="text-xl font-bold text-slate-900">{profile?.department || 'IT Department'}</p>
                                 <p className="text-xs text-slate-500">Active administration scope</p>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                {/* Admin Login & Logout Session History */}
+                <div className="exec-table-card">
+                    <ZoomableTable
+                        toolbarLeft={
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <span className="exec-filter-pill exec-filter-pill-active cursor-default">
+                                    <Clock className="w-3.5 h-3.5" />
+                                    <span>Admin Login &amp; Session History</span>
+                                    <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold tabular-nums">
+                                        {filteredHistory.length}
+                                    </span>
+                                </span>
+                            </div>
+                        }
+                        searchValue={historySearch}
+                        onSearchChange={setHistorySearch}
+                        searchPlaceholder="Filter session logs..."
+                    >
+                        <table className="exec-table text-left text-xs">
+                            <thead>
+                                <tr>
+                                    <th onClick={() => historyCtrl.toggleSort('action')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Event Type <span className="opacity-70 text-[10px]">{historyCtrl.getSortIndicator('action')}</span>
+                                    </th>
+                                    <th>Session Details</th>
+                                    <th onClick={() => historyCtrl.toggleSort('created_at')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Date &amp; Time <span className="opacity-70 text-[10px]">{historyCtrl.getSortIndicator('created_at')}</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody className="text-slate-700">
+                                {historyCtrl.paginatedItems.length > 0 ? (
+                                    historyCtrl.paginatedItems.map((h) => {
+                                        const isLogin = h.action?.toUpperCase() === 'LOGIN';
+                                        return (
+                                            <tr key={h.id} className="transition-colors">
+                                                <td className="py-3 px-4">
+                                                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                                        isLogin
+                                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                            : 'bg-slate-100 text-slate-700 border-slate-200'
+                                                    }`}>
+                                                        {isLogin ? <LogIn className="w-3 h-3" /> : <LogOut className="w-3 h-3" />}
+                                                        {h.action}
+                                                    </span>
+                                                </td>
+                                                <td className="py-3 px-4 text-slate-600">{h.details || 'Session activity recorded'}</td>
+                                                <td className="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">
+                                                    {h.created_at ? new Date(h.created_at).toLocaleString() : '--'}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                ) : (
+                                    <tr>
+                                        <td colSpan={3} className="py-10 text-center text-slate-400 italic">
+                                            No recent login or logout history found.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </ZoomableTable>
+                    <TablePaginationFooter
+                        page={historyCtrl.page}
+                        totalPages={historyCtrl.totalPages}
+                        pageSize={historyCtrl.pageSize}
+                        totalItems={historyCtrl.totalItems}
+                        startIndex={historyCtrl.startIndex}
+                        endIndex={historyCtrl.endIndex}
+                        itemLabel="session logs"
+                        onPageChange={historyCtrl.setPage}
+                        onPageSizeChange={historyCtrl.setPageSize}
+                    />
+                </div>
             </div>
+
+            {/* Toast Notification */}
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
+
+            {/* Change Password Modal */}
+            {isPasswordModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+                    <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4">
+                        <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-xl bg-teal-50 text-[#0F766E] flex items-center justify-center">
+                                    <KeyRound className="w-4.5 h-4.5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-bold text-slate-900">Change Admin Password</h3>
+                                    <p className="text-xs text-slate-500">Keep your coordinator account secure</p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setIsPasswordModalOpen(false)}
+                                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleChangePassword} className="space-y-3.5 text-xs">
+                            <div>
+                                <label className="block font-semibold text-slate-700 mb-1">Current Password *</label>
+                                <input
+                                    type="password"
+                                    required
+                                    value={pwdForm.current_password}
+                                    onChange={(e) => setPwdForm({ ...pwdForm, current_password: e.target.value })}
+                                    className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-[#0F766E]"
+                                />
+                            </div>
+                            <div>
+                                <label className="block font-semibold text-slate-700 mb-1">New Password * (min 6 chars)</label>
+                                <input
+                                    type="password"
+                                    required
+                                    minLength={6}
+                                    value={pwdForm.new_password}
+                                    onChange={(e) => setPwdForm({ ...pwdForm, new_password: e.target.value })}
+                                    className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-[#0F766E]"
+                                />
+                            </div>
+                            <div>
+                                <label className="block font-semibold text-slate-700 mb-1">Confirm New Password *</label>
+                                <input
+                                    type="password"
+                                    required
+                                    minLength={6}
+                                    value={pwdForm.confirm_password}
+                                    onChange={(e) => setPwdForm({ ...pwdForm, confirm_password: e.target.value })}
+                                    className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-[#0F766E]"
+                                />
+                            </div>
+
+                            <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsPasswordModalOpen(false)}
+                                    className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={savingPwd}
+                                    className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold cursor-pointer disabled:opacity-50"
+                                >
+                                    {savingPwd ? 'Updating...' : 'Update Password'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             {/* --- EDIT MODAL (Crisp White) --- */}
             {isEditModalOpen && (
@@ -376,7 +634,7 @@ const AdminProfile = () => {
                                     <button
                                         type="submit"
                                         disabled={isSaving}
-                                        className="w-1/2 bg-[#2563EB] py-2.5 rounded-xl text-white font-semibold text-xs hover:bg-[#1D4ED8] disabled:opacity-50 transition-all shadow-xs cursor-pointer"
+                                        className="w-1/2 bg-[#0F766E] py-2.5 rounded-xl text-white font-semibold text-xs hover:bg-[#134E4A] disabled:opacity-50 transition-all shadow-xs cursor-pointer"
                                     >
                                         {isSaving ? 'Updating...' : 'Save Profile'}
                                     </button>
