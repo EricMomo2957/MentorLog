@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Printer, Download, X, Loader2, PenTool } from 'lucide-react';
 // @ts-ignore
 import html2pdf from 'html2pdf.js';
@@ -127,7 +127,7 @@ export const PrintableDTRModal = ({
                     <div className="flex items-center gap-2.5">
                         <button
                             onClick={() => setIsSignatureModalOpen(true)}
-                            className="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 active:scale-95 cursor-pointer"
+                            className="bg-[#0F766E] hover:bg-teal-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 active:scale-95 cursor-pointer"
                         >
                             <PenTool className="w-3.5 h-3.5" />
                             <span>{supervisorSig ? 'Edit e-Signature' : 'Add e-Signature'}</span>
@@ -153,7 +153,7 @@ export const PrintableDTRModal = ({
 
                         <button 
                             onClick={handlePrint}
-                            className="bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 active:scale-95 cursor-pointer"
+                            className="bg-[#0F766E] hover:bg-blue-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 active:scale-95 cursor-pointer"
                         >
                             <Printer className="w-3.5 h-3.5" />
                             <span>Print</span>
