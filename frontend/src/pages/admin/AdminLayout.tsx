@@ -4,12 +4,13 @@ import logoPhoto from '../../assets/mentorlogOption.png';
 import api from '../../services/api';
 import { NotificationDropdown } from '../../components/NotificationDropdown';
 import { getAssetUrl } from '../../utils/assetUrl';
+import { ScrollToTopButton } from '../../components/ui/UiFeedback';
 import {
     LayoutDashboard, CheckSquare, Users, FileText, CalendarCheck,
     Megaphone, Inbox, HelpCircle, MessageSquare, Key,
     Calendar, Shield, ShieldAlert, Code2, Settings, LogOut, Search,
     PanelLeftClose, PanelLeftOpen, Award, BarChart3, ChevronRight,
-    Mail, Download, X, Menu
+    Mail, Download, X, Menu, Moon, Sun, User
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -37,14 +38,73 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     const [userEmail, setUserEmail] = useState<string>('admin@mentorlog.edu');
     const [userPic, setUserPic] = useState<string | undefined>(undefined);
 
-    // Quick Search Modal (Cmd+K / Ctrl+K) & Mobile Drawer
+    // Quick Search Modal (Cmd+K / Ctrl+K), Mobile Drawer, Dark Mode & Live Sidebar Badges
     const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
     const [quickQuery, setQuickQuery] = useState('');
+    const [activeCmdIdx, setActiveCmdIdx] = useState(0);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
+    const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('mentorlog_theme') === 'dark');
+    const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
+    const [quickStudents, setQuickStudents] = useState<Array<{ id: number; full_name: string; student_id?: string; course?: string }>>([]);
+
+    const toggleDarkMode = () => {
+        setIsDark((prev) => {
+            const next = !prev;
+            localStorage.setItem('mentorlog_theme', next ? 'dark' : 'light');
+            document.documentElement.classList.toggle('dark', next);
+            return next;
+        });
+    };
+
+    const fetchLiveIndicators = useCallback(async () => {
+        try {
+            const [attRes, subRes, reqRes, qRes, pwdRes, stuRes] = await Promise.allSettled([
+                api.get('/attendance/all'),
+                api.get('/documents/all'),
+                api.get('/requests/all'),
+                api.get('/questions/all'),
+                api.get('/auth/forgot-password-requests'),
+                api.get('/admin/students'),
+            ]);
+
+            const counts: Record<string, number> = {};
+            if (attRes.status === 'fulfilled') {
+                const list = attRes.value.data?.data || [];
+                counts['/manage-attendance'] = list.filter((a: any) => a.approval_status === 'Pending').length;
+            }
+            if (subRes.status === 'fulfilled') {
+                const list = Array.isArray(subRes.value.data) ? subRes.value.data : subRes.value.data?.data || [];
+                counts['/admin/manage-submissions'] = list.filter((s: any) => (s.status || '').toLowerCase() === 'pending').length;
+            }
+            if (reqRes.status === 'fulfilled') {
+                const list = Array.isArray(reqRes.value.data) ? reqRes.value.data : reqRes.value.data?.data || [];
+                counts['/manage-requests'] = list.filter((r: any) => r.status === 'Pending').length;
+            }
+            if (qRes.status === 'fulfilled') {
+                const list = Array.isArray(qRes.value.data) ? qRes.value.data : qRes.value.data?.data || [];
+                counts['/admin/ask-question'] = list.filter((q: any) => q.status === 'pending').length;
+            }
+            if (pwdRes.status === 'fulfilled') {
+                const list = Array.isArray(pwdRes.value.data) ? pwdRes.value.data : pwdRes.value.data?.data || [];
+                counts['/manage-forgot-password'] = list.filter((p: any) => p.status === 'pending').length;
+            }
+            if (stuRes.status === 'fulfilled') {
+                const list = Array.isArray(stuRes.value.data) ? stuRes.value.data : stuRes.value.data?.data || [];
+                setQuickStudents(list);
+            }
+            setBadgeCounts(counts);
+        } catch {
+            // Non-blocking indicator fetch
+        }
+    }, []);
 
     useEffect(() => {
         setIsMobileOpen(false);
     }, [location.pathname]);
+
+    useEffect(() => {
+        fetchLiveIndicators();
+    }, [fetchLiveIndicators, location.pathname]);
 
     const fetchAdminProfile = useCallback(async () => {
         try {
@@ -185,6 +245,38 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             item.section.toLowerCase().includes(quickQuery.toLowerCase())
     );
 
+    const matchedQuickStudents = quickQuery.trim()
+        ? quickStudents
+              .filter(
+                  (s) =>
+                      s.full_name?.toLowerCase().includes(quickQuery.toLowerCase()) ||
+                      s.student_id?.toLowerCase().includes(quickQuery.toLowerCase()) ||
+                      s.course?.toLowerCase().includes(quickQuery.toLowerCase())
+              )
+              .slice(0, 5)
+        : [];
+
+    const flatCommandItems: Array<{ key: string; label: string; sub: string; path: string; state?: any; isStudent?: boolean }> = [
+        ...matchedQuickStudents.map((s) => ({
+            key: `stu-${s.id}`,
+            label: s.full_name,
+            sub: `${s.student_id || `#${s.id}`} • Assign Task`,
+            path: '/manage-tasks',
+            state: { studentId: s.id, studentName: s.full_name, openModal: true },
+            isStudent: true,
+        })),
+        ...filteredQuickLinks.map((item) => ({
+            key: `nav-${item.path}`,
+            label: item.label,
+            sub: item.section,
+            path: item.path,
+        })),
+    ];
+
+    useEffect(() => {
+        setActiveCmdIdx(0);
+    }, [quickQuery, isQuickSearchOpen]);
+
     const picUrl = userPic ? getFullPicUrl(userPic) : null;
 
     return (
@@ -246,7 +338,18 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                                         isActive ? 'text-teal-50' : 'text-slate-400'
                                                     }`}
                                                 />
-                                                <span className="truncate">{link.label}</span>
+                                                <span className="truncate flex-1">{link.label}</span>
+                                                {(badgeCounts[link.path] || 0) > 0 && (
+                                                    <span
+                                                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${
+                                                            isActive
+                                                                ? 'bg-white/20 text-white'
+                                                                : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                                        }`}
+                                                    >
+                                                        {badgeCounts[link.path]}
+                                                    </span>
+                                                )}
                                             </Link>
                                         );
                                     })}
@@ -370,7 +473,18 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                                     : 'text-slate-400 group-hover:text-[#0F766E]'
                                             }`}
                                         />
-                                        {!isCollapsed && <span className="truncate">{link.label}</span>}
+                                        {!isCollapsed && <span className="truncate flex-1">{link.label}</span>}
+                                        {!isCollapsed && (badgeCounts[link.path] || 0) > 0 && (
+                                            <span
+                                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${
+                                                    isActive
+                                                        ? 'bg-white/20 text-white'
+                                                        : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                                }`}
+                                            >
+                                                {badgeCounts[link.path]}
+                                            </span>
+                                        )}
                                     </Link>
                                 );
                             })}
@@ -501,6 +615,16 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                             <span>Live Sync</span>
                         </span>
 
+                        <button
+                            type="button"
+                            onClick={toggleDarkMode}
+                            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                            aria-label="Toggle theme"
+                            className="w-9 h-9 rounded-full border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0F766E] flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+                        </button>
+
                         <Link
                             to="/admin/ask-question"
                             title="Question Inbox"
@@ -525,11 +649,14 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
 
                 {/* PAGE CONTENT ON UNIFIED #F6F8FB CANVAS */}
                 <main className="flex-1 bg-[#F6F8FB] py-6 lg:py-8 px-5 sm:px-8 lg:px-12 xl:px-16 min-w-0">
-                    <div className="w-full max-w-[1220px] mx-auto">{children}</div>
+                    <div key={location.pathname} className="w-full max-w-[1220px] mx-auto animate-in fade-in duration-200">
+                        {children}
+                    </div>
                 </main>
+                <ScrollToTopButton />
             </div>
 
-            {/* --- QUICK JUMP COMMAND MODAL (Cmd+K) --- */}
+            {/* --- UPGRADED QUICK JUMP COMMAND PALETTE (Cmd+K) --- */}
             {isQuickSearchOpen && (
                 <div
                     className="fixed inset-0 z-100 flex items-start justify-center pt-20 p-4 bg-slate-900/40 backdrop-blur-xs"
@@ -540,14 +667,29 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100">
-                            <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                            <Search className="w-4 h-4 text-[#0F766E] shrink-0" />
                             <input
                                 type="text"
                                 autoFocus
                                 value={quickQuery}
                                 onChange={(e) => setQuickQuery(e.target.value)}
-                                placeholder="Jump to any Admin page..."
-                                className="flex-1 text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'ArrowDown') {
+                                        e.preventDefault();
+                                        setActiveCmdIdx((i) => Math.min(i + 1, Math.max(0, flatCommandItems.length - 1)));
+                                    } else if (e.key === 'ArrowUp') {
+                                        e.preventDefault();
+                                        setActiveCmdIdx((i) => Math.max(i - 1, 0));
+                                    } else if (e.key === 'Enter' && flatCommandItems[activeCmdIdx]) {
+                                        e.preventDefault();
+                                        const target = flatCommandItems[activeCmdIdx];
+                                        navigate(target.path, target.state ? { state: target.state } : undefined);
+                                        setIsQuickSearchOpen(false);
+                                        setQuickQuery('');
+                                    }
+                                }}
+                                placeholder="Search interns by name/ID or jump to any Admin page..."
+                                className="flex-1 text-sm text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
                             />
                             <button
                                 onClick={() => setIsQuickSearchOpen(false)}
@@ -556,35 +698,51 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
-                        <div className="max-h-72 overflow-y-auto p-2 space-y-0.5">
-                            {filteredQuickLinks.length > 0 ? (
-                                filteredQuickLinks.map((item) => {
-                                    const Icon = item.icon;
+                        <div className="max-h-80 overflow-y-auto p-2 space-y-0.5">
+                            {flatCommandItems.length > 0 ? (
+                                flatCommandItems.map((item, idx) => {
+                                    const active = idx === activeCmdIdx;
+                                    const matchedNav = allNavItems.find((n) => n.path === item.path);
+                                    const Icon = item.isStudent ? User : (matchedNav?.icon || LayoutDashboard);
                                     return (
                                         <button
-                                            key={item.path}
+                                            key={item.key}
+                                            onMouseEnter={() => setActiveCmdIdx(idx)}
                                             onClick={() => {
-                                                navigate(item.path);
+                                                navigate(item.path, item.state ? { state: item.state } : undefined);
                                                 setIsQuickSearchOpen(false);
                                                 setQuickQuery('');
                                             }}
-                                            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left hover:bg-teal-50 hover:text-[#0F766E] text-slate-700 transition-colors cursor-pointer"
+                                            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                                                active
+                                                    ? 'bg-teal-50 text-[#0F766E]'
+                                                    : 'text-slate-700 hover:bg-teal-50/70'
+                                            }`}
                                         >
-                                            <span className="flex items-center gap-2.5 text-xs font-semibold">
-                                                <Icon className="w-4 h-4 opacity-70" />
-                                                <span>{item.label}</span>
+                                            <span className="flex items-center gap-2.5 text-xs font-semibold truncate">
+                                                <Icon className="w-4 h-4 opacity-80 shrink-0" />
+                                                <span className="truncate">{item.label}</span>
+                                                {item.isStudent && (
+                                                    <span className="px-1.5 py-0.5 rounded-full bg-teal-100 text-[#0F766E] text-[9px] font-bold uppercase">
+                                                        Intern
+                                                    </span>
+                                                )}
                                             </span>
-                                            <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
-                                                {item.section}
+                                            <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider shrink-0 ml-2">
+                                                {item.sub}
                                             </span>
                                         </button>
                                     );
                                 })
                             ) : (
                                 <p className="py-8 text-center text-xs text-slate-400">
-                                    No matching pages found.
+                                    No matching interns or pages found.
                                 </p>
                             )}
+                        </div>
+                        <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
+                            <span>↑↓ Navigate • Enter to open • Esc to close</span>
+                            <span>{quickStudents.length} interns indexed</span>
                         </div>
                     </div>
                 </div>
