@@ -7,9 +7,10 @@ import Footer from '../../components/Footer';
 import {
     LayoutDashboard, CheckSquare, Calendar, MessageSquare,
     Inbox, Megaphone, User, HelpCircle, FileText, Settings, LogOut, Search, AlertTriangle,
-    PanelLeftClose, PanelLeftOpen, Award, ChevronRight, BookOpen, X
+    PanelLeftClose, PanelLeftOpen, Award, ChevronRight, BookOpen, X, Menu, GraduationCap
 } from 'lucide-react';
-import { getAdminSettings } from '../admin/AdminSettings';
+import { getAdminSettings, syncAdminSettingsFromServer } from '../admin/AdminSettings';
+import { getAssetUrl } from '../../utils/assetUrl';
 
 interface NavItem {
     path: string;
@@ -22,11 +23,7 @@ interface NavGroup {
     items: NavItem[];
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const StudentLayout = ({ children }: { children: React.ReactNode }) => {
     const navigate = useNavigate();
@@ -40,6 +37,11 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
 
     const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
     const [quickQuery, setQuickQuery] = useState('');
+    const [isMobileOpen, setIsMobileOpen] = useState(false);
+
+    useEffect(() => {
+        setIsMobileOpen(false);
+    }, [location.pathname]);
 
     const fetchUserProfile = useCallback(async () => {
         try {
@@ -63,6 +65,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
 
     useEffect(() => {
         fetchUserProfile();
+        syncAdminSettingsFromServer().then((loaded) => setAdminSettings(loaded));
 
         const handleProfileUpdate = () => fetchUserProfile();
         const handleSettingsUpdate = (e?: Event) => {
@@ -79,6 +82,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                 setIsQuickSearchOpen((prev) => !prev);
             } else if (e.key === 'Escape') {
                 setIsQuickSearchOpen(false);
+                setIsMobileOpen(false);
             }
         };
 
@@ -179,10 +183,110 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
     const picUrl = userPic ? getFullPicUrl(userPic) : null;
 
     return (
-        <div className="flex min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-blue-500/20">
-            {/* --- CRISP WHITE DORA-STYLE SIDEBAR --- */}
+        <div className="flex min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-teal-500/20">
+            {/* --- MOBILE SLIDE-OVER DRAWER --- */}
+            {isMobileOpen && (
+                <div
+                    className="fixed inset-0 z-60 lg:hidden flex bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+                    onClick={() => setIsMobileOpen(false)}
+                >
+                    <aside
+                        className="w-[270px] max-w-[85vw] bg-white h-full flex flex-col border-r border-slate-200 shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="h-16 px-5 flex items-center justify-between border-b border-slate-100 shrink-0">
+                            <Link to="/student-dashboard" className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center shrink-0">
+                                    <img src={logoPhoto} alt="MentorLog" className="w-5 h-5 object-contain" />
+                                </div>
+                                <div>
+                                    <span className="text-[16px] font-black tracking-tight text-[#0F766E] leading-none block">
+                                        MENTORLOG
+                                    </span>
+                                    <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
+                                        Student Portal
+                                    </span>
+                                </div>
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={() => setIsMobileOpen(false)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 no-scrollbar">
+                            {navGroups.map((group) => (
+                                <div key={group.title} className="space-y-0.5">
+                                    <h3 className="px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.08em] mb-1.5">
+                                        {group.title}
+                                    </h3>
+                                    {group.items.map((link) => {
+                                        const isActive = location.pathname === link.path;
+                                        const IconComponent = link.icon;
+                                        return (
+                                            <Link
+                                                key={link.path}
+                                                to={link.path}
+                                                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] transition-all ${
+                                                    isActive
+                                                        ? 'bg-[#0F766E] text-white font-semibold shadow-sm shadow-teal-900/15'
+                                                        : 'text-slate-600 font-medium hover:bg-teal-50/60 hover:text-[#134E4A]'
+                                                }`}
+                                            >
+                                                <IconComponent
+                                                    className={`w-[17px] h-[17px] shrink-0 ${
+                                                        isActive ? 'text-teal-50' : 'text-slate-400'
+                                                    }`}
+                                                />
+                                                <span className="truncate">{link.label}</span>
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            ))}
+                        </nav>
+
+                        <div className="p-3 border-t border-slate-100 space-y-2 shrink-0 bg-white">
+                            <Link
+                                to="/student-profile"
+                                className="p-2.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 flex items-center gap-2.5"
+                            >
+                                {picUrl ? (
+                                    <img src={picUrl} alt={userName} className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0" />
+                                ) : (
+                                    <div className="w-9 h-9 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                        {userName.charAt(0).toUpperCase()}
+                                    </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-bold text-slate-900 truncate leading-tight">{userName}</p>
+                                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                                        {userEmail || userCourse || 'OJT Student Intern'}
+                                    </p>
+                                </div>
+                                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                            </Link>
+                            <button
+                                onClick={() => {
+                                    setIsMobileOpen(false);
+                                    setIsLogoutModalOpen(true);
+                                }}
+                                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100/90 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer"
+                            >
+                                <span>Log out</span>
+                                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                            </button>
+                        </div>
+                    </aside>
+                </div>
+            )}
+
+            {/* --- CRISP WHITE DORA-STYLE DESKTOP SIDEBAR --- */}
             <aside
-                className={`bg-white text-slate-600 flex flex-col sticky top-0 h-screen z-50 shrink-0 border-r border-slate-200/80 transition-all duration-300 ${
+                className={`hidden lg:flex bg-white text-slate-600 flex-col sticky top-0 h-screen z-50 shrink-0 border-r border-slate-200/80 transition-all duration-300 ${
                     isCollapsed ? 'w-[76px]' : 'w-[252px]'
                 }`}
             >
@@ -194,11 +298,11 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                 >
                     {!isCollapsed ? (
                         <Link to="/student-dashboard" className="flex items-center gap-2.5 overflow-hidden">
-                            <div className="w-8 h-8 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shrink-0">
+                            <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center shrink-0">
                                 <img src={logoPhoto} alt="MentorLog" className="w-5 h-5 object-contain" />
                             </div>
                             <div className="min-w-0">
-                                <span className="text-[16px] font-black tracking-tight text-[#2563EB] leading-none block truncate">
+                                <span className="text-[16px] font-black tracking-tight text-[#0F766E] leading-none block truncate">
                                     MENTORLOG
                                 </span>
                                 <span className="text-[10px] text-slate-400 font-medium block mt-0.5 truncate">
@@ -209,7 +313,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                     ) : (
                         <Link
                             to="/student-dashboard"
-                            className="w-8 h-8 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shrink-0"
+                            className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center shrink-0"
                             title="MentorLog Student Portal"
                         >
                             <img src={logoPhoto} alt="MentorLog" className="w-5 h-5 object-contain" />
@@ -252,15 +356,15 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                             isCollapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2'
                                         } rounded-xl text-[13px] transition-all group ${
                                             isActive
-                                                ? 'bg-[#EBF3FF] text-[#2563EB] font-semibold'
-                                                : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900'
+                                                ? 'bg-[#0F766E] text-white font-semibold shadow-sm shadow-teal-900/15'
+                                                : 'text-slate-600 font-medium hover:bg-teal-50/60 hover:text-[#134E4A]'
                                         }`}
                                     >
                                         <IconComponent
                                             className={`w-[17px] h-[17px] transition-colors shrink-0 ${
                                                 isActive
-                                                    ? 'text-[#2563EB]'
-                                                    : 'text-slate-400 group-hover:text-slate-600'
+                                                    ? 'text-teal-50'
+                                                    : 'text-slate-400 group-hover:text-[#0F766E]'
                                             }`}
                                         />
                                         {!isCollapsed && <span className="truncate">{link.label}</span>}
@@ -285,7 +389,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                     className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
                                 />
                             ) : (
-                                <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                <div className="w-9 h-9 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shrink-0">
                                     {userName.charAt(0).toUpperCase()}
                                 </div>
                             )}
@@ -309,7 +413,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                         className="w-9 h-9 rounded-full object-cover border border-slate-200"
                                     />
                                 ) : (
-                                    <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center">
+                                    <div className="w-9 h-9 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center">
                                         {userName.charAt(0).toUpperCase()}
                                     </div>
                                 )}
@@ -334,7 +438,21 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
             <div className="flex-1 flex flex-col min-w-0">
                 {/* TOP NAVIGATION BAR */}
                 <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-5 sm:px-8 lg:px-12 xl:px-16 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-6 min-w-0">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                        <button
+                            type="button"
+                            onClick={() => setIsMobileOpen(true)}
+                            className="lg:hidden w-9 h-9 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center shrink-0 cursor-pointer"
+                            aria-label="Open menu"
+                        >
+                            <Menu className="w-4.5 h-4.5" />
+                        </button>
+
+                        <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10.5px] font-extrabold uppercase tracking-wider shrink-0">
+                            <GraduationCap className="w-3.5 h-3.5" />
+                            <span>Intern Desk</span>
+                        </span>
+
                         <div className="flex items-center gap-2 text-[13px] whitespace-nowrap">
                             <Link
                                 to="/student-dashboard"
@@ -377,7 +495,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
 
                         <Link
                             to="/weekly-journal"
-                            className="hidden sm:inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs shadow-blue-600/20 transition-all"
+                            className="hidden sm:inline-flex items-center gap-2 bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all"
                         >
                             <BookOpen className="w-3.5 h-3.5" />
                             <span>Weekly Journal</span>
@@ -459,7 +577,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                                 setIsQuickSearchOpen(false);
                                                 setQuickQuery('');
                                             }}
-                                            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left hover:bg-[#EBF3FF] hover:text-[#2563EB] text-slate-700 transition-colors cursor-pointer"
+                                            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left hover:bg-teal-50 hover:text-[#0F766E] text-slate-700 transition-colors cursor-pointer"
                                         >
                                             <span className="flex items-center gap-2.5 text-xs font-semibold">
                                                 <Icon className="w-4 h-4 opacity-70" />
