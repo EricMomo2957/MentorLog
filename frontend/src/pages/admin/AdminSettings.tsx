@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../services/api';
 import {
     Settings,
     Clock,
@@ -84,6 +85,21 @@ export const getAdminSettings = (): AdminSettingsState => {
     }
 };
 
+export const syncAdminSettingsFromServer = async (): Promise<AdminSettingsState> => {
+    try {
+        const res = await api.get('/admin/settings');
+        if (res.data?.success && res.data.data && Object.keys(res.data.data).length > 0) {
+            const merged: AdminSettingsState = { ...DEFAULT_SETTINGS, ...res.data.data };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            window.dispatchEvent(new CustomEvent('mentorlog_settings_updated', { detail: merged }));
+            return merged;
+        }
+    } catch {
+        // Fallback silently to localStorage cache
+    }
+    return getAdminSettings();
+};
+
 type CategoryKey = 'attendance' | 'security' | 'submissions' | 'notifications';
 
 interface CategoryTab {
@@ -129,6 +145,29 @@ const AdminSettings: React.FC = () => {
     const [showResetModal, setShowResetModal] = useState(false);
     const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
     const [testingNotification, setTestingNotification] = useState(false);
+    const [isSyncing, setIsSyncing] = useState(false);
+
+    useEffect(() => {
+        syncAdminSettingsFromServer().then((loaded) => {
+            setSettings(loaded);
+            setSavedSettings(loaded);
+        });
+    }, []);
+
+    const persistSettings = async (next: AdminSettingsState, successMsg?: string, toastType: 'success' | 'info' = 'success') => {
+        setIsSyncing(true);
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            setSavedSettings(next);
+            window.dispatchEvent(new CustomEvent('mentorlog_settings_updated', { detail: next }));
+            await api.put('/admin/settings', { settings: next });
+            if (successMsg) showToast(successMsg, toastType);
+        } catch {
+            if (successMsg) showToast(`${successMsg} (Saved locally; server sync pending)`, 'info');
+        } finally {
+            setIsSyncing(false);
+        }
+    };
 
     const isDirty = JSON.stringify(settings) !== JSON.stringify(savedSettings);
 
@@ -138,24 +177,13 @@ const AdminSettings: React.FC = () => {
     };
 
     const handleSave = () => {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-            setSavedSettings(settings);
-            // Broadcast event so other components (e.g. Student Dashboard / Clock-in) can update dynamically
-            window.dispatchEvent(new CustomEvent('mentorlog_settings_updated', { detail: settings }));
-            showToast('System configuration saved & broadcasted!');
-        } catch {
-            showToast('Failed to save settings.', 'error');
-        }
+        persistSettings(settings, 'System configuration saved to database & broadcasted!');
     };
 
     const handleReset = () => {
         setSettings(DEFAULT_SETTINGS);
-        setSavedSettings(DEFAULT_SETTINGS);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
-        window.dispatchEvent(new CustomEvent('mentorlog_settings_updated', { detail: DEFAULT_SETTINGS }));
         setShowResetModal(false);
-        showToast('Reset all parameters to system defaults.', 'info');
+        persistSettings(DEFAULT_SETTINGS, 'Reset all parameters to system defaults.', 'info');
     };
 
     const handleToggle = (key: keyof AdminSettingsState) => {
@@ -167,31 +195,22 @@ const AdminSettings: React.FC = () => {
         const updated = { ...settings, [key]: !settings[key] };
         setSettings(updated);
 
-        // Auto-save toggle changes to localStorage and broadcast event across components
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        setSavedSettings(updated);
-        window.dispatchEvent(new CustomEvent('mentorlog_settings_updated', { detail: updated }));
-
+        let msg: string | undefined;
         if (key === 'maintenanceMode') {
-            showToast('Maintenance Mode deactivated.', 'info');
+            msg = 'Maintenance Mode deactivated.';
         } else if (key === 'allowWeekendAttendance') {
-            showToast(
-                updated.allowWeekendAttendance 
-                    ? 'Weekend Attendance Enabled (Interns can clock in on Sat/Sun)' 
-                    : 'Weekend Attendance Disabled (Weekend Rest Mode Active)', 
-                'info'
-            );
+            msg = updated.allowWeekendAttendance
+                ? 'Weekend Attendance Enabled (Interns can clock in on Sat/Sun)'
+                : 'Weekend Attendance Disabled (Weekend Rest Mode Active)';
         }
+        persistSettings(updated, msg, 'info');
     };
 
     const confirmMaintenanceMode = () => {
         const updated = { ...settings, maintenanceMode: true };
         setSettings(updated);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        setSavedSettings(updated);
-        window.dispatchEvent(new CustomEvent('mentorlog_settings_updated', { detail: updated }));
         setShowMaintenanceModal(false);
-        showToast('Maintenance Mode activated globally.', 'info');
+        persistSettings(updated, 'Maintenance Mode activated globally.', 'info');
     };
 
     const handleTestNotification = () => {
@@ -235,7 +254,7 @@ const AdminSettings: React.FC = () => {
                 type="button"
                 onClick={onChange}
                 className={`w-11 h-6 rounded-full relative transition-colors duration-200 flex-shrink-0 cursor-pointer focus:outline-none ${
-                    checked ? 'bg-blue-600' : 'bg-slate-200'
+                    checked ? 'bg-[#0F766E]' : 'bg-slate-200'
                 }`}
             >
                 <div
@@ -289,23 +308,21 @@ const AdminSettings: React.FC = () => {
                     <button
                         type="button"
                         onClick={handleSave}
-                        className={`px-4 py-2 rounded-full font-semibold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer bg-[#0F766E] hover:bg-[#134E4A] text-white ${
+                        disabled={isSyncing}
+                        className={`px-4 py-2 rounded-full font-semibold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer bg-[#0F766E] hover:bg-[#134E4A] text-white disabled:opacity-60 ${
                             isDirty ? 'ring-2 ring-teal-300' : ''
                         }`}
                     >
                         <Save className="w-3.5 h-3.5" />
-                        <span>Save Configuration</span>
+                        <span>{isSyncing ? 'Syncing...' : 'Save Configuration'}</span>
                     </button>
                 </div>
             </div>
 
             {/* Settings Search & Category Container */}
-            <div className="bg-white p-6 md:p-7 rounded-2xl border border-slate-200/85 shadow-xs space-y-6">
-                <div className="hidden">
-                </div>
-
+            <div className="bg-white p-5 md:p-6 rounded-2xl border border-slate-200/85 shadow-xs">
                 {/* Integrated Search Input & Quick Status Summary Bar */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2 border-t border-slate-100">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="relative max-w-md flex-1">
                         <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input
@@ -372,15 +389,15 @@ const AdminSettings: React.FC = () => {
                                 onClick={() => setActiveTab(cat.id)}
                                 className={`p-4 rounded-2xl border text-left transition-all cursor-pointer bg-white shadow-sm flex flex-col justify-between space-y-3 ${
                                     isActive
-                                        ? 'border-2 border-blue-600 ring-2 ring-blue-50'
+                                        ? 'border-2 border-[#0F766E] ring-2 ring-teal-50'
                                         : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
                                 }`}
                             >
                                 <div className="flex items-center justify-between">
-                                    <div className={`p-2 rounded-xl ${isActive ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-600'}`}>
+                                    <div className={`p-2 rounded-xl ${isActive ? 'bg-teal-50 text-[#0F766E]' : 'bg-slate-100 text-slate-600'}`}>
                                         <IconComponent className="w-4 h-4" />
                                     </div>
-                                    {isActive && <span className="w-2 h-2 rounded-full bg-blue-600" />}
+                                    {isActive && <span className="w-2 h-2 rounded-full bg-[#0F766E]" />}
                                 </div>
                                 <div>
                                     <p className="text-xs font-bold text-slate-900">{cat.label}</p>
