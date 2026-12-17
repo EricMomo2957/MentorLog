@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Globe, Mail, ShieldCheck, FileText, Info, X, CheckCircle2, Lock, Sparkles, UserCheck } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
@@ -45,10 +45,10 @@ const Footer: React.FC = () => {
                         {/* Brand & Description Column */}
                         <div className="lg:col-span-5 space-y-4">
                             <div className="flex items-center gap-2.5">
-                                <div className="w-9 h-9 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center">
+                                <div className="w-9 h-9 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center">
                                     <img src={mentorLogLogo} alt="MentorLog" className="w-5 h-5 object-contain" />
                                 </div>
-                                <span className="text-xl font-black text-[#2563EB] tracking-tight">
+                                <span className="text-xl font-black text-[#0F766E] tracking-tight">
                                     MENTOR<span className="text-slate-900">LOG</span>
                                 </span>
                             </div>
@@ -62,14 +62,14 @@ const Footer: React.FC = () => {
                             <div className="flex items-center gap-2.5 pt-1">
                                 <button
                                     onClick={() => setActiveModal('about')}
-                                    className="w-9 h-9 rounded-xl bg-[#F6F8FB] border border-slate-200/80 hover:border-blue-300 hover:bg-[#EBF3FF] text-slate-500 hover:text-[#2563EB] flex items-center justify-center transition-all cursor-pointer"
+                                    className="w-9 h-9 rounded-xl bg-[#F6F8FB] border border-slate-200/80 hover:border-teal-300 hover:bg-[#F0FDFA] text-slate-500 hover:text-[#0F766E] flex items-center justify-center transition-all cursor-pointer"
                                     title="About MentorLog OJT"
                                 >
                                     <Globe className="w-4 h-4" />
                                 </button>
                                 <a
                                     href="mailto:support@mentorlog.edu"
-                                    className="w-9 h-9 rounded-xl bg-[#F6F8FB] border border-slate-200/80 hover:border-blue-300 hover:bg-[#EBF3FF] text-slate-500 hover:text-[#2563EB] flex items-center justify-center transition-all cursor-pointer"
+                                    className="w-9 h-9 rounded-xl bg-[#F6F8FB] border border-slate-200/80 hover:border-teal-300 hover:bg-[#F0FDFA] text-slate-500 hover:text-[#0F766E] flex items-center justify-center transition-all cursor-pointer"
                                     title="Contact Email Support"
                                 >
                                     <Mail className="w-4 h-4" />
@@ -93,10 +93,10 @@ const Footer: React.FC = () => {
                                                     description:
                                                         'View, organize, and complete assigned OJT tasks with real-time status updates and attachment submissions.',
                                                     targetRoute: { student: '/tasks', admin: '/manage-tasks' },
-                                                    icon: <CheckCircle2 className="w-5 h-5 text-[#2563EB]" />,
+                                                    icon: <CheckCircle2 className="w-5 h-5 text-[#0F766E]" />,
                                                 })
                                             }
-                                            className="hover:text-[#2563EB] transition-colors text-left cursor-pointer"
+                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
                                         >
                                             Task Management
                                         </button>
@@ -109,10 +109,10 @@ const Footer: React.FC = () => {
                                                     description:
                                                         'Automated daily clock-in/out records with hour computation and printable DTR report export.',
                                                     targetRoute: { student: '/student-dashboard', admin: '/manage-attendance' },
-                                                    icon: <UserCheck className="w-5 h-5 text-[#2563EB]" />,
+                                                    icon: <UserCheck className="w-5 h-5 text-[#0F766E]" />,
                                                 })
                                             }
-                                            className="hover:text-[#2563EB] transition-colors text-left cursor-pointer"
+                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
                                         >
                                             DTR &amp; Attendance Log
                                         </button>
@@ -125,10 +125,10 @@ const Footer: React.FC = () => {
                                                     description:
                                                         'Monitor total rendered OJT hours, verified accomplishments, and remaining quota required by your university.',
                                                     targetRoute: { student: '/student-dashboard', admin: '/admin-dashboard' },
-                                                    icon: <Sparkles className="w-5 h-5 text-[#2563EB]" />,
+                                                    icon: <Sparkles className="w-5 h-5 text-[#0F766E]" />,
                                                 })
                                             }
-                                            className="hover:text-[#2563EB] transition-colors text-left cursor-pointer"
+                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
                                         >
                                             Progress Tracker
                                         </button>
@@ -141,10 +141,10 @@ const Footer: React.FC = () => {
                                                     description:
                                                         'Upload and archive weekly logbooks, accomplishment reports, and internship paper submissions.',
                                                     targetRoute: { student: '/submissions', admin: '/admin/manage-submissions' },
-                                                    icon: <FileText className="w-5 h-5 text-[#2563EB]" />,
+                                                    icon: <FileText className="w-5 h-5 text-[#0F766E]" />,
                                                 })
                                             }
-                                            className="hover:text-[#2563EB] transition-colors text-left cursor-pointer"
+                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
                                         >
                                             Document Submissions
                                         </button>
@@ -169,7 +169,7 @@ const Footer: React.FC = () => {
                                                     icon: <UserCheck className="w-5 h-5 text-sky-600" />,
                                                 })
                                             }
-                                            className="hover:text-[#2563EB] transition-colors text-left cursor-pointer"
+                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
                                         >
                                             Student Dashboard
                                         </button>
@@ -185,7 +185,7 @@ const Footer: React.FC = () => {
                                                     icon: <Info className="w-5 h-5 text-sky-600" />,
                                                 })
                                             }
-                                            className="hover:text-[#2563EB] transition-colors text-left cursor-pointer"
+                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
                                         >
                                             Intern Q&amp;A &amp; Support
                                         </button>
@@ -201,7 +201,7 @@ const Footer: React.FC = () => {
                                                     icon: <Sparkles className="w-5 h-5 text-sky-600" />,
                                                 })
                                             }
-                                            className="hover:text-[#2563EB] transition-colors text-left cursor-pointer"
+                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
                                         >
                                             Feedback &amp; Ratings
                                         </button>
@@ -217,7 +217,7 @@ const Footer: React.FC = () => {
                                                     icon: <FileText className="w-5 h-5 text-sky-600" />,
                                                 })
                                             }
-                                            className="hover:text-[#2563EB] transition-colors text-left cursor-pointer"
+                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
                                         >
                                             Weekly Activity Reports
                                         </button>
@@ -234,20 +234,20 @@ const Footer: React.FC = () => {
                                     <li>
                                         <button
                                             onClick={() => setActiveModal('about')}
-                                            className="hover:text-[#2563EB] transition-colors text-left cursor-pointer"
+                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
                                         >
                                             About MentorLog OJT
                                         </button>
                                     </li>
                                     <li>
-                                        <a href="mailto:support@mentorlog.edu" className="hover:text-[#2563EB] transition-colors">
+                                        <a href="mailto:support@mentorlog.edu" className="hover:text-[#0F766E] transition-colors">
                                             Office &amp; Contact Info
                                         </a>
                                     </li>
                                     <li>
                                         <button
                                             onClick={() => setActiveModal('terms')}
-                                            className="hover:text-[#2563EB] transition-colors text-left cursor-pointer"
+                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
                                         >
                                             Terms &amp; Conditions
                                         </button>
@@ -270,13 +270,13 @@ const Footer: React.FC = () => {
                         <div className="flex items-center gap-6 text-slate-500 font-semibold">
                             <button
                                 onClick={() => setActiveModal('terms')}
-                                className="hover:text-[#2563EB] transition-colors cursor-pointer"
+                                className="hover:text-[#0F766E] transition-colors cursor-pointer"
                             >
                                 Terms
                             </button>
                             <button
                                 onClick={() => setActiveModal('privacy')}
-                                className="hover:text-[#2563EB] transition-colors cursor-pointer"
+                                className="hover:text-[#0F766E] transition-colors cursor-pointer"
                             >
                                 Privacy
                             </button>
@@ -297,12 +297,12 @@ const Footer: React.FC = () => {
                         </button>
 
                         <div className="flex items-center gap-3 mb-4">
-                            <div className="p-2.5 bg-[#EBF3FF] rounded-xl border border-blue-100">
+                            <div className="p-2.5 bg-[#F0FDFA] rounded-xl border border-teal-100">
                                 {featureInfo.icon}
                             </div>
                             <div>
                                 <h3 className="text-base font-bold text-slate-900">{featureInfo.title}</h3>
-                                <span className="text-[10px] font-semibold text-[#2563EB] bg-[#EBF3FF] px-2 py-0.5 rounded-full">
+                                <span className="text-[10px] font-semibold text-[#0F766E] bg-[#F0FDFA] px-2 py-0.5 rounded-full">
                                     Feature Overview
                                 </span>
                             </div>
@@ -313,7 +313,7 @@ const Footer: React.FC = () => {
                         </p>
 
                         <div className="p-3 bg-[#F6F8FB] rounded-xl border border-slate-200/80 text-[11px] text-slate-500 mb-5 flex items-center gap-2">
-                            <Lock className="w-4 h-4 text-[#2563EB] shrink-0" />
+                            <Lock className="w-4 h-4 text-[#0F766E] shrink-0" />
                             <span>Sign in to your student or mentor portal account to access live data.</span>
                         </div>
 
@@ -329,7 +329,7 @@ const Footer: React.FC = () => {
                                     setFeatureInfo(null);
                                     navigate('/login');
                                 }}
-                                className="w-1/2 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl font-semibold text-xs transition-all cursor-pointer shadow-xs"
+                                className="w-1/2 py-2.5 bg-[#0F766E] hover:bg-[#134E4A] text-white rounded-xl font-semibold text-xs transition-all cursor-pointer shadow-xs"
                             >
                                 Sign In →
                             </button>
@@ -351,7 +351,7 @@ const Footer: React.FC = () => {
 
                         {activeModal === 'terms' && (
                             <div className="space-y-4">
-                                <div className="flex items-center gap-3 text-[#2563EB]">
+                                <div className="flex items-center gap-3 text-[#0F766E]">
                                     <FileText className="w-6 h-6" />
                                     <h3 className="text-lg font-bold text-slate-900">Terms &amp; Conditions</h3>
                                 </div>
@@ -374,7 +374,7 @@ const Footer: React.FC = () => {
                                 </div>
                                 <button
                                     onClick={() => setActiveModal(null)}
-                                    className="w-full mt-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-xl transition-all cursor-pointer text-xs"
+                                    className="w-full mt-3 bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-2.5 rounded-xl transition-all cursor-pointer text-xs"
                                 >
                                     I Understand &amp; Agree
                                 </button>
@@ -383,7 +383,7 @@ const Footer: React.FC = () => {
 
                         {activeModal === 'privacy' && (
                             <div className="space-y-4">
-                                <div className="flex items-center gap-3 text-[#2563EB]">
+                                <div className="flex items-center gap-3 text-[#0F766E]">
                                     <ShieldCheck className="w-6 h-6" />
                                     <h3 className="text-lg font-bold text-slate-900">Privacy Policy</h3>
                                 </div>
@@ -406,7 +406,7 @@ const Footer: React.FC = () => {
                                 </div>
                                 <button
                                     onClick={() => setActiveModal(null)}
-                                    className="w-full mt-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-xl transition-all cursor-pointer text-xs"
+                                    className="w-full mt-3 bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-2.5 rounded-xl transition-all cursor-pointer text-xs"
                                 >
                                     Close Privacy Policy
                                 </button>
@@ -415,7 +415,7 @@ const Footer: React.FC = () => {
 
                         {activeModal === 'about' && (
                             <div className="space-y-4">
-                                <div className="flex items-center gap-3 text-[#2563EB]">
+                                <div className="flex items-center gap-3 text-[#0F766E]">
                                     <Info className="w-6 h-6" />
                                     <h3 className="text-lg font-bold text-slate-900">About MentorLog OJT</h3>
                                 </div>
@@ -425,7 +425,7 @@ const Footer: React.FC = () => {
                                 <div className="p-4 bg-[#F6F8FB] rounded-xl border border-slate-200/80 space-y-2 text-xs">
                                     <div className="flex items-center justify-between border-b border-slate-200/70 pb-2">
                                         <span className="text-slate-500">Platform Version</span>
-                                        <strong className="text-[#2563EB] font-semibold">v1.0.0 (Production)</strong>
+                                        <strong className="text-[#0F766E] font-semibold">v1.0.0 (Production)</strong>
                                     </div>
                                     <div className="flex items-center justify-between border-b border-slate-200/70 pb-2 pt-1">
                                         <span className="text-slate-500">Engineered By</span>
@@ -438,7 +438,7 @@ const Footer: React.FC = () => {
                                 </div>
                                 <button
                                     onClick={() => setActiveModal(null)}
-                                    className="w-full mt-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 rounded-xl transition-all cursor-pointer text-xs"
+                                    className="w-full mt-3 bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-2.5 rounded-xl transition-all cursor-pointer text-xs"
                                 >
                                     Close
                                 </button>
