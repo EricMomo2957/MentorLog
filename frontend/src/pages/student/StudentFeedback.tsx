@@ -204,18 +204,18 @@ const StudentFeedback = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 
                 {/* Left Security Info */}
-                <div className="lg:col-span-4 bg-[#f0f4fe] border border-indigo-200/90 rounded-2xl p-6 shadow-xs space-y-4 h-fit">
-                    <div className="w-12 h-12 bg-indigo-600 text-white rounded-xl flex items-center justify-center shadow-xs">
+                <div className="lg:col-span-4 bg-teal-50/60 border border-teal-200/90 rounded-2xl p-6 shadow-xs space-y-4 h-fit">
+                    <div className="w-12 h-12 bg-[#0F766E] text-white rounded-xl flex items-center justify-center shadow-xs">
                         <ShieldCheck className="w-6 h-6" />
                     </div>
                     <div className="space-y-1">
-                        <h2 className="text-base font-bold text-indigo-950">Protected Feedback</h2>
-                        <p className="text-xs text-indigo-800/90 leading-relaxed">
+                        <h2 className="text-base font-bold text-[#134E4A]">Protected Feedback</h2>
+                        <p className="text-xs text-teal-900/80 leading-relaxed">
                             Your feedback helps improve the OJT program. Data submitted is encrypted and reviewed directly by university coordinators.
                         </p>
                     </div>
 
-                    <div className="pt-3 border-t border-indigo-200/70 space-y-2 text-xs font-semibold text-indigo-900">
+                    <div className="pt-3 border-t border-teal-200/70 space-y-2 text-xs font-semibold text-[#134E4A]">
                         <div className="flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                             <span>Direct Coordinator Review</span>
@@ -232,7 +232,7 @@ const StudentFeedback = () => {
                     
                     <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                            <MessageSquare className="w-4 h-4 text-blue-600" />
+                            <MessageSquare className="w-4 h-4 text-[#0F766E]" />
                             <span>{editingId ? 'Edit Submitted Feedback' : 'Submit Program Evaluation'}</span>
                         </h3>
 
@@ -259,11 +259,11 @@ const StudentFeedback = () => {
                                     onClick={() => setCategory(id)}
                                     className={`flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                                         category === id 
-                                        ? 'bg-blue-600 text-white border-blue-600 shadow-xs' 
+                                        ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs' 
                                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                                     }`}
                                 >
-                                    <Icon className={`w-4 h-4 ${category === id ? 'text-white' : 'text-blue-600'}`} />
+                                    <Icon className={`w-4 h-4 ${category === id ? 'text-white' : 'text-[#0F766E]'}`} />
                                     <span>{id}</span>
                                 </button>
                             ))}
@@ -324,7 +324,7 @@ const StudentFeedback = () => {
                         <button 
                             type="submit" 
                             disabled={loading}
-                            className={`flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2.5 rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50`}
+                            className={`flex-1 bg-[#0F766E] hover:bg-[#134E4A] text-white font-bold text-xs py-2.5 rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50`}
                         >
                             <span>{loading ? 'Processing...' : editingId ? 'Update Feedback Entry' : 'Submit Program Feedback'}</span>
                             <Send className="w-3.5 h-3.5" />
@@ -395,9 +395,9 @@ const StudentFeedback = () => {
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={() => handleStartEdit(item)}
-                                            className="px-2.5 py-1 bg-white border border-blue-200 hover:bg-blue-50 text-blue-700 rounded-lg text-xs font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
+                                            className="px-2.5 py-1 bg-white border border-teal-200 hover:bg-teal-50 text-[#0F766E] rounded-lg text-xs font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
                                         >
-                                            <Edit3 className="w-3 h-3 text-blue-600" />
+                                            <Edit3 className="w-3 h-3 text-[#0F766E]" />
                                             <span>Edit</span>
                                         </button>
 
