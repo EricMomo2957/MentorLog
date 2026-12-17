@@ -2,12 +2,15 @@ import express from 'express';
 import { 
     getStudentSummary, 
     getAllStudents, 
+    createStudent,
     updateStudent, 
     deleteStudent,
     getAllUsers, 
     adminOnly,
     getAuditLogs,
-    updateAdminProfile 
+    updateAdminProfile,
+    getSystemSettings,
+    updateSystemSettings
 } from '../controllers/adminController';
 
 // Note: Ensure the function names match your adminCodeController.ts
@@ -34,9 +37,16 @@ router.get('/summary', protect, adminOnly, getStudentSummary);
 router.put('/profile/:id', protect, adminOnly, updateAdminProfile);
 
 /**
+ * --- SYSTEM CONFIGURATION SETTINGS (DB-SYNCED) ---
+ */
+router.get('/settings', protect, getSystemSettings);
+router.put('/settings', protect, adminOnly, updateSystemSettings);
+
+/**
  * --- STUDENT MANAGEMENT (CRUD) ---
  */
 router.get('/students', protect, adminOnly, getAllStudents);
+router.post('/students', protect, adminOnly, createStudent);
 router.put('/students/:id', protect, adminOnly, updateStudent);
 router.delete('/students/:id', protect, adminOnly, deleteStudent);
 
