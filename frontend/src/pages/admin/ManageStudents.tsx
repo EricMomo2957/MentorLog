@@ -3,11 +3,14 @@ import api from '../../services/api';
 import { exportToCSV } from '../../utils/exportCsv';
 import { 
     Download, Edit2, Trash2, CheckCircle2, 
-    XCircle, ChevronLeft, ChevronRight, X, UserPlus,
+    XCircle, X, UserPlus,
     Eye, School, 
     Briefcase, User, ShieldCheck, Mail, Award, FileSpreadsheet,
-    Building2, AlertCircle
+    Building2, AlertCircle, Link2
 } from 'lucide-react';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 import CertificateOfCompletionModal from '../../components/CertificateOfCompletionModal';
 import FinalGradeSheetModal from '../../components/FinalGradeSheetModal';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
@@ -95,11 +98,7 @@ const getInitials = (name?: string) => {
     return name.slice(0, 2).toUpperCase();
 };
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const ManageStudents = () => {
     const [students, setStudents] = useState<Student[]>([]);
@@ -120,6 +119,27 @@ const ManageStudents = () => {
     const [selectedStudentForCert, setSelectedStudentForCert] = useState<Student | null>(null);
     const [isGradeSheetOpen, setIsGradeSheetOpen] = useState(false);
     const [selectedStudentForGrade, setSelectedStudentForGrade] = useState<Student | null>(null);
+
+    // Create Intern Account Modal & Toast
+    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    const [creatingStudent, setCreatingStudent] = useState(false);
+    const [newStudentForm, setNewStudentForm] = useState({
+        full_name: '',
+        email: '',
+        password: '',
+        student_id: '',
+        school_name: '',
+        course: 'BS Information Technology',
+        year_level: '4th Year',
+        it_position: 'Software Engineer / Developer',
+        ojt_hours_required: 600,
+    });
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
 
     const fetchStudents = useCallback(async () => {
         setLoading(true);
@@ -146,12 +166,85 @@ const ManageStudents = () => {
             if (response.data?.success) {
                 setStudents(prev => prev.map(s => s.id === editingStudent.id ? editingStudent : s));
                 setEditingStudent(null);
-                alert("Student record updated successfully!");
+                showToast("Student record updated successfully!");
             }
         } catch (error) { 
             console.error("Update Student Error:", error); 
-            alert("Failed to update student record.");
+            showToast("Failed to update student record.", "error");
         }
+    };
+
+    const handleCreateStudent = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setCreatingStudent(true);
+        try {
+            const response = await api.post('/admin/students', newStudentForm);
+            if (response.data?.success) {
+                setIsAddModalOpen(false);
+                setNewStudentForm({
+                    full_name: '',
+                    email: '',
+                    password: '',
+                    student_id: '',
+                    school_name: '',
+                    course: 'BS Information Technology',
+                    year_level: '4th Year',
+                    it_position: 'Software Engineer / Developer',
+                    ojt_hours_required: 600,
+                });
+                showToast('New OJT intern account created successfully!');
+                fetchStudents();
+            } else {
+                showToast(response.data?.message || 'Could not create intern account.', 'error');
+            }
+        } catch (error: any) {
+            showToast(error?.response?.data?.message || 'Failed to create intern account.', 'error');
+        } finally {
+            setCreatingStudent(false);
+        }
+    };
+
+    const handleCopyRegistrationLink = () => {
+        const regUrl = `${window.location.origin}/register`;
+        navigator.clipboard.writeText(regUrl).then(() => {
+            showToast('Registration link copied to clipboard!');
+        }).catch(() => {
+            showToast(`Registration link: ${regUrl}`);
+        });
+    };
+
+    const handleBulkStatusUpdate = async (active: boolean) => {
+        if (selectedStudents.length === 0) return;
+        const targets = students.filter(s => selectedStudents.includes(s.id));
+        try {
+            await Promise.all(
+                targets.map(s => api.put(`/admin/students/${s.id}`, { ...s, is_active: active }))
+            );
+            setStudents(prev => prev.map(s => selectedStudents.includes(s.id) ? { ...s, is_active: active } : s));
+            setSelectedStudents([]);
+            showToast(`${active ? 'Enabled' : 'Disabled'} ${targets.length} intern account(s).`);
+        } catch {
+            showToast('Failed to update selected intern accounts.', 'error');
+        }
+    };
+
+    const handleExportSelectedCSV = () => {
+        const chosen = filteredStudents.filter(s => selectedStudents.includes(s.id));
+        if (!chosen.length) return;
+        const exportData = chosen.map(s => ({
+            ID: s.id,
+            Name: s.full_name,
+            'Student ID': s.id_number || s.student_id,
+            Email: s.email,
+            School: s.school_name || 'N/A',
+            Course: s.course || 'N/A',
+            Position: s.it_position || 'N/A',
+            Supervisor: s.supervisor_name || 'N/A',
+            'Required Hours': s.ojt_hours_required || 600,
+            Status: s.is_active ? 'Active' : 'Inactive'
+        }));
+        exportToCSV(`student_roster_selected_${new Date().toISOString().split('T')[0]}`, exportData);
+        showToast(`Exported ${chosen.length} intern record(s) to CSV.`);
     };
 
     const handleDelete = async (id: number) => {
@@ -183,6 +276,21 @@ const ManageStudents = () => {
             (filterStatus === 'Disabled' && !s.is_active);
 
         return matchesSearch && matchesStatus;
+    });
+
+    const tableCtrl = useTableControls<Student>(filteredStudents, {
+        initialPageSize: 10,
+        initialSortKey: 'full_name',
+        initialSortDir: 'asc',
+        getSortValue: (s, key) => {
+            if (key === 'full_name') return s.full_name;
+            if (key === 'school_name') return s.school_name || '';
+            if (key === 'it_position') return s.it_position || '';
+            if (key === 'student_id') return s.id_number || s.student_id || '';
+            if (key === 'ojt_hours_required') return Number(s.ojt_hours_required) || 0;
+            if (key === 'is_active') return s.is_active ? 1 : 0;
+            return '';
+        },
     });
 
     const toggleSelectAll = () => {
@@ -273,7 +381,16 @@ const ManageStudents = () => {
                     </button>
 
                     <button 
-                        onClick={() => alert("Student registration is managed via reference codes or the registration portal.")} 
+                        onClick={handleCopyRegistrationLink}
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-full shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+                        title="Copy Intern Self-Registration Link"
+                    >
+                        <Link2 className="w-3.5 h-3.5 text-[#0F766E]" />
+                        <span>Copy Invite Link</span>
+                    </button>
+
+                    <button 
+                        onClick={() => setIsAddModalOpen(true)} 
                         className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                         <UserPlus className="w-3.5 h-3.5" />
@@ -348,6 +465,16 @@ const ManageStudents = () => {
 
             {/* Executive Directory Table */}
             <div className="exec-table-card">
+                <BulkActionBar
+                    selectedCount={selectedStudents.length}
+                    itemLabel="intern(s)"
+                    onClear={() => setSelectedStudents([])}
+                    actions={[
+                        { label: 'Enable Selected', onClick: () => handleBulkStatusUpdate(true), tone: 'teal' },
+                        { label: 'Disable Selected', onClick: () => handleBulkStatusUpdate(false), tone: 'danger' },
+                        { label: 'Export Selected CSV', onClick: handleExportSelectedCSV, tone: 'neutral' },
+                    ]}
+                />
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Loading student directory...
@@ -404,17 +531,29 @@ const ManageStudents = () => {
                                             className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th>Student Info & Photo</th>
-                                    <th>School & Course</th>
-                                    <th>IT Track & Supervisor</th>
-                                    <th>I.D / Student ID</th>
-                                    <th>Hours</th>
-                                    <th>Status</th>
+                                    <th onClick={() => tableCtrl.toggleSort('full_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Student Info & Photo <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('full_name')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('school_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                        School & Course <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('school_name')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('it_position')} className="cursor-pointer select-none hover:text-teal-200">
+                                        IT Track & Supervisor <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('it_position')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('student_id')} className="cursor-pointer select-none hover:text-teal-200">
+                                        I.D / Student ID <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('student_id')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('ojt_hours_required')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Hours <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('ojt_hours_required')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('is_active')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Status <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('is_active')}</span>
+                                    </th>
                                     <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="text-xs text-slate-700">
-                                {filteredStudents.map((student) => {
+                                {tableCtrl.paginatedItems.map((student) => {
                                     const avatarStyle = getAvatarStyle(student.id);
                                     const initials = getInitials(student.full_name);
                                     const isChecked = selectedStudents.includes(student.id);
@@ -584,30 +723,174 @@ const ManageStudents = () => {
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <div className="flex items-center gap-2">
-                        <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
-                            <option value="10">10</option>
-                            <option value="20">20</option>
-                            <option value="50">50</option>
-                        </select>
-                        <span>out of {filteredStudents.length} students</span>
-                    </div>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="students"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
+            </div>
 
-                    <div className="flex items-center gap-1.5">
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                            <span>Previous</span>
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <span>Next</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
+            {/* Toast Notification */}
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
+
+            {/* Create OJT Intern Account Modal */}
+            {isAddModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+                    <div className="bg-white border border-slate-200 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+                        <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-xl bg-teal-50 text-[#0F766E] flex items-center justify-center">
+                                    <UserPlus className="w-4.5 h-4.5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-bold text-slate-900">Create OJT Intern Account</h3>
+                                    <p className="text-xs text-slate-500">Enroll a new student directly into MentorLog</p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setIsAddModalOpen(false)}
+                                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleCreateStudent} className="space-y-3.5 text-xs">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">Full Name *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={newStudentForm.full_name}
+                                        onChange={(e) => setNewStudentForm({ ...newStudentForm, full_name: e.target.value })}
+                                        placeholder="Juan Dela Cruz"
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">Student ID Number</label>
+                                    <input
+                                        type="text"
+                                        value={newStudentForm.student_id}
+                                        onChange={(e) => setNewStudentForm({ ...newStudentForm, student_id: e.target.value })}
+                                        placeholder="2026-00142"
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">Email Address *</label>
+                                    <input
+                                        type="email"
+                                        required
+                                        value={newStudentForm.email}
+                                        onChange={(e) => setNewStudentForm({ ...newStudentForm, email: e.target.value })}
+                                        placeholder="intern@school.edu.ph"
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">Temporary Password *</label>
+                                    <input
+                                        type="password"
+                                        required
+                                        minLength={6}
+                                        value={newStudentForm.password}
+                                        onChange={(e) => setNewStudentForm({ ...newStudentForm, password: e.target.value })}
+                                        placeholder="Min. 6 characters"
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">School / University</label>
+                                    <input
+                                        type="text"
+                                        value={newStudentForm.school_name}
+                                        onChange={(e) => setNewStudentForm({ ...newStudentForm, school_name: e.target.value })}
+                                        placeholder="University Name"
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">Course / Program</label>
+                                    <input
+                                        type="text"
+                                        value={newStudentForm.course}
+                                        onChange={(e) => setNewStudentForm({ ...newStudentForm, course: e.target.value })}
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div className="sm:col-span-2">
+                                    <label className="block font-semibold text-slate-700 mb-1">IT Track / Role</label>
+                                    <select
+                                        value={newStudentForm.it_position}
+                                        onChange={(e) => setNewStudentForm({ ...newStudentForm, it_position: e.target.value })}
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] outline-none focus:border-[#0F766E]"
+                                    >
+                                        {IT_POSITIONS.map((pos) => (
+                                            <option key={pos} value={pos}>{pos}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">Required Hours</label>
+                                    <input
+                                        type="number"
+                                        min={100}
+                                        max={2000}
+                                        value={newStudentForm.ojt_hours_required}
+                                        onChange={(e) => setNewStudentForm({ ...newStudentForm, ojt_hours_required: Number(e.target.value) })}
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsAddModalOpen(false)}
+                                    className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={creatingStudent}
+                                    className="px-5 py-2 text-xs font-bold text-white bg-[#0F766E] hover:bg-[#134E4A] rounded-xl shadow-xs cursor-pointer disabled:opacity-50"
+                                >
+                                    {creatingStudent ? 'Creating...' : 'Create Intern Account'}
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
-            </div>
+            )}
 
             {/* --- 1. VIEW DETAILED STUDENT VERIFICATION MODAL --- */}
             {viewingStudent && (
