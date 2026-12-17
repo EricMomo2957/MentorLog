@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { 
     Star, ArrowLeft, Send, 
     ShieldCheck, Building2, GraduationCap, Laptop, HelpCircle,
@@ -18,6 +19,7 @@ interface FeedbackItem {
 }
 
 const StudentFeedback = () => {
+    const confirm = useConfirm();
     const navigate = useNavigate();
     const [category, setCategory] = useState('Facility');
     const [content, setContent] = useState('');
@@ -82,7 +84,12 @@ const StudentFeedback = () => {
     };
 
     const handleDelete = async (id: number) => {
-        if (!window.confirm("Are you sure you want to delete this feedback submission?")) return;
+        const ok = await confirm({
+            title: 'Delete Feedback Submission?',
+            message: 'Are you sure you want to permanently remove this program feedback entry?',
+            confirmLabel: 'Delete Feedback',
+        });
+        if (!ok) return;
 
         try {
             const res = await api.delete(`/feedback/my/${id}`);
