@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 import {
@@ -64,7 +64,7 @@ const Login = () => {
     return (
         <div className="min-h-screen w-full relative bg-[#F6F8FB] text-slate-800 font-sans overflow-x-hidden flex flex-col justify-between items-center select-none">
             {/* Subtle Ambient Light Blobs */}
-            <div className="fixed top-[-120px] left-1/2 -translate-x-1/2 w-[680px] h-[420px] bg-blue-500/8 blur-[120px] rounded-full pointer-events-none" />
+            <div className="fixed top-[-120px] left-1/2 -translate-x-1/2 w-[680px] h-[420px] bg-teal-500/8 blur-[120px] rounded-full pointer-events-none" />
             <div className="fixed bottom-10 left-10 w-80 h-80 bg-sky-400/8 blur-[110px] rounded-full pointer-events-none" />
             <div className="fixed top-20 right-10 w-80 h-80 bg-indigo-400/8 blur-[110px] rounded-full pointer-events-none" />
 
@@ -112,7 +112,7 @@ const Login = () => {
 
                     <Link
                         to="/portal"
-                        className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
+                        className="text-xs font-semibold text-[#0F766E] hover:text-[#134E4A] transition-colors"
                     >
                         Switch Portal →
                     </Link>
@@ -124,10 +124,10 @@ const Login = () => {
                 {/* Brand Lockup */}
                 <div className="flex flex-col items-center text-center mb-7">
                     <div className="flex items-center gap-2.5 mb-2">
-                        <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shadow-2xs">
+                        <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shadow-2xs">
                             <img src={mentorLogLogo} alt="MentorLog Logo" className="w-6 h-6 object-contain" />
                         </div>
-                        <span className="text-2xl font-black tracking-tight text-[#2563EB]">
+                        <span className="text-2xl font-black tracking-tight text-[#0F766E]">
                             MENTOR<span className="text-slate-900">LOG</span>
                         </span>
                     </div>
@@ -172,7 +172,7 @@ const Login = () => {
                                     value={formData.email}
                                     onChange={handleChange}
                                     required
-                                    className="w-full py-3 pl-10 pr-4 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15 outline-none transition-all text-sm font-medium"
+                                    className="w-full py-3 pl-10 pr-4 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#0F766E] focus:ring-2 focus:ring-teal-500/15 outline-none transition-all text-sm font-medium"
                                 />
                             </div>
                         </div>
@@ -184,7 +184,7 @@ const Login = () => {
                                 </label>
                                 <Link
                                     to="/forgot-password"
-                                    className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
+                                    className="text-xs font-semibold text-[#0F766E] hover:text-[#134E4A] transition-colors"
                                 >
                                     Forgot password?
                                 </Link>
@@ -200,7 +200,7 @@ const Login = () => {
                                     value={formData.password}
                                     onChange={handleChange}
                                     required
-                                    className="w-full py-3 pl-10 pr-11 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15 outline-none transition-all text-sm font-medium"
+                                    className="w-full py-3 pl-10 pr-11 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#0F766E] focus:ring-2 focus:ring-teal-500/15 outline-none transition-all text-sm font-medium"
                                 />
                                 <button
                                     type="button"
@@ -216,7 +216,7 @@ const Login = () => {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full mt-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-blue-600/20 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm flex items-center justify-center gap-2"
+                            className="w-full mt-2 bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-teal-900/15 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm flex items-center justify-center gap-2"
                         >
                             <span>{loading ? 'Signing in...' : 'Sign In'}</span>
                             {!loading && <ArrowRight className="w-4 h-4" />}
@@ -229,7 +229,7 @@ const Login = () => {
                             Don&apos;t have an account?{' '}
                             <Link
                                 to="/register"
-                                className="text-[#2563EB] hover:text-[#1D4ED8] font-semibold hover:underline transition-colors"
+                                className="text-[#0F766E] hover:text-[#134E4A] font-semibold hover:underline transition-colors"
                             >
                                 Create an account
                             </Link>
