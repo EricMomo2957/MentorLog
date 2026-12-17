@@ -19,6 +19,9 @@ import {
     StudentHistoryExpandableRow,
 } from '../../components/admin/StudentLoginHistoryPanel';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
 
 // --- TYPES ---
 interface User {
@@ -33,11 +36,7 @@ interface User {
     created_at: string;
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 interface AttendanceLog {
     id: number;
@@ -134,6 +133,7 @@ const AdminDashboard = () => {
     const [tasks, setTasks] = useState<TaskLog[]>([]);
     const [analyticsStats, setAnalyticsStats] = useState<SystemStats | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [chartRange, setChartRange] = useState<'7D' | '30D' | 'ALL'>('ALL');
     const [isLoading, setIsLoading] = useState(false);
     const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
 
@@ -195,10 +195,24 @@ const AdminDashboard = () => {
             .reduce((sum, l) => sum + (Number(l.total_hours) || 0), 0);
     };
 
-    // Attendance Trend Line Graph Data (grouped chronologically by date)
+    // Attendance Trend Line Graph Data (filtered by chartRange, grouped chronologically by date)
+    const rangeScopedLogs = useMemo(() => {
+        if (chartRange === 'ALL') return logs;
+        const days = chartRange === '7D' ? 7 : 30;
+        const cutoff = new Date();
+        cutoff.setHours(0, 0, 0, 0);
+        cutoff.setDate(cutoff.getDate() - days);
+        return logs.filter((log) => {
+            const rawDate = log.date || (log.clock_in && log.clock_in.includes('T') ? log.clock_in : '');
+            if (!rawDate) return false;
+            const d = new Date(String(rawDate).split('T')[0] + 'T00:00:00');
+            return !isNaN(d.getTime()) && d >= cutoff;
+        });
+    }, [logs, chartRange]);
+
     const attendanceTrendData = useMemo(() => {
         const grouped: Record<string, { sortKey: string; label: string; Present: number; Late: number; Absent: number }> = {};
-        logs.forEach((log) => {
+        rangeScopedLogs.forEach((log) => {
             const rawDate = log.date || (log.clock_in && log.clock_in.includes('T') ? log.clock_in : '');
             if (!rawDate) return;
             const ymd = String(rawDate).split('T')[0];
@@ -215,8 +229,8 @@ const AdminDashboard = () => {
         });
         return Object.values(grouped)
             .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
-            .slice(-14);
-    }, [logs]);
+            .slice(-30);
+    }, [rangeScopedLogs]);
 
     // Chart Data
     const moduleMixData = [
@@ -229,9 +243,15 @@ const AdminDashboard = () => {
         { name: 'Users', value: analyticsStats?.users || studentUsers.length, color: PIE_COLORS[6] },
     ].filter((d) => d.value > 0);
 
-    const presentTotal = analyticsStats?.attendanceDetails?.present ?? logs.filter((l) => l.status === 'Present').length;
-    const lateTotal = analyticsStats?.attendanceDetails?.late ?? logs.filter((l) => l.status === 'Late').length;
-    const absentTotal = analyticsStats?.attendanceDetails?.absent ?? logs.filter((l) => l.status === 'Absent').length;
+    const presentTotal = chartRange === 'ALL'
+        ? (analyticsStats?.attendanceDetails?.present ?? logs.filter((l) => l.status === 'Present').length)
+        : rangeScopedLogs.filter((l) => l.status === 'Present').length;
+    const lateTotal = chartRange === 'ALL'
+        ? (analyticsStats?.attendanceDetails?.late ?? logs.filter((l) => l.status === 'Late').length)
+        : rangeScopedLogs.filter((l) => l.status === 'Late').length;
+    const absentTotal = chartRange === 'ALL'
+        ? (analyticsStats?.attendanceDetails?.absent ?? logs.filter((l) => l.status === 'Absent').length)
+        : rangeScopedLogs.filter((l) => l.status === 'Absent').length;
 
     const attendanceBreakdownData = [
         { name: 'Present', value: presentTotal, color: '#2563EB' },
@@ -258,6 +278,22 @@ const AdminDashboard = () => {
             u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
             (u.student_id && u.student_id.toLowerCase().includes(searchTerm.toLowerCase()))
     );
+
+    const tableCtrl = useTableControls<User>(filteredStudents, {
+        initialPageSize: 10,
+        initialSortKey: 'rendered',
+        initialSortDir: 'desc',
+        getSortValue: (u, key) => {
+            if (key === 'full_name') return u.full_name;
+            if (key === 'required') return Number(u.ojt_hours_required) || 600;
+            if (key === 'rendered') return getStudentRenderedHours(u.id, u.full_name);
+            if (key === 'remaining') {
+                const req = Number(u.ojt_hours_required) || 600;
+                return Math.max(0, req - getStudentRenderedHours(u.id, u.full_name));
+            }
+            return '';
+        },
+    });
 
     const moduleShortcuts = [
         { label: 'Interns', val: analyticsStats?.users ?? users.length, icon: Users, path: '/manage-students' },
@@ -293,7 +329,24 @@ const AdminDashboard = () => {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex items-center bg-[#F6F8FB] border border-slate-200/90 rounded-full p-0.5 text-[11px] font-semibold">
+                        {(['7D', '30D', 'ALL'] as const).map((r) => (
+                            <button
+                                key={r}
+                                type="button"
+                                onClick={() => setChartRange(r)}
+                                className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
+                                    chartRange === r
+                                        ? 'bg-[#0F766E] text-white shadow-xs'
+                                        : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                            >
+                                {r === 'ALL' ? 'All Time' : r}
+                            </button>
+                        ))}
+                    </div>
+
                     <button
                         onClick={fetchAllData}
                         disabled={isLoading}
@@ -471,7 +524,11 @@ const AdminDashboard = () => {
                         {analyticsStats.atRiskStudents.slice(0, 6).map((student) => (
                             <div
                                 key={student.id}
-                                className="bg-[#F6F8FB] p-3.5 rounded-xl border border-slate-200/70 flex flex-col justify-between space-y-2 hover:border-rose-300 transition-all"
+                                onClick={() => navigate('/manage-students')}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => e.key === 'Enter' && navigate('/manage-students')}
+                                className="bg-[#F6F8FB] p-3.5 rounded-xl border border-slate-200/70 flex flex-col justify-between space-y-2 hover:border-rose-300 hover:shadow-xs transition-all cursor-pointer"
                             >
                                 <div className="space-y-1">
                                     <div className="flex justify-between items-start">
@@ -530,17 +587,25 @@ const AdminDashboard = () => {
                     <table className="exec-table text-left text-xs">
                         <thead>
                             <tr>
-                                <th>Intern List</th>
-                                <th>Required Hours</th>
-                                <th>Rendered Hours</th>
-                                <th>Remaining</th>
+                                <th onClick={() => tableCtrl.toggleSort('full_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Intern List <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('full_name')}</span>
+                                </th>
+                                <th onClick={() => tableCtrl.toggleSort('required')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Required Hours <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('required')}</span>
+                                </th>
+                                <th onClick={() => tableCtrl.toggleSort('rendered')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Rendered Hours <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('rendered')}</span>
+                                </th>
+                                <th onClick={() => tableCtrl.toggleSort('remaining')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Remaining <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('remaining')}</span>
+                                </th>
                                 <th>Completion Progress</th>
                                 <th className="text-right">Action</th>
                             </tr>
                         </thead>
                         <tbody className="text-slate-700">
-                            {filteredStudents.length > 0 ? (
-                                filteredStudents.map((user) => {
+                            {tableCtrl.paginatedItems.length > 0 ? (
+                                tableCtrl.paginatedItems.map((user) => {
                                     const avatarStyle = getAvatarStyle(user.id);
                                     const initials = getInitials(user.full_name);
 
@@ -688,29 +753,17 @@ const AdminDashboard = () => {
                 </ZoomableTable>
 
                 {/* Executive Table Footer */}
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <span>
-                        Displaying <strong className="text-slate-700">{filteredStudents.length}</strong> of{' '}
-                        <strong className="text-slate-700">{studentUsers.length}</strong> interns
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45"
-                            disabled
-                        >
-                            Previous
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">
-                            1
-                        </button>
-                        <button
-                            className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45"
-                            disabled
-                        >
-                            Next
-                        </button>
-                    </div>
-                </div>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="interns"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
             </div>
 
             {/* Task Activity Feed */}
