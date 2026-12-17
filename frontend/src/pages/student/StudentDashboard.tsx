@@ -5,6 +5,8 @@ import { PrintableDTRModal } from '../../components/PrintableDTRModal';
 import { CertificateOfCompletionModal } from '../../components/CertificateOfCompletionModal';
 import { FinalGradeSheetModal } from '../../components/FinalGradeSheetModal';
 import { KpiCard, SmoothLineChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
 import { 
     Clock, Play, Square, CheckCircle2, AlertCircle, AlertTriangle, 
     Printer, Filter, X, Plus, Calendar, FileText, HelpCircle, Award, FileSpreadsheet 
@@ -412,8 +414,12 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
         const seconds = totalSecs % 60;
 
         const pad = (n: number) => n.toString().padStart(2, '0');
+        const elapsedHours = totalSecs / 3600;
+        const shiftProgressPct = Math.min(100, Math.round((elapsedHours / 8) * 100));
         return {
-            formatted: `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+            formatted: `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
+            elapsedHours,
+            shiftProgressPct,
         };
     };
 
@@ -443,10 +449,23 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
         });
 
     const studentDonutData = [
-        { name: 'Present', value: presentCount, color: '#2563EB' },
+        { name: 'Present', value: presentCount, color: '#0F766E' },
         { name: 'Late', value: lateCount, color: '#38BDF8' },
         { name: 'Absent', value: absentCount, color: '#F59E0B' },
     ];
+
+    const logTableCtrl = useTableControls<AttendanceLog>(filteredLogs, {
+        initialPageSize: 10,
+        initialSortKey: 'date',
+        initialSortDir: 'desc',
+        getSortValue: (row, key) => {
+            if (key === 'date') return row.date ? new Date(row.date).getTime() : 0;
+            if (key === 'total_hours') return Number(row.total_hours) || 0;
+            if (key === 'status') return row.status;
+            if (key === 'approval_status') return row.approval_status || 'Approved';
+            return '';
+        },
+    });
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
@@ -585,9 +604,20 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                             </button>
                         )}
 
-                        <div className="bg-white/10 px-6 py-2.5 rounded-lg border border-white/20 text-center font-mono">
+                        <div className="bg-white/10 px-6 py-2.5 rounded-lg border border-white/20 text-center font-mono min-w-[190px]">
                             <span className="text-2xl font-black tracking-wider">{getElapsedTime().formatted}</span>
                             <span className="text-[10px] uppercase block tracking-wider text-white/90 mt-0.5">Elapsed (HH : MM : SS)</span>
+                            <div className="mt-2 space-y-1 font-sans">
+                                <div className="w-full h-1.5 bg-white/25 rounded-full overflow-hidden">
+                                    <div
+                                        className="h-full bg-white rounded-full transition-all duration-700"
+                                        style={{ width: `${getElapsedTime().shiftProgressPct ?? 0}%` }}
+                                    />
+                                </div>
+                                <span className="text-[9.5px] font-bold text-white/90 block">
+                                    {getElapsedTime().shiftProgressPct ?? 0}% of 8h daily shift
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -699,7 +729,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                 </div>
                 <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
                     <div
-                        className="bg-[#2563EB] h-full rounded-full transition-all duration-700"
+                        className="bg-[#0F766E] h-full rounded-full transition-all duration-700"
                         style={{ width: `${progressPercentage}%` }}
                     />
                 </div>
@@ -708,7 +738,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                     <div className="pt-2 flex flex-col sm:flex-row gap-2">
                         <button
                             onClick={() => setIsCertModalOpen(true)}
-                            className="flex-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="flex-1 bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                             <Award className="w-4 h-4" />
                             <span>Claim Certificate of Completion</span>
@@ -717,7 +747,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                             onClick={() => setIsGradeSheetOpen(true)}
                             className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                            <FileSpreadsheet className="w-4 h-4 text-[#2563EB]" />
+                            <FileSpreadsheet className="w-4 h-4 text-[#0F766E]" />
                             <span>Grade Sheet</span>
                         </button>
                     </div>
@@ -828,9 +858,9 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                 </div>
             </div>
 
-            {/* Attendance History SaaS Table */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
+            {/* Attendance History Executive Ocean Teal Table */}
+            <div className="exec-table-card">
+                <div className="p-4 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Attendance History Logs</h4>
                         <span className="text-[11px] text-slate-500">{filteredLogs.length} Total Logs</span>
@@ -877,19 +907,27 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                     </div>
                 </div>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
+                    <table className="exec-table text-left text-xs">
                         <thead>
-                            <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                <th className="py-3 px-4">Log Date</th>
-                                <th className="py-3 px-4">Clock In</th>
-                                <th className="py-3 px-4">Clock Out</th>
-                                <th className="py-3 px-4">Credit Hours</th>
-                                <th className="py-3 px-4 text-center">Duty Status</th>
-                                <th className="py-3 px-4 text-right">Approval Status</th>
+                            <tr>
+                                <th onClick={() => logTableCtrl.toggleSort('date')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Log Date <span className="opacity-70 text-[10px]">{logTableCtrl.getSortIndicator('date')}</span>
+                                </th>
+                                <th>Clock In</th>
+                                <th>Clock Out</th>
+                                <th onClick={() => logTableCtrl.toggleSort('total_hours')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Credit Hours <span className="opacity-70 text-[10px]">{logTableCtrl.getSortIndicator('total_hours')}</span>
+                                </th>
+                                <th onClick={() => logTableCtrl.toggleSort('status')} className="text-center cursor-pointer select-none hover:text-teal-200">
+                                    Duty Status <span className="opacity-70 text-[10px]">{logTableCtrl.getSortIndicator('status')}</span>
+                                </th>
+                                <th onClick={() => logTableCtrl.toggleSort('approval_status')} className="text-right cursor-pointer select-none hover:text-teal-200">
+                                    Approval Status <span className="opacity-70 text-[10px]">{logTableCtrl.getSortIndicator('approval_status')}</span>
+                                </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 text-slate-700">
-                            {filteredLogs.length > 0 ? filteredLogs.map((row) => (
+                        <tbody className="text-slate-700">
+                            {logTableCtrl.paginatedItems.length > 0 ? logTableCtrl.paginatedItems.map((row) => (
                                 <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
                                     <td className="py-3.5 px-4 font-mono font-bold text-slate-900">{formatDateString(row.date)}</td>
                                     <td className="py-3.5 px-4 font-mono text-emerald-700 font-semibold">{formatTimeString(row.clock_in)}</td>
@@ -950,6 +988,17 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                         </tbody>
                     </table>
                 </div>
+                <TablePaginationFooter
+                    page={logTableCtrl.page}
+                    totalPages={logTableCtrl.totalPages}
+                    pageSize={logTableCtrl.pageSize}
+                    totalItems={logTableCtrl.totalItems}
+                    startIndex={logTableCtrl.startIndex}
+                    endIndex={logTableCtrl.endIndex}
+                    itemLabel="attendance logs"
+                    onPageChange={logTableCtrl.setPage}
+                    onPageSizeChange={logTableCtrl.setPageSize}
+                />
             </div>
 
             {/* Printable DTR Modal */}
