@@ -3,8 +3,9 @@ import api from '../../services/api';
 import { 
     CheckCircle2, Clock, AlertCircle, Download, 
     ChevronDown, Calendar, RefreshCw, FileText, Paperclip,
-    ExternalLink, ShieldCheck, Plus, X, Loader2
+    ExternalLink, ShieldCheck, Plus, X, Loader2, LayoutGrid, Columns3
 } from 'lucide-react';
+import { getAssetUrl } from '../../utils/assetUrl';
 
 interface Task {
     id: number;
@@ -21,13 +22,9 @@ interface Task {
     verified_by_mentor?: boolean;
 }
 
-type FilterType = 'All' | 'Pending' | 'In-Progress' | 'Completed';
+type FilterType = 'All' | 'Pending' | 'In-Progress' | 'Completed' | 'Overdue';
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const isImageFile = (filename?: string) => {
     if (!filename) return false;
@@ -39,6 +36,7 @@ const MyTasks = () => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<FilterType>('All');
+    const [viewMode, setViewMode] = useState<'grid' | 'board'>('grid');
 
     // Deliverable Modal States
     const [isDeliverableModalOpen, setIsDeliverableModalOpen] = useState(false);
@@ -115,9 +113,21 @@ const MyTasks = () => {
         fetchTasks();
     }, [fetchTasks]);
 
-    const filteredTasks = tasks.filter(t => 
-        filter === 'All' ? true : t.status === filter
-    );
+    const isTaskOverdue = (t: Task) => {
+        if (t.status === 'Completed' || !t.due_date) return false;
+        const due = new Date(t.due_date);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return !isNaN(due.getTime()) && due < today;
+    };
+
+    const overdueCount = tasks.filter(isTaskOverdue).length;
+
+    const filteredTasks = tasks.filter(t => {
+        if (filter === 'All') return true;
+        if (filter === 'Overdue') return isTaskOverdue(t);
+        return t.status === filter;
+    });
 
     const getTaskCardStyles = (status: Task['status']) => {
         switch (status) {
@@ -257,37 +267,106 @@ const MyTasks = () => {
                 
                 {/* Left Filter Pill Buttons */}
                 <div className="flex flex-wrap items-center gap-2">
-                    {(['All', 'Pending', 'In-Progress', 'Completed'] as FilterType[]).map((f) => {
-                        let activeStyle = 'bg-slate-900 text-white font-bold shadow-2xs';
+                    {(['All', 'Pending', 'In-Progress', 'Completed', 'Overdue'] as FilterType[]).map((f) => {
+                        let activeStyle = 'bg-[#0F766E] text-white font-bold shadow-2xs';
                         if (f === 'Pending') activeStyle = 'bg-amber-500 text-white font-bold shadow-2xs';
-                        if (f === 'In-Progress') activeStyle = 'bg-blue-600 text-white font-bold shadow-2xs';
+                        if (f === 'In-Progress') activeStyle = 'bg-[#0F766E] text-white font-bold shadow-2xs';
                         if (f === 'Completed') activeStyle = 'bg-emerald-600 text-white font-bold shadow-2xs';
+                        if (f === 'Overdue') activeStyle = 'bg-rose-600 text-white font-bold shadow-2xs';
 
                         return (
                             <button
                                 key={f}
                                 onClick={() => setFilter(f)}
-                                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
                                     filter === f 
                                     ? activeStyle 
                                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
                                 }`}
                             >
-                                {f}
+                                {f}{f === 'Overdue' && overdueCount > 0 ? ` (${overdueCount})` : ''}
                             </button>
                         );
                     })}
                 </div>
 
-                <span className="text-xs font-semibold text-slate-500 font-mono">
-                    Showing {filteredTasks.length} tasks
-                </span>
+                <div className="flex items-center gap-3">
+                    <div className="inline-flex items-center bg-[#F6F8FB] border border-slate-200 rounded-full p-0.5 text-[11px] font-semibold">
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('grid')}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full cursor-pointer transition-all ${
+                                viewMode === 'grid' ? 'bg-[#0F766E] text-white shadow-2xs' : 'text-slate-600'
+                            }`}
+                        >
+                            <LayoutGrid className="w-3 h-3" />
+                            <span>Grid</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('board')}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full cursor-pointer transition-all ${
+                                viewMode === 'board' ? 'bg-[#0F766E] text-white shadow-2xs' : 'text-slate-600'
+                            }`}
+                        >
+                            <Columns3 className="w-3 h-3" />
+                            <span>Board</span>
+                        </button>
+                    </div>
+                    <span className="text-xs font-semibold text-slate-500 font-mono">
+                        Showing {filteredTasks.length} tasks
+                    </span>
+                </div>
             </div>
 
-            {/* Main Content Grid */}
+            {/* Main Content Grid or Board */}
             {loading ? (
                 <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                     Retrieving assigned tasks...
+                </div>
+            ) : viewMode === 'board' ? (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    {(['Pending', 'In-Progress', 'Completed'] as Task['status'][]).map((colStatus) => {
+                        const colTasks = filteredTasks.filter((t) => t.status === colStatus);
+                        return (
+                            <div key={colStatus} className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3 shadow-xs">
+                                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800">{colStatus}</span>
+                                    <span className="px-2 py-0.5 rounded-full bg-teal-50 text-[#0F766E] text-[10px] font-bold tabular-nums">
+                                        {colTasks.length}
+                                    </span>
+                                </div>
+                                {colTasks.length === 0 ? (
+                                    <p className="text-xs text-slate-400 italic py-8 text-center">No {colStatus.toLowerCase()} tasks</p>
+                                ) : (
+                                    <div className="space-y-3">
+                                        {colTasks.map((task) => {
+                                            const overdue = isTaskOverdue(task);
+                                            return (
+                                                <div key={task.id} className="p-3.5 rounded-xl bg-[#F6F8FB] border border-slate-200/80 space-y-2.5">
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <h4 className="text-xs font-bold text-slate-900 leading-snug">{task.title}</h4>
+                                                        {overdue && (
+                                                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                                                                Overdue
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-[11px] text-slate-600 line-clamp-2">{task.task_description || 'No description.'}</p>
+                                                    <div className="flex items-center justify-between pt-2 border-t border-slate-200/60">
+                                                        <span className="text-[10px] font-mono text-slate-500">
+                                                            {task.due_date ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No due date'}
+                                                        </span>
+                                                        <StatusDropdown currentStatus={task.status} taskId={task.id} />
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
                 </div>
             ) : filteredTasks.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -300,8 +379,15 @@ const MyTasks = () => {
                                 className={`${style.cardBg} rounded-xl p-5 border transition-all flex flex-col justify-between space-y-4`}
                             >
                                 <div className="space-y-3">
-                                    <div className="flex justify-between items-start">
-                                        {getStatusBadge(task.status)}
+                                    <div className="flex justify-between items-start gap-2">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                            {getStatusBadge(task.status)}
+                                            {isTaskOverdue(task) && (
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-full">
+                                                    <AlertCircle className="w-3 h-3" /> Overdue
+                                                </span>
+                                            )}
+                                        </div>
                                         <span className={`text-[10px] font-mono ${style.idText}`}>ID: #{task.id}</span>
                                     </div>
                                     
