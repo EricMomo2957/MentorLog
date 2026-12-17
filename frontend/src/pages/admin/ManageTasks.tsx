@@ -3,9 +3,13 @@ import { useLocation } from 'react-router-dom';
 import api from '../../services/api';
 import { 
     Plus, Download, Edit2, Trash2, 
-    CheckCircle2, Clock, AlertCircle, ChevronLeft, ChevronRight, X,
+    CheckCircle2, Clock, AlertCircle, X,
     Paperclip, FileText, ExternalLink, Image as ImageIcon
 } from 'lucide-react';
+import { exportToCSV } from '../../utils/exportCsv';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 import { KpiCard, ModernBarChartCard, SmoothLineChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
     HistoryToggleButton,
@@ -38,11 +42,7 @@ interface Task {
     profile_pic?: string;
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const pastelAvatarStyles = [
     'bg-purple-100 text-purple-700 border-purple-200',
@@ -91,6 +91,20 @@ const ManageTasks = () => {
         due_date: '',
         status: 'Pending' as Task['status']
     });
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
+
+    const isTaskOverdue = (task: Task) => {
+        if (task.status === 'Completed' || !task.due_date) return false;
+        const due = new Date(task.due_date);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return !isNaN(due.getTime()) && due < today;
+    };
 
     const fetchDatabaseData = async () => {
         setLoading(true);
@@ -165,9 +179,56 @@ const ManageTasks = () => {
             }
             await fetchDatabaseData();
             closeModal();
+            showToast(isEditing ? 'Task directive updated!' : 'New task directive assigned!');
         } catch (err: any) {
             console.error("Task save error:", err);
-            alert(err.response?.data?.message || "Action failed.");
+            showToast(err.response?.data?.message || "Action failed.", "error");
+        }
+    };
+
+    const handleExportCSV = (subset?: Task[]) => {
+        const list = subset || filteredTasks;
+        if (!list.length) {
+            showToast('No task records to export.', 'error');
+            return;
+        }
+        const rows = list.map((t) => ({
+            ID: t.id,
+            Intern: t.student_name || `User #${t.user_id}`,
+            Title: t.title,
+            Description: t.task_description || '',
+            'Due Date': t.due_date ? new Date(t.due_date).toLocaleDateString() : 'No Due Date',
+            Status: t.status,
+            Overdue: isTaskOverdue(t) ? 'Yes' : 'No',
+            Verified: t.verified_by_mentor ? 'Yes' : 'No',
+            Deliverable: t.proof_link || '',
+        }));
+        exportToCSV(`task_directives_${new Date().toISOString().split('T')[0]}`, rows);
+        showToast(`Exported ${rows.length} task directive(s) to CSV.`);
+    };
+
+    const handleBulkComplete = async () => {
+        if (!selectedTasks.length) return;
+        try {
+            await Promise.all(selectedTasks.map((id) => api.put(`/tasks/${id}/status`, { status: 'Completed' })));
+            setTasks((prev) => prev.map((t) => (selectedTasks.includes(t.id) ? { ...t, status: 'Completed' } : t)));
+            setSelectedTasks([]);
+            showToast(`Marked ${selectedTasks.length} task(s) as Completed.`);
+        } catch {
+            showToast('Some tasks failed to update.', 'error');
+        }
+    };
+
+    const handleBulkDelete = async () => {
+        if (!selectedTasks.length) return;
+        if (!window.confirm(`Permanently delete ${selectedTasks.length} selected task(s)?`)) return;
+        try {
+            await Promise.all(selectedTasks.map((id) => api.delete(`/tasks/${id}`)));
+            setTasks((prev) => prev.filter((t) => !selectedTasks.includes(t.id)));
+            setSelectedTasks([]);
+            showToast(`Deleted ${selectedTasks.length} task(s).`);
+        } catch {
+            showToast('Failed to delete selected tasks.', 'error');
         }
     };
 
@@ -232,6 +293,7 @@ const ManageTasks = () => {
     const pendingCount = tasks.filter(t => t.status === 'Pending').length;
     const inProgressCount = tasks.filter(t => t.status === 'In-Progress').length;
     const completedCount = tasks.filter(t => t.status === 'Completed').length;
+    const overdueCount = tasks.filter(t => isTaskOverdue(t)).length;
     const totalCount = tasks.length;
     const completionRate = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
@@ -264,12 +326,27 @@ const ManageTasks = () => {
     ];
 
     const filteredTasks = tasks.filter(t => {
-        const matchesFilter = filter === 'All' || t.status === filter;
+        const matchesFilter =
+            filter === 'All' ||
+            (filter === 'Overdue' ? isTaskOverdue(t) : t.status === filter);
         const matchesSearch = searchQuery === '' || 
             t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
             (t.student_name && t.student_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
             (t.task_description && t.task_description.toLowerCase().includes(searchQuery.toLowerCase()));
         return matchesFilter && matchesSearch;
+    });
+
+    const tableCtrl = useTableControls<Task>(filteredTasks, {
+        initialPageSize: 10,
+        initialSortKey: 'due_date',
+        initialSortDir: 'asc',
+        getSortValue: (t, key) => {
+            if (key === 'student_name') return t.student_name || '';
+            if (key === 'title') return t.title || '';
+            if (key === 'due_date') return t.due_date ? new Date(t.due_date).getTime() : Number.MAX_SAFE_INTEGER;
+            if (key === 'status') return t.status;
+            return '';
+        },
     });
 
     const toggleSelectAll = () => {
@@ -315,12 +392,12 @@ const ManageTasks = () => {
 
                 <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => alert("Exporting task ledger...")} 
+                        onClick={() => handleExportCSV()} 
                         className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                        title="Export Tasks"
+                        title="Export Tasks to CSV"
                     >
                         <Download className="w-3.5 h-3.5 text-[#0F766E]" />
-                        <span>Export</span>
+                        <span>Export CSV</span>
                     </button>
 
                     <button 
@@ -412,6 +489,20 @@ const ManageTasks = () => {
 
             {/* Executive Table Container */}
             <div className="exec-table-card">
+                <BulkActionBar
+                    selectedCount={selectedTasks.length}
+                    itemLabel="task(s)"
+                    onClear={() => setSelectedTasks([])}
+                    actions={[
+                        { label: 'Mark Completed', onClick: handleBulkComplete, tone: 'teal' },
+                        {
+                            label: 'Export Selected CSV',
+                            onClick: () => handleExportCSV(filteredTasks.filter((t) => selectedTasks.includes(t.id))),
+                            tone: 'neutral',
+                        },
+                        { label: 'Delete Selected', onClick: handleBulkDelete, tone: 'danger' },
+                    ]}
+                />
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Loading task directives...
@@ -425,6 +516,7 @@ const ManageTasks = () => {
                                     { key: 'Pending', label: 'Pending', count: pendingCount },
                                     { key: 'In-Progress', label: 'In-Progress', count: inProgressCount },
                                     { key: 'Completed', label: 'Completed', count: completedCount },
+                                    { key: 'Overdue', label: 'Overdue', count: overdueCount },
                                 ].map((tab) => {
                                     const activeTab = filter === tab.key;
                                     return (
@@ -469,24 +561,33 @@ const ManageTasks = () => {
                                             className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th>Intern Assigned ↕</th>
-                                    <th>Task Details & Resources ↕</th>
-                                    <th>Due Date ↕</th>
-                                    <th>Status ↕</th>
+                                    <th onClick={() => tableCtrl.toggleSort('student_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Intern Assigned <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('student_name')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('title')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Task Details & Resources <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('title')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('due_date')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Due Date <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('due_date')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('status')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Status <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('status')}</span>
+                                    </th>
                                     <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="text-xs text-slate-700">
-                                {filteredTasks.map((task) => {
+                                {tableCtrl.paginatedItems.map((task) => {
                                     const avatarStyle = getAvatarStyle(task.user_id || task.id);
                                     const initials = getInitials(task.student_name);
                                     const isChecked = selectedTasks.includes(task.id);
                                     const hasAttachment = !!task.attachment_url;
                                     const isHistoryOpen = expandedHistoryId === task.id;
+                                    const overdue = isTaskOverdue(task);
 
                                     return (
                                         <Fragment key={task.id}>
-                                        <tr className={`transition-colors ${isChecked ? 'bg-teal-50/50' : ''}`}>
+                                        <tr className={`transition-colors ${isChecked ? 'bg-teal-50/50' : overdue ? 'bg-rose-50/25 border-l-4 border-l-rose-400' : ''}`}>
                                             <td className="py-3.5 px-4 text-center">
                                                 <input 
                                                     type="checkbox"
@@ -566,7 +667,14 @@ const ManageTasks = () => {
 
                                             {/* Due Date */}
                                             <td className="py-3.5 px-4 font-mono text-slate-600">
-                                                {task.due_date ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No Due Date'}
+                                                <div className="space-y-1">
+                                                    <div>{task.due_date ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No Due Date'}</div>
+                                                    {overdue && (
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 font-sans">
+                                                            <AlertCircle className="w-2.5 h-2.5" /> Overdue
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
 
                                             {/* Status & Verification */}
@@ -648,30 +756,31 @@ const ManageTasks = () => {
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <div className="flex items-center gap-2">
-                        <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
-                            <option value="10">10</option>
-                            <option value="20">20</option>
-                            <option value="50">50</option>
-                        </select>
-                        <span>out of {filteredTasks.length} tasks</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                            <span>Previous</span>
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <span>Next</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
-                </div>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="tasks"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
             </div>
+
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
 
             {/* Task Add / Edit Modal */}
             {isModalOpen && (
