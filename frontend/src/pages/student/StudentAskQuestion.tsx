@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     MessageSquare, Send, ArrowLeft, Download, Plus, 
-    CheckCircle2, Clock 
+    CheckCircle2, Clock, AlertCircle
 } from 'lucide-react';
+import { exportToCSV } from '../../utils/exportCsv';
 
 interface Question {
     id: number;
@@ -28,6 +29,13 @@ const StudentAskQuestion = () => {
     const [thread, setThread] = useState<Reply[]>([]);
     const [replyText, setReplyText] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [statusFilter, setStatusFilter] = useState<'All' | 'pending' | 'replied'>('All');
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
 
     const studentId = localStorage.getItem('userId');
 
@@ -60,7 +68,7 @@ const StudentAskQuestion = () => {
     const handleNewInquiry = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!subject.trim() || !message.trim() || !studentId) {
-            alert("Please fill in all fields before submitting.");
+            showToast("Please fill in all fields before submitting.", "error");
             return;
         }
 
@@ -75,14 +83,32 @@ const StudentAskQuestion = () => {
             setSubject("");
             setMessage("");
             fetchMyQuestions();
-            alert("Inquiry submitted successfully!");
+            showToast("Inquiry submitted successfully!");
         } catch (err) {
             console.error("Post error:", err);
-            alert("Failed to submit inquiry.");
+            showToast("Failed to submit inquiry.", "error");
         } finally {
             setSubmitting(false);
         }
     };
+
+    const handleExportCSV = () => {
+        if (!myQuestions.length) {
+            showToast('No inquiry threads to export.', 'error');
+            return;
+        }
+        const rows = myQuestions.map((q) => ({
+            'Thread ID': q.id,
+            Subject: q.subject,
+            Message: q.message,
+            Status: q.status,
+            Date: q.created_at ? new Date(q.created_at).toLocaleDateString() : '',
+        }));
+        exportToCSV(`my_inquiries_${new Date().toISOString().split('T')[0]}`, rows);
+        showToast(`Exported ${rows.length} inquiry thread(s) to CSV.`);
+    };
+
+    const filteredQuestions = myQuestions.filter((q) => statusFilter === 'All' || q.status === statusFilter);
 
     const handleReply = async () => {
         if (!replyText.trim() || !selectedQ || !studentId) return;
@@ -134,11 +160,11 @@ const StudentAskQuestion = () => {
 
                 <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => alert("Exporting inquiry thread...")} 
+                        onClick={handleExportCSV} 
                         className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5 text-[#0F766E]" />
-                        <span>Export Inquiries</span>
+                        <span>Export CSV</span>
                     </button>
                 </div>
             </div>
@@ -181,7 +207,7 @@ const StudentAskQuestion = () => {
                         <button 
                             type="submit" 
                             disabled={submitting}
-                            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs py-2.5 rounded-lg transition-all shadow-xs flex items-center justify-center gap-2 disabled:opacity-50"
+                            className="w-full bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-xs py-2.5 rounded-lg transition-all shadow-xs flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                         >
                             <Plus className="w-4 h-4" />
                             <span>{submitting ? 'Submitting...' : 'Submit Inquiry'}</span>
@@ -195,15 +221,32 @@ const StudentAskQuestion = () => {
                         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
                             <MessageSquare className="w-10 h-10 text-slate-300 mb-3" />
                             <h3 className="text-sm font-bold text-slate-900">Your Inquiry Threads</h3>
-                            <p className="text-xs text-slate-500 max-w-xs mb-6">Select a thread below to view administrator responses</p>
+                            <p className="text-xs text-slate-500 max-w-xs mb-4">Select a thread below to view administrator responses</p>
+
+                            <div className="flex items-center gap-1.5 mb-4">
+                                {(['All', 'pending', 'replied'] as const).map((st) => (
+                                    <button
+                                        key={st}
+                                        type="button"
+                                        onClick={() => setStatusFilter(st)}
+                                        className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize transition-all cursor-pointer ${
+                                            statusFilter === st
+                                                ? 'bg-[#0F766E] text-white shadow-2xs'
+                                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                        }`}
+                                    >
+                                        {st}
+                                    </button>
+                                ))}
+                            </div>
                             
                             <div className="w-full max-w-md space-y-2 overflow-y-auto max-h-72 pr-1">
-                                {myQuestions.length > 0 ? (
-                                    myQuestions.map(q => (
+                                {filteredQuestions.length > 0 ? (
+                                    filteredQuestions.map(q => (
                                         <button 
                                             key={q.id} 
                                             onClick={() => loadThread(q)}
-                                            className="w-full text-left p-3.5 bg-slate-50 border border-slate-200/80 rounded-lg hover:border-blue-300 hover:bg-blue-50/30 transition-all group"
+                                            className="w-full text-left p-3.5 bg-slate-50 border border-slate-200/80 rounded-lg hover:border-teal-300 hover:bg-teal-50/30 transition-all group cursor-pointer"
                                         >
                                             <div className="flex justify-between items-center mb-1">
                                                 {getStatusBadge(q.status)}
@@ -211,11 +254,11 @@ const StudentAskQuestion = () => {
                                                     {new Date(q.created_at).toLocaleDateString()}
                                                 </span>
                                             </div>
-                                            <p className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate">{q.subject}</p>
+                                            <p className="text-xs font-bold text-slate-900 group-hover:text-[#0F766E] transition-colors truncate">{q.subject}</p>
                                         </button>
                                     ))
                                 ) : (
-                                    <p className="text-xs italic text-slate-400">No inquiry threads submitted yet.</p>
+                                    <p className="text-xs italic text-slate-400">No inquiry threads found.</p>
                                 )}
                             </div>
                         </div>
@@ -226,7 +269,7 @@ const StudentAskQuestion = () => {
                                 <div>
                                     <button 
                                         onClick={() => setSelectedQ(null)} 
-                                        className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1 mb-0.5"
+                                        className="text-xs font-semibold text-[#0F766E] hover:underline flex items-center gap-1 mb-0.5 cursor-pointer"
                                     >
                                         <ArrowLeft className="w-3.5 h-3.5" /> Back to Threads
                                     </button>
@@ -241,8 +284,8 @@ const StudentAskQuestion = () => {
                             <div className="flex-1 p-5 overflow-y-auto space-y-4 bg-slate-50/30">
                                 {/* Student Initial Question */}
                                 <div className="flex justify-end">
-                                    <div className="max-w-[80%] bg-blue-600 text-white p-3.5 rounded-xl shadow-2xs space-y-1">
-                                        <p className="text-[10px] font-bold uppercase text-blue-100">You (Initial Inquiry)</p>
+                                    <div className="max-w-[80%] bg-[#0F766E] text-white p-3.5 rounded-xl shadow-2xs space-y-1">
+                                        <p className="text-[10px] font-bold uppercase text-teal-100">You (Initial Inquiry)</p>
                                         <p className="text-xs leading-relaxed font-medium">{selectedQ.message}</p>
                                     </div>
                                 </div>
@@ -252,10 +295,10 @@ const StudentAskQuestion = () => {
                                     <div key={r.id} className={`flex ${r.sender_role === 'intern' ? 'justify-end' : 'justify-start'}`}>
                                         <div className={`max-w-[80%] p-3.5 rounded-xl border space-y-1 shadow-2xs ${
                                             r.sender_role === 'intern' 
-                                            ? 'bg-blue-600 text-white border-blue-700' 
+                                            ? 'bg-[#0F766E] text-white border-[#134E4A]' 
                                             : 'bg-white border-slate-200 text-slate-800'
                                         }`}>
-                                            <p className={`text-[10px] font-bold uppercase ${r.sender_role === 'intern' ? 'text-blue-100' : 'text-blue-600'}`}>
+                                            <p className={`text-[10px] font-bold uppercase ${r.sender_role === 'intern' ? 'text-teal-100' : 'text-[#0F766E]'}`}>
                                                 {r.sender_role === 'intern' ? 'You' : 'Administrator Coordinator'}
                                             </p>
                                             <p className="text-xs leading-relaxed font-medium">{r.reply_text}</p>
@@ -272,11 +315,11 @@ const StudentAskQuestion = () => {
                                         onChange={(e) => setReplyText(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && handleReply()}
                                         placeholder="Type follow-up response..."
-                                        className="flex-1 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white transition-all"
+                                        className="flex-1 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white transition-all"
                                     />
                                     <button 
                                         onClick={handleReply} 
-                                        className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-4 py-2 rounded-lg transition-all shadow-xs flex items-center gap-1.5"
+                                        className="bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-xs px-4 py-2 rounded-lg transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
                                     >
                                         <span>Send</span>
                                         <Send className="w-3.5 h-3.5" />
@@ -287,6 +330,19 @@ const StudentAskQuestion = () => {
                     )}
                 </div>
             </div>
+
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
         </div>
     );
 };
