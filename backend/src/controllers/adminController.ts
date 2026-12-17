@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import bcrypt from 'bcryptjs';
 import db from '../config/db';
 import { logAction } from '../utils/logger';
 import pool from '../config/db';
@@ -256,5 +257,151 @@ export const getAuditLogs = async (req: Request, res: Response) => {
         res.status(200).json(rows);
     } catch (error) {
         res.status(500).json({ message: "Error fetching logs" });
+    }
+};
+
+/**
+ * 9. CREATE STUDENT DIRECTLY (ADMIN)
+ * POST: /api/admin/students
+ */
+export const createStudent = async (req: Request, res: Response) => {
+    const {
+        full_name,
+        email,
+        password,
+        student_id,
+        id_number,
+        school_name,
+        course,
+        year_level,
+        it_position,
+        ojt_hours_required,
+        phone,
+        supervisor_name,
+    } = req.body;
+
+    if (!full_name || !email || !password) {
+        return res.status(400).json({
+            success: false,
+            message: 'Full name, email, and initial password are required.',
+        });
+    }
+
+    try {
+        const [existing]: any = await db.execute('SELECT id FROM users WHERE email = ?', [email]);
+        if (existing && existing.length > 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'A user with this email address already exists.',
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(String(password), 10);
+        const parts = String(full_name).trim().split(/\s+/);
+        const firstName = parts[0] || full_name;
+        const lastName = parts.length > 1 ? parts[parts.length - 1] : '';
+        const middleName = parts.length > 2 ? parts.slice(1, -1).join(' ') : null;
+        const finalId = student_id || id_number || `INT-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+
+        const [result]: any = await db.execute(
+            `INSERT INTO users (
+                first_name, middle_name, last_name, full_name, email, password,
+                student_id, id_number, school_name, course, year_level, it_position,
+                ojt_hours_required, phone, supervisor_name, role
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                firstName,
+                middleName,
+                lastName,
+                full_name.trim(),
+                email.trim().toLowerCase(),
+                hashedPassword,
+                finalId,
+                finalId,
+                school_name || null,
+                course || 'BS Information Technology',
+                year_level || '4th Year',
+                it_position || 'Software Engineer / Developer',
+                Number(ojt_hours_required) || 600,
+                phone || null,
+                supervisor_name || null,
+                'student',
+            ]
+        );
+
+        await logAction(
+            (req as any).user?.id,
+            'CREATE',
+            'Student Management',
+            `Created OJT intern account: ${full_name} (${email})`
+        );
+
+        res.status(201).json({
+            success: true,
+            message: 'Student intern account created successfully.',
+            id: result?.insertId,
+        });
+    } catch (error) {
+        console.error('Create Student Error:', error);
+        res.status(500).json({ success: false, message: 'Failed to create student account.' });
+    }
+};
+
+/**
+ * 10. GET / PUT SYSTEM SETTINGS (DB-SYNCED)
+ */
+export const getSystemSettings = async (_req: Request, res: Response) => {
+    try {
+        const [rows]: any = await db.execute(
+            'SELECT setting_value, updated_at FROM system_settings WHERE setting_key = ?',
+            ['admin_global_settings']
+        );
+        if (rows && rows.length > 0) {
+            const parsed = JSON.parse(rows[0].setting_value);
+            return res.status(200).json({ success: true, data: parsed, updated_at: rows[0].updated_at });
+        }
+        return res.status(200).json({ success: true, data: null });
+    } catch (error) {
+        console.error('Get System Settings Error:', error);
+        return res.status(200).json({ success: true, data: null });
+    }
+};
+
+export const updateSystemSettings = async (req: Request, res: Response) => {
+    const settingsPayload = req.body;
+    if (!settingsPayload || typeof settingsPayload !== 'object') {
+        return res.status(400).json({ success: false, message: 'Invalid settings payload.' });
+    }
+
+    try {
+        const serialized = JSON.stringify(settingsPayload);
+        const [existing]: any = await db.execute(
+            'SELECT setting_key FROM system_settings WHERE setting_key = ?',
+            ['admin_global_settings']
+        );
+
+        if (existing && existing.length > 0) {
+            await db.execute(
+                'UPDATE system_settings SET setting_value = ?, updated_at = CURRENT_TIMESTAMP WHERE setting_key = ?',
+                [serialized, 'admin_global_settings']
+            );
+        } else {
+            await db.execute(
+                'INSERT INTO system_settings (setting_key, setting_value) VALUES (?, ?)',
+                ['admin_global_settings', serialized]
+            );
+        }
+
+        await logAction(
+            (req as any).user?.id,
+            'UPDATE',
+            'System Settings',
+            'Updated global MentorLog configuration settings'
+        );
+
+        res.status(200).json({ success: true, message: 'System settings saved to database.' });
+    } catch (error) {
+        console.error('Update System Settings Error:', error);
+        res.status(500).json({ success: false, message: 'Failed to persist system settings.' });
     }
 };
