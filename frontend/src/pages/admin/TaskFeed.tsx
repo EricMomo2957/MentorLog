@@ -6,6 +6,9 @@ import {
     type AttendanceHistoryLog,
 } from '../../components/admin/StudentLoginHistoryPanel';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
 
 interface Task {
     id: number;
@@ -23,11 +26,7 @@ interface TaskFeedProps {
     attendanceLogs?: AttendanceHistoryLog[];
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const pastelAvatarStyles = [
     'bg-purple-100 text-purple-700 border-purple-200',
@@ -88,6 +87,19 @@ const TaskFeed: React.FC<TaskFeedProps> = ({ tasks, attendanceLogs }) => {
         (t.task_description && t.task_description.toLowerCase().includes(searchTerm.toLowerCase()))
     );
 
+    const tableCtrl = useTableControls<Task>(filteredTasks, {
+        initialPageSize: 10,
+        initialSortKey: 'due_date',
+        initialSortDir: 'asc',
+        getSortValue: (t, key) => {
+            if (key === 'student_name') return t.student_name || '';
+            if (key === 'title') return t.title || '';
+            if (key === 'due_date') return t.due_date ? new Date(t.due_date).getTime() : Number.MAX_SAFE_INTEGER;
+            if (key === 'status') return t.status;
+            return '';
+        },
+    });
+
     return (
         <div className="space-y-3">
             {/* Executive Table Container */}
@@ -109,16 +121,24 @@ const TaskFeed: React.FC<TaskFeedProps> = ({ tasks, attendanceLogs }) => {
                     <table className="exec-table text-left text-xs">
                         <thead>
                             <tr>
-                                <th>Assignee (Intern) ↕</th>
-                                <th>Task Title ↕</th>
+                                <th onClick={() => tableCtrl.toggleSort('student_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Assignee (Intern) <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('student_name')}</span>
+                                </th>
+                                <th onClick={() => tableCtrl.toggleSort('title')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Task Title <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('title')}</span>
+                                </th>
                                 <th>Description</th>
-                                <th>Due Date ↕</th>
-                                <th className="text-right">Status &amp; History</th>
+                                <th onClick={() => tableCtrl.toggleSort('due_date')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Due Date <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('due_date')}</span>
+                                </th>
+                                <th onClick={() => tableCtrl.toggleSort('status')} className="text-right cursor-pointer select-none hover:text-teal-200">
+                                    Status &amp; History <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('status')}</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="text-slate-700">
-                            {filteredTasks.length > 0 ? (
-                                filteredTasks.map((task) => {
+                            {tableCtrl.paginatedItems.length > 0 ? (
+                                tableCtrl.paginatedItems.map((task) => {
                                     const avatarStyle = getAvatarStyle(task.id || 0);
                                     const initials = getInitials(task.student_name);
                                     const isHistoryOpen = expandedHistoryId === task.id;
@@ -197,6 +217,17 @@ const TaskFeed: React.FC<TaskFeedProps> = ({ tasks, attendanceLogs }) => {
                         </tbody>
                     </table>
                 </ZoomableTable>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="tasks"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
             </div>
         </div>
     );
