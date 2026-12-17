@@ -15,14 +15,19 @@ import {
     Tooltip,
 } from 'recharts';
 
+const harmonizeColor = (color: string) =>
+    color?.toUpperCase() === '#2563EB' ? '#0F766E' : color;
+
 export const CHART_TOOLTIP_STYLE: React.CSSProperties = {
-    backgroundColor: '#ffffff',
-    borderRadius: '12px',
-    border: '1px solid #e2e8f0',
-    boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -3px rgba(15, 23, 42, 0.04)',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backdropFilter: 'blur(8px)',
+    borderRadius: '14px',
+    border: '1px solid #99f6e4',
+    boxShadow: '0 12px 28px -6px rgba(15, 118, 110, 0.16), 0 4px 10px -3px rgba(15, 23, 42, 0.06)',
     color: '#0f172a',
     fontSize: '12px',
-    padding: '8px 12px',
+    fontWeight: 600,
+    padding: '9px 13px',
 };
 
 interface KpiCardProps {
@@ -54,7 +59,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({
         positive: 'text-[#0F766E]',
         negative: 'text-rose-600',
         warning: 'text-amber-600',
-        blue: 'text-[#2563EB]',
+        blue: 'text-[#0F766E]',
         neutral: 'text-slate-500',
     };
 
@@ -228,7 +233,7 @@ export const SmoothLineChartCard: React.FC<SmoothLineChartCardProps> = ({
         <ChartCard
             title={title}
             subtitle={subtitle}
-            legend={series.map((s) => ({ label: s.name, color: s.color }))}
+            legend={series.map((s) => ({ label: s.name, color: harmonizeColor(s.color) }))}
             rightAction={rightAction}
             className={className}
         >
@@ -252,18 +257,21 @@ export const SmoothLineChartCard: React.FC<SmoothLineChartCardProps> = ({
                                 allowDecimals={false}
                             />
                             <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
-                            {series.map((s) => (
-                                <Line
-                                    key={s.dataKey}
-                                    type="monotone"
-                                    dataKey={s.dataKey}
-                                    name={s.name}
-                                    stroke={s.color}
-                                    strokeWidth={2.5}
-                                    dot={{ r: 2.5, strokeWidth: 0, fill: s.color }}
-                                    activeDot={{ r: 5, stroke: '#ffffff', strokeWidth: 2, fill: s.color }}
-                                />
-                            ))}
+                            {series.map((s) => {
+                                const c = harmonizeColor(s.color);
+                                return (
+                                    <Line
+                                        key={s.dataKey}
+                                        type="monotone"
+                                        dataKey={s.dataKey}
+                                        name={s.name}
+                                        stroke={c}
+                                        strokeWidth={2.5}
+                                        dot={{ r: 2.5, strokeWidth: 0, fill: c }}
+                                        activeDot={{ r: 5, stroke: '#ffffff', strokeWidth: 2, fill: c }}
+                                    />
+                                );
+                            })}
                         </LineChart>
                     </ResponsiveContainer>
                 ) : (
@@ -313,7 +321,7 @@ export const ModernBarChartCard: React.FC<ModernBarChartCardProps> = ({
         <ChartCard
             title={title}
             subtitle={subtitle}
-            legend={series.length > 1 ? series.map((s) => ({ label: s.name, color: s.color })) : undefined}
+            legend={series.length > 1 ? series.map((s) => ({ label: s.name, color: harmonizeColor(s.color) })) : undefined}
             rightAction={rightAction}
             className={className}
         >
@@ -345,13 +353,13 @@ export const ModernBarChartCard: React.FC<ModernBarChartCardProps> = ({
                                     key={s.dataKey}
                                     dataKey={s.dataKey}
                                     name={s.name}
-                                    fill={s.color}
+                                    fill={harmonizeColor(s.color)}
                                     radius={[6, 6, 0, 0]}
                                     maxBarSize={36}
                                 >
                                     {barColors &&
                                         data.map((_, idx) => (
-                                            <Cell key={`bar-${idx}`} fill={barColors[idx % barColors.length]} />
+                                            <Cell key={`bar-${idx}`} fill={harmonizeColor(barColors[idx % barColors.length])} />
                                         ))}
                                 </Bar>
                             ))}
@@ -422,7 +430,7 @@ export const DonutBreakdownCard: React.FC<DonutBreakdownCardProps> = ({
                                     strokeWidth={2}
                                 >
                                     {activeData.map((entry, idx) => (
-                                        <Cell key={`slice-${idx}`} fill={entry.color} />
+                                        <Cell key={`slice-${idx}`} fill={harmonizeColor(entry.color)} />
                                     ))}
                                 </Pie>
                                 <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
@@ -453,7 +461,7 @@ export const DonutBreakdownCard: React.FC<DonutBreakdownCardProps> = ({
                         >
                             <span
                                 className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: slice.color }}
+                                style={{ backgroundColor: harmonizeColor(slice.color) }}
                             />
                             <span>{slice.name}</span>
                             <span className="font-bold text-slate-900 tabular-nums">{slice.value}</span>
