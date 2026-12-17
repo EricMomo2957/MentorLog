@@ -211,6 +211,12 @@ export const runSchemaMigrations = async (): Promise<void> => {
                     submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     reviewed_at TIMESTAMP DEFAULT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS system_settings (
+                    setting_key VARCHAR(100) PRIMARY KEY,
+                    setting_value TEXT NOT NULL,
+                    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
             `);
         } else if (mysqlPool) {
             // MySQL column additions (safe alter with try/catch)
@@ -264,6 +270,13 @@ export const runSchemaMigrations = async (): Promise<void> => {
                         reviewed_at TIMESTAMP NULL DEFAULT NULL,
                         INDEX (student_id),
                         CONSTRAINT fk_weekly_journals_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                `);
+                await mysqlPool!.query(`
+                    CREATE TABLE IF NOT EXISTS system_settings (
+                        setting_key VARCHAR(100) PRIMARY KEY,
+                        setting_value TEXT NOT NULL,
+                        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
                 `);
             } catch (err) {
