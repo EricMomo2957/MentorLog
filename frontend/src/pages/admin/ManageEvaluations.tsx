@@ -2,8 +2,11 @@ import { Fragment, useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     Award, Star, User, Save, RefreshCw, 
-    CheckCircle2, AlertCircle, GraduationCap
+    CheckCircle2, AlertCircle, GraduationCap, Download, Printer
 } from 'lucide-react';
+import { exportToCSV } from '../../utils/exportCsv';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
     HistoryToggleButton,
@@ -53,6 +56,7 @@ const ManageEvaluations = () => {
     const [loading, setLoading] = useState<boolean>(false);
     const [submitting, setSubmitting] = useState<boolean>(false);
     const [searchQuery, setSearchQuery] = useState<string>('');
+    const [typeFilter, setTypeFilter] = useState<'All' | 'Midterm' | 'Final'>('All');
     const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -139,12 +143,83 @@ const ManageEvaluations = () => {
 
     const filteredEvaluations = evaluations.filter(ev => {
         const query = searchQuery.toLowerCase();
-        return (
+        const matchesType = typeFilter === 'All' || ev.evaluation_type === typeFilter;
+        const matchesSearch =
             (ev.student_name && ev.student_name.toLowerCase().includes(query)) ||
             (ev.course && ev.course.toLowerCase().includes(query)) ||
-            (ev.evaluation_type && ev.evaluation_type.toLowerCase().includes(query))
-        );
+            (ev.evaluation_type && ev.evaluation_type.toLowerCase().includes(query));
+        return matchesType && matchesSearch;
     });
+
+    const evaluatedStudentIds = new Set(evaluations.map(e => Number(e.student_id)));
+    const unevaluatedCount = students.filter(s => !evaluatedStudentIds.has(Number(s.id))).length;
+
+    const tableCtrl = useTableControls<EvaluationRecord>(filteredEvaluations, {
+        initialPageSize: 10,
+        initialSortKey: 'created_at',
+        initialSortDir: 'desc',
+        getSortValue: (ev, key) => {
+            if (key === 'student_name') return ev.student_name || '';
+            if (key === 'evaluation_type') return ev.evaluation_type;
+            if (key === 'overall_score') return Number(ev.overall_score) || 0;
+            if (key === 'created_at') return ev.created_at ? new Date(ev.created_at).getTime() : 0;
+            return '';
+        },
+    });
+
+    const handleExportCSV = () => {
+        if (!filteredEvaluations.length) {
+            showToast('No evaluation records to export.', 'error');
+            return;
+        }
+        const rows = filteredEvaluations.map(ev => ({
+            Student: ev.student_name,
+            Course: ev.course || 'N/A',
+            Type: ev.evaluation_type,
+            Professionalism: ev.professionalism,
+            'Technical Skills': ev.technical_skills,
+            Punctuality: ev.punctuality,
+            Communication: ev.communication,
+            'Overall Score': Number(ev.overall_score).toFixed(2),
+            Evaluator: ev.evaluator_name || 'Admin',
+            Comments: ev.comments || '',
+            Date: ev.created_at ? new Date(ev.created_at).toLocaleDateString() : '',
+        }));
+        exportToCSV(`intern_evaluations_${new Date().toISOString().split('T')[0]}`, rows);
+        showToast(`Exported ${rows.length} evaluation record(s) to CSV.`);
+    };
+
+    const handlePrintScorecard = (ev: EvaluationRecord) => {
+        const w = window.open('', '_blank', 'width=720,height=640');
+        if (!w) return;
+        w.document.write(`
+            <html><head><title>Evaluation Scorecard - ${ev.student_name}</title>
+            <style>
+                body { font-family: system-ui, -apple-system, sans-serif; padding: 32px; color: #0f172a; }
+                h1 { margin: 0; font-size: 20px; color: #134E4A; }
+                .sub { color: #64748b; font-size: 13px; margin-bottom: 20px; }
+                .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+                .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; }
+                .label { font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 700; }
+                .val { font-size: 18px; font-weight: 800; color: #0F766E; margin-top: 4px; }
+                .remarks { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-top: 16px; font-size: 13px; }
+            </style></head><body>
+            <h1>MentorLog OJT ${ev.evaluation_type} Evaluation Scorecard</h1>
+            <div class="sub">Intern: <strong>${ev.student_name}</strong> (${ev.course || 'OJT Intern'}) • Evaluated by ${ev.evaluator_name || 'Supervisor'} on ${new Date(ev.created_at).toLocaleDateString()}</div>
+            <div class="grid">
+                <div class="card"><div class="label">Professionalism</div><div class="val">${ev.professionalism} / 5.0</div></div>
+                <div class="card"><div class="label">Technical Skills</div><div class="val">${ev.technical_skills} / 5.0</div></div>
+                <div class="card"><div class="label">Punctuality &amp; DTR</div><div class="val">${ev.punctuality} / 5.0</div></div>
+                <div class="card"><div class="label">Communication</div><div class="val">${ev.communication} / 5.0</div></div>
+            </div>
+            <div class="card"><div class="label">Overall Composite Rating</div><div class="val">${Number(ev.overall_score).toFixed(2)} / 5.00</div></div>
+            <div class="remarks"><strong>Supervisor Remarks:</strong><br/><br/>${ev.comments || 'No additional comments provided.'}</div>
+            </body></html>
+        `);
+        w.document.close();
+        w.focus();
+        w.print();
+    };
 
     const StarRatingInput = ({ 
         label, 
@@ -223,14 +298,24 @@ const ManageEvaluations = () => {
                     </div>
                 </div>
 
-                <button 
-                    onClick={fetchData}
-                    disabled={loading}
-                    className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer w-fit"
-                >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#0F766E]' : ''}`} />
-                    <span>Refresh</span>
-                </button>
+                <div className="flex items-center gap-2">
+                    <button 
+                        onClick={handleExportCSV}
+                        disabled={filteredEvaluations.length === 0}
+                        className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-3.5 py-2 rounded-full shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Export CSV</span>
+                    </button>
+                    <button 
+                        onClick={fetchData}
+                        disabled={loading}
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer w-fit"
+                    >
+                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#0F766E]' : ''}`} />
+                        <span>Refresh</span>
+                    </button>
+                </div>
             </div>
 
             {/* 4 DORA-Style KPI Cards */}
@@ -349,7 +434,7 @@ const ManageEvaluations = () => {
                                 <option value="" disabled>-- Choose Intern --</option>
                                 {students.map((st) => (
                                     <option key={st.id} value={st.id}>
-                                        {st.full_name} {st.student_id ? `(${st.student_id})` : ''} - {st.course || 'Intern'}
+                                        {st.full_name} {st.student_id ? `(${st.student_id})` : ''} - {st.course || 'Intern'}{!evaluatedStudentIds.has(Number(st.id)) ? ' • [Not Evaluated]' : ''}
                                     </option>
                                 ))}
                             </select>
@@ -461,6 +546,12 @@ const ManageEvaluations = () => {
                             <p>⭐ <strong>3.0 - Satisfactory</strong>: Meets standard requirements</p>
                             <p>⭐ <strong>2.0 - Needs Work</strong>: Below expected standards</p>
                         </div>
+                        {unevaluatedCount > 0 && (
+                            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 font-semibold flex items-center gap-2">
+                                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                                <span>{unevaluatedCount} intern(s) still have no evaluation recorded yet.</span>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -469,16 +560,29 @@ const ManageEvaluations = () => {
             <div className="exec-table-card">
                 <ZoomableTable
                     toolbarLeft={
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                            <span className="exec-filter-pill exec-filter-pill-active cursor-default">
-                                <span>Submitted Evaluation Logs</span>
-                                <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold tabular-nums">
-                                    {filteredEvaluations.length}
-                                </span>
-                            </span>
-                            <span className="text-xs text-slate-400 hidden md:inline">
-                                History of Midterm and Final scorecards
-                            </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                            {(
+                                [
+                                    { key: 'All', label: 'All Evaluations', count: evaluations.length },
+                                    { key: 'Midterm', label: 'Midterm', count: evaluations.filter(e => e.evaluation_type === 'Midterm').length },
+                                    { key: 'Final', label: 'Final', count: evaluations.filter(e => e.evaluation_type === 'Final').length },
+                                ] as const
+                            ).map((tab) => {
+                                const activeTab = typeFilter === tab.key;
+                                return (
+                                    <button
+                                        key={tab.key}
+                                        type="button"
+                                        onClick={() => setTypeFilter(tab.key)}
+                                        className={`exec-filter-pill ${activeTab ? 'exec-filter-pill-active' : ''}`}
+                                    >
+                                        <span>{tab.label}</span>
+                                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${activeTab ? 'bg-white/15 text-teal-50' : 'bg-teal-50 text-[#0F766E]'}`}>
+                                            {tab.count}
+                                        </span>
+                                    </button>
+                                );
+                            })}
                         </div>
                     }
                     searchValue={searchQuery}
@@ -488,17 +592,25 @@ const ManageEvaluations = () => {
                     <table className="exec-table text-left text-xs">
                         <thead>
                             <tr>
-                                <th>Student Intern</th>
-                                <th>Type</th>
-                                <th>Overall Score</th>
+                                <th onClick={() => tableCtrl.toggleSort('student_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Student Intern <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('student_name')}</span>
+                                </th>
+                                <th onClick={() => tableCtrl.toggleSort('evaluation_type')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Type <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('evaluation_type')}</span>
+                                </th>
+                                <th onClick={() => tableCtrl.toggleSort('overall_score')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Overall Score <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('overall_score')}</span>
+                                </th>
                                 <th>Rubric Breakdown</th>
                                 <th>Evaluator</th>
-                                <th>Date</th>
+                                <th onClick={() => tableCtrl.toggleSort('created_at')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Date <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('created_at')}</span>
+                                </th>
                                 <th className="text-right">Action</th>
                             </tr>
                         </thead>
                         <tbody className="text-slate-700">
-                            {filteredEvaluations.length > 0 ? filteredEvaluations.map((ev) => {
+                            {tableCtrl.paginatedItems.length > 0 ? tableCtrl.paginatedItems.map((ev) => {
                                 const isHistoryOpen = expandedHistoryId === ev.id;
                                 return (
                                 <Fragment key={ev.id}>
@@ -536,6 +648,13 @@ const ManageEvaluations = () => {
                                                 }
                                             />
                                             <button
+                                                onClick={() => handlePrintScorecard(ev)}
+                                                className="p-1.5 bg-slate-50 hover:bg-slate-200 text-slate-600 rounded-full border border-slate-200 transition-all cursor-pointer"
+                                                title="Print Evaluation Scorecard"
+                                            >
+                                                <Printer className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button
                                                 onClick={() => handleSelectStudentForEdit(ev)}
                                                 className="px-3 py-1 bg-teal-50 hover:bg-[#0F766E] text-[#0F766E] hover:text-white border border-teal-200/80 hover:border-[#0F766E] rounded-full text-[11px] font-semibold transition-all cursor-pointer"
                                             >
@@ -563,22 +682,17 @@ const ManageEvaluations = () => {
                     </table>
                 </ZoomableTable>
 
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <span>
-                        Displaying <strong className="text-slate-700">{filteredEvaluations.length}</strong> evaluation records
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                        <button className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            Previous
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">
-                            1
-                        </button>
-                        <button className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            Next
-                        </button>
-                    </div>
-                </div>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="evaluation records"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
             </div>
         </div>
     );
