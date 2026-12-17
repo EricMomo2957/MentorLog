@@ -7,6 +7,7 @@ import {
 import { KpiCard } from '../../components/ui/DashboardWidgets';
 import { exportToCSV } from '../../utils/exportCsv';
 import { getAssetUrl } from '../../utils/assetUrl';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 
 interface Announcement {
     id: number;
@@ -17,6 +18,7 @@ interface Announcement {
 }
 
 const ManageAnnouncement = () => {
+    const confirm = useConfirm();
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
     const [image, setImage] = useState<File | null>(null);
@@ -52,7 +54,12 @@ const ManageAnnouncement = () => {
     };
 
     const handleDelete = async (id: number) => {
-        if (!window.confirm("Delete this announcement permanently?")) return;
+        const ok = await confirm({
+            title: 'Delete Bulletin Post?',
+            message: 'Are you sure you want to permanently remove this office bulletin?',
+            confirmLabel: 'Delete Bulletin',
+        });
+        if (!ok) return;
         try {
             const res = await api.delete(`/announcements/delete/${id}`);
             if (res.data?.success) {
