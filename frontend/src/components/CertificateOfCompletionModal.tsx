@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+﻿import { useState, useRef } from 'react';
 import { Award, Download, X, ShieldCheck, Loader2 } from 'lucide-react';
 // @ts-ignore
 import html2pdf from 'html2pdf.js';
