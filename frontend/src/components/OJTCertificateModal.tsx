@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+﻿import React, { useRef } from 'react';
 import { X, Printer, Award, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 interface OJTCertificateModalProps {
