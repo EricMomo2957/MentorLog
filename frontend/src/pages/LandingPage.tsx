@@ -15,6 +15,7 @@ import slideAsk from '../assets/slide_ask.png';
 import slideTasks from '../assets/slide_tasks.png';
 import api from '../services/api';
 import Footer from '../components/Footer';
+import { LandingAssistantWidget } from '../components/LandingAssistantWidget';
 
 const LandingPage = () => {
     const navigate = useNavigate();
@@ -155,15 +156,15 @@ const LandingPage = () => {
     }, [navigate]);
 
     const stats = [
-        { value: liveStats.activeInterns, label: 'Active Interns Tracked', sub: 'Registered student accounts', tone: 'text-[#2563EB]' },
+        { value: liveStats.activeInterns, label: 'Active Interns Tracked', sub: 'Registered student accounts', tone: 'text-[#0F766E]' },
         { value: liveStats.dtrAccuracy, label: 'DTR Accuracy', sub: 'Automated time calculations', tone: 'text-emerald-600' },
-        { value: liveStats.journalLogs, label: 'Journal Logs Created', sub: 'Verified accomplishment entries', tone: 'text-[#2563EB]' },
+        { value: liveStats.journalLogs, label: 'Journal Logs Created', sub: 'Verified accomplishment entries', tone: 'text-[#0F766E]' },
         { value: liveStats.hoursRendered, label: 'Hours Rendered', sub: 'Total internship hours logged', tone: 'text-indigo-600' },
     ];
 
     const features = [
         {
-            icon: <Clock className="w-5 h-5 text-[#2563EB]" />,
+            icon: <Clock className="w-5 h-5 text-[#0F766E]" />,
             title: 'Automated DTR & Attendance',
             desc: 'Effortlessly clock in and clock out daily. MentorLog automatically calculates total hours worked, applies grace windows and lunch deductions, and maintains accurate history.',
         },
@@ -189,7 +190,7 @@ const LandingPage = () => {
             step: '01',
             title: 'Create Your Account',
             desc: 'Register as a Student Intern or Administrator with verified institutional credentials.',
-            icon: <UserCheck className="w-5 h-5 text-[#2563EB]" />,
+            icon: <UserCheck className="w-5 h-5 text-[#0F766E]" />,
         },
         {
             step: '02',
@@ -212,9 +213,9 @@ const LandingPage = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-blue-500/20 overflow-x-hidden relative select-none">
+        <div className="min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-teal-500/20 overflow-x-hidden relative select-none">
             {/* Soft Ambient Light Glows */}
-            <div className="fixed top-[-150px] left-1/2 -translate-x-1/2 w-[900px] h-[480px] bg-blue-500/8 rounded-full blur-[130px] pointer-events-none z-0" />
+            <div className="fixed top-[-150px] left-1/2 -translate-x-1/2 w-[900px] h-[480px] bg-teal-500/8 rounded-full blur-[130px] pointer-events-none z-0" />
             <div className="fixed bottom-[-120px] right-[-100px] w-[500px] h-[500px] bg-sky-400/8 rounded-full blur-[130px] pointer-events-none z-0" />
 
             {/* Subtle Floating OJT Education Icons */}
@@ -237,34 +238,34 @@ const LandingPage = () => {
                 <nav className="max-w-[1240px] mx-auto px-6 sm:px-10 lg:px-16 h-18 flex items-center justify-between">
                     {/* Brand Logo */}
                     <Link to="/" className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shadow-2xs">
+                        <div className="w-9 h-9 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shadow-2xs">
                             <img src={mentorLogLogo} alt="MentorLog" className="w-5 h-5 object-contain" />
                         </div>
-                        <span className="text-xl font-black tracking-tight text-[#2563EB]">
+                        <span className="text-xl font-black tracking-tight text-[#0F766E]">
                             MENTOR<span className="text-slate-900">LOG</span>
                         </span>
                     </Link>
 
                     {/* Nav Links */}
                     <div className="hidden md:flex items-center gap-7 text-[13px] font-semibold text-slate-500">
-                        <a href="#features" className="hover:text-[#2563EB] transition-colors">Features</a>
-                        <a href="#workflow" className="hover:text-[#2563EB] transition-colors">How It Works</a>
-                        <a href="#metrics" className="hover:text-[#2563EB] transition-colors">Impact</a>
-                        <a href="#reviews" className="hover:text-[#2563EB] transition-colors">Reviews</a>
+                        <a href="#features" className="hover:text-[#0F766E] transition-colors">Features</a>
+                        <a href="#workflow" className="hover:text-[#0F766E] transition-colors">How It Works</a>
+                        <a href="#metrics" className="hover:text-[#0F766E] transition-colors">Impact</a>
+                        <a href="#reviews" className="hover:text-[#0F766E] transition-colors">Reviews</a>
                     </div>
 
                     {/* Action Buttons */}
                     <div className="flex items-center gap-2.5">
                         <Link
                             to="/portal"
-                            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-[#2563EB] bg-[#F6F8FB] hover:bg-[#EBF3FF] border border-slate-200/90 hover:border-blue-200 transition-all flex items-center gap-1.5"
+                            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-[#0F766E] bg-[#F6F8FB] hover:bg-[#F0FDFA] border border-slate-200/90 hover:border-teal-200 transition-all flex items-center gap-1.5"
                         >
-                            <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB]" />
+                            <ShieldCheck className="w-3.5 h-3.5 text-[#0F766E]" />
                             <span>Portals</span>
                         </Link>
                         <Link
                             to="/register"
-                            className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] transition-all shadow-xs shadow-blue-600/20 flex items-center gap-1 cursor-pointer"
+                            className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#134E4A] transition-all shadow-xs shadow-teal-900/15 flex items-center gap-1 cursor-pointer"
                         >
                             <span>Get Started</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -279,7 +280,7 @@ const LandingPage = () => {
             <section className="relative z-10 pt-14 sm:pt-20 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
                 <div className="text-center max-w-3xl mx-auto mb-14">
                     {/* Pill Badge */}
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200/90 text-xs font-semibold text-[#2563EB] mb-6 shadow-2xs">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200/90 text-xs font-semibold text-[#0F766E] mb-6 shadow-2xs">
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>Modern Internship &amp; OJT Management Platform</span>
                     </div>
@@ -287,7 +288,7 @@ const LandingPage = () => {
                     {/* Headline */}
                     <h1 className="text-4xl sm:text-5xl md:text-[58px] font-extrabold text-slate-900 tracking-tight leading-[1.1] mb-5">
                         Streamline Your OJT Experience with{' '}
-                        <span className="text-[#2563EB]">Precision &amp; Ease.</span>
+                        <span className="text-[#0F766E]">Precision &amp; Ease.</span>
                     </h1>
 
                     {/* Subtitle */}
@@ -299,14 +300,14 @@ const LandingPage = () => {
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
                         <Link
                             to="/register"
-                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm transition-all shadow-sm shadow-blue-600/25 flex items-center justify-center gap-2 group cursor-pointer"
+                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-sm transition-all shadow-sm shadow-blue-600/25 flex items-center justify-center gap-2 group cursor-pointer"
                         >
                             <span>Get Started Free</span>
                             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                         </Link>
                         <Link
                             to="/portal"
-                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-blue-300 text-slate-700 hover:text-[#2563EB] font-semibold text-sm transition-all shadow-2xs flex items-center justify-center gap-2"
+                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-teal-300 text-slate-700 hover:text-[#0F766E] font-semibold text-sm transition-all shadow-2xs flex items-center justify-center gap-2"
                         >
                             <span>Access Portals</span>
                         </Link>
@@ -330,7 +331,7 @@ const LandingPage = () => {
                             <div className="px-3 py-1 rounded-lg bg-[#F6F8FB] border border-slate-200/70 text-[11px] font-medium text-slate-500">
                                 mentorlog.app / {heroSlides[currentSlide].badge.toLowerCase().replace(/\s+/g, '-')}
                             </div>
-                            <span className="text-[11px] font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-0.5 rounded-full tabular-nums">
+                            <span className="text-[11px] font-semibold text-[#0F766E] bg-[#F0FDFA] px-2.5 py-0.5 rounded-full tabular-nums">
                                 {currentSlide + 1} / {heroSlides.length}
                             </span>
                         </div>
@@ -376,7 +377,7 @@ const LandingPage = () => {
                             {/* Prev / Next Navigation Buttons */}
                             <button
                                 onClick={handlePrevSlide}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-white hover:bg-[#2563EB] hover:border-[#2563EB] flex items-center justify-center transition-all cursor-pointer shadow-md"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-white hover:bg-[#0F766E] hover:border-[#0F766E] flex items-center justify-center transition-all cursor-pointer shadow-md"
                                 title="Previous Slide"
                             >
                                 <ChevronLeft className="w-4 h-4" />
@@ -384,7 +385,7 @@ const LandingPage = () => {
 
                             <button
                                 onClick={handleNextSlide}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-white hover:bg-[#2563EB] hover:border-[#2563EB] flex items-center justify-center transition-all cursor-pointer shadow-md"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-white hover:bg-[#0F766E] hover:border-[#0F766E] flex items-center justify-center transition-all cursor-pointer shadow-md"
                                 title="Next Slide"
                             >
                                 <ChevronRight className="w-4 h-4" />
@@ -399,13 +400,13 @@ const LandingPage = () => {
                                     onClick={() => setCurrentSlide(idx)}
                                     className={`px-3.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 border ${
                                         idx === currentSlide
-                                            ? 'bg-[#EBF3FF] text-[#2563EB] border-blue-200'
+                                            ? 'bg-[#F0FDFA] text-[#0F766E] border-teal-200'
                                             : 'bg-[#F6F8FB] text-slate-500 border-slate-200/70 hover:text-slate-800 hover:bg-slate-100'
                                     }`}
                                 >
                                     <span
                                         className={`w-1.5 h-1.5 rounded-full ${
-                                            idx === currentSlide ? 'bg-[#2563EB]' : 'bg-slate-300'
+                                            idx === currentSlide ? 'bg-[#0F766E]' : 'bg-slate-300'
                                         }`}
                                     />
                                     <span>{slide.badge}</span>
@@ -424,7 +425,7 @@ const LandingPage = () => {
                     {stats.map((s, idx) => (
                         <div
                             key={idx}
-                            className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-blue-200 transition-all"
+                            className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-teal-200 transition-all"
                         >
                             <p className="text-xs font-medium text-slate-500">{s.label}</p>
                             <h3 className={`text-3xl font-bold tracking-tight mt-2 tabular-nums ${s.tone}`}>
@@ -441,7 +442,7 @@ const LandingPage = () => {
             {/* ========================================================= */}
             <section id="features" className="relative z-10 py-20 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
                 <div className="text-center max-w-2xl mx-auto mb-12">
-                    <span className="inline-block text-xs font-semibold text-[#2563EB] bg-[#EBF3FF] px-3 py-1 rounded-full mb-3">
+                    <span className="inline-block text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] px-3 py-1 rounded-full mb-3">
                         Designed for Efficiency
                     </span>
                     <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
@@ -456,9 +457,9 @@ const LandingPage = () => {
                     {features.map((f, idx) => (
                         <div
                             key={idx}
-                            className="p-7 rounded-2xl bg-white border border-slate-200/80 hover:border-blue-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-md transition-all group"
+                            className="p-7 rounded-2xl bg-white border border-slate-200/80 hover:border-teal-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-md transition-all group"
                         >
-                            <div className="w-11 h-11 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
                                 {f.icon}
                             </div>
                             <h3 className="text-lg font-bold text-slate-900 mb-2">{f.title}</h3>
@@ -474,7 +475,7 @@ const LandingPage = () => {
             <section id="workflow" className="relative z-10 py-20 px-6 sm:px-10 lg:px-16 bg-white border-y border-slate-200/80">
                 <div className="max-w-[1240px] mx-auto">
                     <div className="text-center max-w-2xl mx-auto mb-12">
-                        <span className="inline-block text-xs font-semibold text-[#2563EB] bg-[#EBF3FF] px-3 py-1 rounded-full mb-3">
+                        <span className="inline-block text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] px-3 py-1 rounded-full mb-3">
                             Simple Process
                         </span>
                         <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
@@ -486,7 +487,7 @@ const LandingPage = () => {
                         {workflowSteps.map((w, idx) => (
                             <div
                                 key={idx}
-                                className="p-6 rounded-2xl bg-[#F6F8FB] border border-slate-200/80 hover:border-blue-200 hover:bg-white transition-all flex flex-col justify-between"
+                                className="p-6 rounded-2xl bg-[#F6F8FB] border border-slate-200/80 hover:border-teal-200 hover:bg-white transition-all flex flex-col justify-between"
                             >
                                 <div>
                                     <div className="flex items-center justify-between mb-5">
@@ -545,7 +546,7 @@ const LandingPage = () => {
                         <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">
                             <CheckCircle2 className="w-3.5 h-3.5" /> 100% Verified DTR
                         </span>
-                        <span className="px-3 py-1.5 rounded-full bg-[#EBF3FF] text-[#2563EB] border border-blue-200/70">
+                        <span className="px-3 py-1.5 rounded-full bg-[#F0FDFA] text-[#0F766E] border border-teal-200/70">
                             Instant Form 48 Export
                         </span>
                         <span className="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">
@@ -559,7 +560,7 @@ const LandingPage = () => {
                     {reviews.map((r, idx) => (
                         <div
                             key={idx}
-                            className="p-6 rounded-2xl bg-white border border-slate-200/80 hover:border-blue-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-md transition-all flex flex-col justify-between relative"
+                            className="p-6 rounded-2xl bg-white border border-slate-200/80 hover:border-teal-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-md transition-all flex flex-col justify-between relative"
                         >
                             <Quote className="absolute top-5 right-5 w-7 h-7 text-slate-100 pointer-events-none" />
 
@@ -576,7 +577,7 @@ const LandingPage = () => {
 
                             <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-9 h-9 rounded-full bg-[#EBF3FF] border border-blue-200 text-[#2563EB] font-bold text-xs flex items-center justify-center shrink-0">
+                                    <div className="w-9 h-9 rounded-full bg-[#F0FDFA] border border-teal-200 text-[#0F766E] font-bold text-xs flex items-center justify-center shrink-0">
                                         {r.avatar}
                                     </div>
                                     <div className="min-w-0">
@@ -584,7 +585,7 @@ const LandingPage = () => {
                                         <p className="text-[11px] text-slate-400 truncate">{r.role}</p>
                                     </div>
                                 </div>
-                                <span className="text-[10px] font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-1 rounded-full shrink-0">
+                                <span className="text-[10px] font-semibold text-[#0F766E] bg-[#F0FDFA] px-2.5 py-1 rounded-full shrink-0">
                                     {r.tag}
                                 </span>
                             </div>
@@ -597,7 +598,7 @@ const LandingPage = () => {
             {/* 7. CALL TO ACTION BANNER                                  */}
             {/* ========================================================= */}
             <section className="relative z-10 py-16 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
-                <div className="relative rounded-3xl bg-[#2563EB] p-10 sm:p-14 text-center overflow-hidden shadow-xl shadow-blue-600/20">
+                <div className="relative rounded-3xl bg-[#0F766E] p-10 sm:p-14 text-center overflow-hidden shadow-xl shadow-teal-900/15">
                     <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full blur-2xl pointer-events-none" />
                     <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-sky-300/20 rounded-full blur-2xl pointer-events-none" />
 
@@ -605,19 +606,19 @@ const LandingPage = () => {
                         <h3 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
                             Ready to Upgrade Your Internship Program?
                         </h3>
-                        <p className="text-blue-100 text-sm sm:text-base font-medium mb-8">
+                        <p className="text-teal-100 text-sm sm:text-base font-medium mb-8">
                             Join student interns and administrators using MentorLog to track DTRs, weekly journals, and OJT milestones seamlessly.
                         </p>
                         <div className="flex flex-col sm:flex-row justify-center gap-3.5">
                             <Link
                                 to="/register"
-                                className="px-7 py-3.5 rounded-xl bg-white hover:bg-blue-50 text-[#2563EB] font-bold text-sm transition-all shadow-sm"
+                                className="px-7 py-3.5 rounded-xl bg-white hover:bg-teal-50 text-[#0F766E] font-bold text-sm transition-all shadow-sm"
                             >
                                 Create Account
                             </Link>
                             <Link
                                 to="/login"
-                                className="px-7 py-3.5 rounded-xl bg-blue-700/60 hover:bg-blue-700 border border-blue-400/40 text-white font-semibold text-sm transition-all"
+                                className="px-7 py-3.5 rounded-xl bg-[#134E4A]/60 hover:bg-[#134E4A] border border-teal-400/40 text-white font-semibold text-sm transition-all"
                             >
                                 Sign In
                             </Link>
@@ -630,6 +631,7 @@ const LandingPage = () => {
             {/* 8. FOOTER                                                 */}
             {/* ========================================================= */}
             <Footer />
+            <LandingAssistantWidget />
         </div>
     );
 };
