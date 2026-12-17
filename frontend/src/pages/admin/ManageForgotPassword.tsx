@@ -14,6 +14,7 @@ import { exportToCSV } from '../../utils/exportCsv';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
+import { TableSkeleton } from '../../components/ui/UiFeedback';
 
 interface ForgotPasswordRequest {
     id: number;
@@ -298,9 +299,7 @@ const ManageForgotPassword = () => {
                     ]}
                 />
                 {loading ? (
-                    <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
-                        Synchronizing security tickets...
-                    </div>
+                    <TableSkeleton rows={6} cols={5} />
                 ) : (
                     <ZoomableTable
                         toolbarLeft={
