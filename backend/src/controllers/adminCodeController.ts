@@ -1,50 +1,65 @@
 import { Request, Response } from 'express';
-import db from '../config/db'; 
+import db from '../config/db';
 import crypto from 'crypto';
+import { logAction } from '../utils/logger';
 
 const generateRandomCode = (): string => {
     const randomHex = crypto.randomBytes(4).toString('hex').toUpperCase();
     return `ADM-${randomHex}`;
 };
 
-export const getAdminCodes = async (req: Request, res: Response) => {
+export const getAdminCodes = async (_req: Request, res: Response) => {
     try {
-        const [rows] = await db.execute('SELECT * FROM admin_codes ORDER BY created_at DESC');
+        const [rows] = await db.execute(`
+            SELECT ac.*, u.full_name as created_by_name
+            FROM admin_codes ac
+            LEFT JOIN users u ON ac.created_by = u.id
+            ORDER BY ac.created_at DESC
+        `);
         return res.status(200).json(rows);
     } catch (error) {
-        console.error("Fetch Codes Error:", error);
+        console.error('Fetch Codes Error:', error);
         return res.status(500).json({ message: 'Error fetching codes' });
     }
 };
 
 /**
- * POST: Create a new unique admin registration code
+ * POST: Create 1 to 10 unique admin registration codes
  */
 export const createAdminCode = async (req: Request, res: Response) => {
-    const newCode = generateRandomCode();
-    
-    // 1. Get the ID of the admin currently logged in
-    // This assumes your 'protect' middleware attaches the user to req.user
-    const adminId = (req as any).user?.id; 
+    const adminId = (req as any).user?.id;
+    const requestedCount = Math.min(10, Math.max(1, Number(req.body?.count) || 1));
 
     if (!adminId) {
         return res.status(401).json({ message: 'Unauthorized: Admin ID missing' });
     }
-    
+
     try {
-        // 2. Add 'created_by' to the query to match your phpMyAdmin structure
-        await db.execute(
-            'INSERT INTO admin_codes (code, is_used, created_by) VALUES (?, ?, ?)',
-            [newCode, 0, adminId] // 0 for false/tinyint
+        const createdCodes: string[] = [];
+        for (let i = 0; i < requestedCount; i++) {
+            const newCode = generateRandomCode();
+            await db.execute(
+                'INSERT INTO admin_codes (code, is_used, created_by) VALUES (?, ?, ?)',
+                [newCode, false, adminId]
+            );
+            createdCodes.push(newCode);
+        }
+
+        await logAction(
+            adminId,
+            'CREATE',
+            'Admin Codes',
+            `Generated ${createdCodes.length} admin reference code(s)`
         );
-        
-        return res.status(201).json({ 
-            success: true, 
-            message: 'Code generated successfully', 
-            code: newCode 
+
+        return res.status(201).json({
+            success: true,
+            message: `${createdCodes.length} code(s) generated successfully`,
+            code: createdCodes[0],
+            codes: createdCodes,
         });
     } catch (error) {
-        console.error("DATABASE ERROR:", error);
+        console.error('DATABASE ERROR:', error);
         return res.status(500).json({ message: 'Error generating code' });
     }
 };
@@ -58,7 +73,7 @@ export const deleteAdminCode = async (req: Request, res: Response) => {
         }
         return res.status(200).json({ success: true, message: 'Code deleted successfully' });
     } catch (error) {
-        console.error("Delete Code Error:", error);
+        console.error('Delete Code Error:', error);
         return res.status(500).json({ message: 'Error deleting code' });
     }
 };
