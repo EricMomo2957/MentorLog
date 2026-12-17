@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../services/api';
 import { 
-    MessageSquare, Send, Trash2, Edit3, Search, Download
+    MessageSquare, Send, Trash2, Edit3, Search, Download, CheckCircle2, AlertCircle
 } from 'lucide-react';
 import { KpiCard } from '../../components/ui/DashboardWidgets';
+import { exportToCSV } from '../../utils/exportCsv';
+import { getAssetUrl } from '../../utils/assetUrl';
 
 interface Question {
     id: number;
@@ -16,11 +18,14 @@ interface Question {
     profile_pic?: string;
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
+
+const QUICK_REPLY_TEMPLATES = [
+    'Thank you for reaching out! Please upload the required form under Submissions for review.',
+    'Noted! Your attendance log has been reviewed by the OJT coordinator.',
+    'Please coordinate with your company supervisor and submit an updated weekly journal.',
+    'Your request is currently being processed. We will update you shortly.',
+];
 
 interface Reply {
     id: number;
@@ -59,6 +64,12 @@ const ManageAskQuestion = () => {
     const [editingReplyId, setEditingReplyId] = useState<number | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<string>('All');
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
     
     const isInitialMount = useRef(true);
 
@@ -154,6 +165,23 @@ const ManageAskQuestion = () => {
         return matchesSearch && matchesStatus;
     });
 
+    const handleExportCSV = () => {
+        if (!filteredQuestions.length) {
+            showToast('No Q&A threads to export.', 'error');
+            return;
+        }
+        const rows = filteredQuestions.map((q) => ({
+            'Thread ID': q.id,
+            Student: q.student_name,
+            Subject: q.subject,
+            Message: q.message,
+            Status: q.status,
+            Date: q.created_at ? new Date(q.created_at).toLocaleDateString() : '',
+        }));
+        exportToCSV(`qa_support_inbox_${new Date().toISOString().split('T')[0]}`, rows);
+        showToast(`Exported ${rows.length} Q&A thread(s) to CSV.`);
+    };
+
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
             
@@ -181,11 +209,11 @@ const ManageAskQuestion = () => {
 
                 <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => alert("Exporting Q&A thread logs...")} 
+                        onClick={handleExportCSV} 
                         className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5" />
-                        <span>Export Inbox</span>
+                        <span>Export CSV</span>
                     </button>
                 </div>
             </div>
@@ -438,6 +466,22 @@ const ManageAskQuestion = () => {
                                         </button>
                                     </div>
                                 )}
+                                {!editingReplyId && (
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Quick Replies:</span>
+                                        {QUICK_REPLY_TEMPLATES.map((tpl, i) => (
+                                            <button
+                                                key={i}
+                                                type="button"
+                                                onClick={() => setReplyText(tpl)}
+                                                className="px-2.5 py-1 rounded-full bg-teal-50/70 hover:bg-teal-100 text-[#0F766E] border border-teal-200/70 text-[10px] font-semibold transition-colors cursor-pointer truncate max-w-[210px]"
+                                                title={tpl}
+                                            >
+                                                {tpl}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                                 <div className="flex gap-2">
                                     <input 
                                         value={replyText}
@@ -465,6 +509,19 @@ const ManageAskQuestion = () => {
                     )}
                 </div>
             </div>
+
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
         </div>
     );
 };
