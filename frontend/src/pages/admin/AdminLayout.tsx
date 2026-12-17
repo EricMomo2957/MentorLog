@@ -3,6 +3,7 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import logoPhoto from '../../assets/mentorlogOption.png';
 import api from '../../services/api';
 import { NotificationDropdown } from '../../components/NotificationDropdown';
+import { getAssetUrl } from '../../utils/assetUrl';
 import {
     LayoutDashboard, CheckSquare, Users, FileText, CalendarCheck,
     Megaphone, Inbox, HelpCircle, MessageSquare, Key,
@@ -26,11 +27,7 @@ interface NavGroup {
     items: NavItem[];
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const AdminLayout = ({ children }: AdminLayoutProps) => {
     const navigate = useNavigate();
