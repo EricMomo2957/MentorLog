@@ -101,12 +101,16 @@ function isTransientPgError(err: any): boolean {
     return (
         msg.includes('Connection terminated') ||
         msg.includes('connection timeout') ||
+        msg.includes('getaddrinfo') ||
+        msg.includes('EAI_AGAIN') ||
         msg.includes('ECONNRESET') ||
         msg.includes('ETIMEDOUT') ||
         msg.includes('EPIPE') ||
         code === '57P01' || // admin_shutdown (Neon auto-suspend)
         code === '08006' || // connection_failure
         code === '08003' || // connection_does_not_exist
+        code === 'EAI_AGAIN' || // temporary DNS resolution hiccup
+        code === 'ENOTFOUND' ||
         code === 'ECONNRESET' ||
         code === 'ETIMEDOUT'
     );
