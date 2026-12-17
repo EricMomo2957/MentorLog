@@ -4,8 +4,11 @@ import { PrintableDTRModal } from '../../components/PrintableDTRModal';
 import { exportToCSV } from '../../utils/exportCsv';
 import {
     Clock, CheckCircle2, AlertCircle, XCircle,
-    Download, RefreshCw, ChevronLeft, ChevronRight, Printer, Calendar
+    Download, RefreshCw, Printer, Calendar, Plus, X
 } from 'lucide-react';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 import {
     KpiCard,
     SmoothLineChartCard,
@@ -32,11 +35,7 @@ interface AttendanceRecord {
     admin_remarks?: string;
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const pastelAvatarStyles = [
     'bg-blue-100 text-blue-700 border-blue-200',
@@ -96,17 +95,72 @@ const ManageAttendance = () => {
     const [rejectRemarks, setRejectRemarks] = useState('');
     const [isActionLoading, setIsActionLoading] = useState(false);
 
+    // Add Manual Log Modal state
+    const [isManualModalOpen, setIsManualModalOpen] = useState(false);
+    const [studentOptions, setStudentOptions] = useState<{ id: number; full_name: string }[]>([]);
+    const [manualForm, setManualForm] = useState({
+        user_id: '',
+        date: new Date().toISOString().split('T')[0],
+        clock_in: '07:30',
+        clock_out: '17:00',
+        status: 'Present',
+        admin_remarks: '',
+    });
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
+
     const fetchAllAttendance = async () => {
         setLoading(true);
         try {
-            const response = await api.get('/attendance/all');
-            if (response.data?.success) {
-                setRecords(response.data.data);
+            const [attRes, stuRes] = await Promise.allSettled([
+                api.get('/attendance/all'),
+                api.get('/admin/students'),
+            ]);
+            if (attRes.status === 'fulfilled' && attRes.value.data?.success) {
+                setRecords(attRes.value.data.data);
+            }
+            if (stuRes.status === 'fulfilled' && stuRes.value.data?.success) {
+                setStudentOptions(stuRes.value.data.data || []);
             }
         } catch (error) {
             console.error('Error fetching attendance:', error);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleAddManualLog = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!manualForm.user_id) {
+            showToast('Please select an OJT student.', 'error');
+            return;
+        }
+        setIsActionLoading(true);
+        try {
+            const res = await api.post('/attendance/manual-log', {
+                user_id: Number(manualForm.user_id),
+                date: manualForm.date,
+                clock_in: manualForm.clock_in,
+                clock_out: manualForm.clock_out,
+                status: manualForm.status,
+                admin_remarks: manualForm.admin_remarks || 'Logged by Admin',
+            });
+            if (res.data?.success) {
+                setIsManualModalOpen(false);
+                setManualForm((prev) => ({ ...prev, admin_remarks: '' }));
+                showToast('Manual attendance log recorded!');
+                fetchAllAttendance();
+            } else {
+                showToast(res.data?.message || 'Failed to add manual log.', 'error');
+            }
+        } catch (err: any) {
+            showToast(err?.response?.data?.message || 'Failed to record manual log.', 'error');
+        } finally {
+            setIsActionLoading(false);
         }
     };
 
@@ -243,6 +297,61 @@ const ManageAttendance = () => {
         return matchesSearch && matchesStatus && matchesDate;
     });
 
+    const tableCtrl = useTableControls<AttendanceRecord>(filteredRecords, {
+        initialPageSize: 10,
+        initialSortKey: 'date',
+        initialSortDir: 'desc',
+        getSortValue: (rec, key) => {
+            if (key === 'student_name') return rec.student_name;
+            if (key === 'date') return rec.date ? new Date(rec.date).getTime() : 0;
+            if (key === 'clock_in') return rec.clock_in || '';
+            if (key === 'total_hours') return Number(rec.total_hours) || 0;
+            if (key === 'status') return rec.approval_status === 'Pending' ? 'Pending' : rec.status;
+            return '';
+        },
+    });
+
+    const handleBulkApproveSelected = async () => {
+        const pendingIds = selectedRecords.filter((id) => {
+            const r = records.find((rec) => rec.id === id);
+            return r && r.approval_status === 'Pending';
+        });
+        if (pendingIds.length === 0) {
+            showToast('No pending logs in current selection.', 'error');
+            return;
+        }
+        setIsActionLoading(true);
+        try {
+            await Promise.all(
+                pendingIds.map((id) => api.put(`/attendance/${id}/approval`, { approval_status: 'Approved' }))
+            );
+            setSelectedRecords([]);
+            showToast(`Approved ${pendingIds.length} attendance log(s).`);
+            fetchAllAttendance();
+        } catch (err) {
+            showToast('Some logs failed to approve.', 'error');
+        } finally {
+            setIsActionLoading(false);
+        }
+    };
+
+    const handleExportSelectedCSV = () => {
+        const chosen = filteredRecords.filter((r) => selectedRecords.includes(r.id));
+        if (!chosen.length) return;
+        const data = chosen.map((r) => ({
+            Student: r.student_name,
+            Date: r.date ? new Date(r.date).toLocaleDateString() : '',
+            'Clock In': formatTimeString(r.clock_in),
+            'Clock Out': r.clock_out ? formatTimeString(r.clock_out) : 'Active',
+            'Total Hours': r.total_hours ? Number(r.total_hours).toFixed(2) : '0.00',
+            Status: r.status,
+            Approval: r.approval_status || 'Approved',
+            Remarks: r.admin_remarks || '',
+        }));
+        exportToCSV(`attendance_selected_${new Date().toISOString().split('T')[0]}`, data);
+        showToast(`Exported ${chosen.length} selected log(s) to CSV.`);
+    };
+
     const toggleSelectAll = () => {
         if (selectedRecords.length === filteredRecords.length) {
             setSelectedRecords([]);
@@ -332,6 +441,14 @@ const ManageAttendance = () => {
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
+            {toast && (
+                <div className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                    toast.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'
+                }`}>
+                    {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <XCircle className="w-4 h-4 text-rose-600" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
             {/* Executive Page Header Strip */}
             <div className="exec-header-bar flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
@@ -389,11 +506,19 @@ const ManageAttendance = () => {
                     </button>
 
                     <button
+                        onClick={() => setIsManualModalOpen(true)}
+                        className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-3.5 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Manual Log</span>
+                    </button>
+
+                    <button
                         onClick={handleExportCSV}
                         disabled={filteredRecords.length === 0}
-                        className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-3.5 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-3.5 h-3.5 text-[#0F766E]" />
                         <span>Export CSV</span>
                     </button>
 
@@ -491,6 +616,15 @@ const ManageAttendance = () => {
 
             {/* Executive Attendance Table Container */}
             <div className="exec-table-card">
+                <BulkActionBar
+                    selectedCount={selectedRecords.length}
+                    itemLabel="attendance log(s)"
+                    onClear={() => setSelectedRecords([])}
+                    actions={[
+                        { label: 'Approve Pending', onClick: handleBulkApproveSelected, tone: 'teal' },
+                        { label: 'Export Selected CSV', onClick: handleExportSelectedCSV, tone: 'neutral' },
+                    ]}
+                />
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Synchronizing time logs...
@@ -551,17 +685,27 @@ const ManageAttendance = () => {
                                             className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th>Intern List</th>
-                                    <th>Date</th>
-                                    <th>Check In</th>
+                                    <th onClick={() => tableCtrl.toggleSort('student_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Intern List <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('student_name')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('date')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Date <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('date')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('clock_in')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Check In <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('clock_in')}</span>
+                                    </th>
                                     <th>Check Out</th>
-                                    <th>Work Hours</th>
-                                    <th>Status</th>
+                                    <th onClick={() => tableCtrl.toggleSort('total_hours')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Work Hours <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('total_hours')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('status')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Status <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('status')}</span>
+                                    </th>
                                     <th className="text-center">Approval</th>
                                 </tr>
                             </thead>
                             <tbody className="text-[13px] text-slate-700">
-                                {filteredRecords.map((record) => {
+                                {tableCtrl.paginatedItems.map((record) => {
                                     const avatarStyle = getAvatarStyle(record.id);
                                     const initials = getInitials(record.student_name);
                                     const isChecked = selectedRecords.includes(record.id);
@@ -572,7 +716,11 @@ const ManageAttendance = () => {
                                         <Fragment key={record.id}>
                                         <tr
                                             className={`transition-colors ${
-                                                isChecked ? 'bg-teal-50/50' : ''
+                                                isChecked
+                                                    ? 'bg-teal-50/50'
+                                                    : isPending
+                                                    ? 'bg-amber-50/35 border-l-4 border-l-amber-400'
+                                                    : ''
                                             }`}
                                         >
                                             <td className="py-3.5 px-4 text-center">
@@ -713,31 +861,150 @@ const ManageAttendance = () => {
                 )}
 
                 {/* Table Footer */}
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <span>
-                        Showing <strong className="text-slate-700">{filteredRecords.length}</strong> attendance logs
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45"
-                            disabled
-                        >
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                            <span>Previous</span>
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">
-                            1
-                        </button>
-                        <button
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45"
-                            disabled
-                        >
-                            <span>Next</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="attendance logs"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
+            </div>
+
+            {/* Toast Notification */}
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
+
+            {/* Add Manual Attendance Log Modal */}
+            {isManualModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+                    <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-xl bg-teal-50 text-[#0F766E] flex items-center justify-center">
+                                    <Plus className="w-4.5 h-4.5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-bold text-slate-900">Add Manual Attendance Log</h3>
+                                    <p className="text-xs text-slate-500">Record a verified shift or fieldwork log</p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setIsManualModalOpen(false)}
+                                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleAddManualLog} className="space-y-3.5 text-xs">
+                            <div>
+                                <label className="block font-semibold text-slate-700 mb-1">OJT Intern *</label>
+                                <select
+                                    required
+                                    value={manualForm.user_id}
+                                    onChange={(e) => setManualForm({ ...manualForm, user_id: e.target.value })}
+                                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] text-slate-800 outline-none focus:border-[#0F766E]"
+                                >
+                                    <option value="">Select student intern...</option>
+                                    {studentOptions.map((s) => (
+                                        <option key={s.id} value={s.id}>{s.full_name}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">Shift Date *</label>
+                                    <input
+                                        type="date"
+                                        required
+                                        value={manualForm.date}
+                                        onChange={(e) => setManualForm({ ...manualForm, date: e.target.value })}
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] text-slate-800 outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">Attendance Status</label>
+                                    <select
+                                        value={manualForm.status}
+                                        onChange={(e) => setManualForm({ ...manualForm, status: e.target.value })}
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] text-slate-800 outline-none focus:border-[#0F766E]"
+                                    >
+                                        <option value="Present">Present</option>
+                                        <option value="Late">Late</option>
+                                        <option value="Absent">Absent</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">Check In *</label>
+                                    <input
+                                        type="time"
+                                        required
+                                        value={manualForm.clock_in}
+                                        onChange={(e) => setManualForm({ ...manualForm, clock_in: e.target.value })}
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] text-slate-800 outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block font-semibold text-slate-700 mb-1">Check Out *</label>
+                                    <input
+                                        type="time"
+                                        required
+                                        value={manualForm.clock_out}
+                                        onChange={(e) => setManualForm({ ...manualForm, clock_out: e.target.value })}
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] text-slate-800 outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-slate-700 mb-1">Admin Remarks</label>
+                                <textarea
+                                    rows={2}
+                                    value={manualForm.admin_remarks}
+                                    onChange={(e) => setManualForm({ ...manualForm, admin_remarks: e.target.value })}
+                                    placeholder="E.g., Fieldwork deployment or verified biometric fallback..."
+                                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-[#F6F8FB] text-slate-800 outline-none focus:border-[#0F766E] resize-none"
+                                />
+                            </div>
+
+                            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsManualModalOpen(false)}
+                                    className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={isActionLoading}
+                                    className="px-4 py-2 text-xs font-bold text-white bg-[#0F766E] hover:bg-[#134E4A] rounded-xl shadow-xs cursor-pointer disabled:opacity-50"
+                                >
+                                    {isActionLoading ? 'Saving...' : 'Save Manual Log'}
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
-            </div>
+            )}
 
             {/* Reject Reason Modal */}
             {rejectingId && (
