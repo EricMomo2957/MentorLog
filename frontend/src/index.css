@@ -229,3 +229,76 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* =========================================================================
+   OPTIONAL COMFORT DARK MODE (Toggled via Topbar Moon/Sun Switch)
+   Light #F6F8FB remains the default unless html.dark is active.
+   ========================================================================= */
+html.dark body {
+  background-color: #0b1220;
+  color: #e2e8f0;
+}
+
+html.dark .bg-\[\#F6F8FB\],
+html.dark main.bg-\[\#F6F8FB\] {
+  background-color: #0b1220 !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .exec-header-bar,
+html.dark .exec-table-card,
+html.dark .exec-table-toolbar,
+html.dark .exec-table-footer,
+html.dark .exec-kpi-card {
+  background-color: #111b2e !important;
+  border-color: #1e293b !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/90 {
+  background-color: #162238 !important;
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/85,
+html.dark .border-slate-200\/90 {
+  border-color: #1e293b !important;
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+html.dark .exec-table tbody tr {
+  border-bottom-color: #1e293b !important;
+}
+
+html.dark .exec-table tbody tr:hover {
+  background-color: rgba(15, 118, 110, 0.14) !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
