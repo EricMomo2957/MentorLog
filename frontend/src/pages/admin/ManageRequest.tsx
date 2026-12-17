@@ -14,6 +14,7 @@ import {
     StudentHistoryExpandableRow,
 } from '../../components/admin/StudentLoginHistoryPanel';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { TableSkeleton } from '../../components/ui/UiFeedback';
 
 type RequestStatus = 'Pending' | 'Processing' | 'Accepted' | 'Rejected';
 type UrgencyLevel = 'Normal' | 'Urgent' | 'Immediate Attention';
@@ -353,9 +354,7 @@ const ManageRequest = () => {
                     ]}
                 />
                 {loading ? (
-                    <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
-                        Synchronizing service requests...
-                    </div>
+                    <TableSkeleton rows={6} cols={5} />
                 ) : (
                     <ZoomableTable
                         toolbarLeft={
