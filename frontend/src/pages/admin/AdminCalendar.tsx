@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { exportToCSV } from '../../utils/exportCsv';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
 import { 
     ChevronLeft, ChevronRight, Plus, 
-    MapPin, Clock, Edit2, Trash2, Search, Download, X
+    MapPin, Clock, Edit2, Trash2, Search, Download, X, CheckCircle2, AlertCircle
 } from 'lucide-react';
 import { 
   format, 
@@ -34,6 +37,13 @@ const AdminCalendar = () => {
     const [isEditing, setIsEditing] = useState(false);
     const [editId, setEditId] = useState<number | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [timeFilter, setTimeFilter] = useState<'All' | 'Upcoming' | 'Past'>('All');
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
     
     const [eventData, setEventData] = useState({
         title: '',
@@ -91,9 +101,11 @@ const AdminCalendar = () => {
                 await api.post('/events/add', payload);
             }
             setShowModal(false);
+            showToast(isEditing ? 'Event schedule updated!' : 'New event added to calendar!');
             fetchEvents();
         } catch (err) {
             console.error("Save error", err);
+            showToast('Failed to save event.', 'error');
         }
     };
 
@@ -113,11 +125,64 @@ const AdminCalendar = () => {
     const endDate = endOfWeek(monthEnd);
     const calendarDays = eachDayOfInterval({ start: startDate, end: endDate });
 
-    const filteredEvents = events.filter(e => 
-        e.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (e.description && e.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (e.location && e.location.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
+    const nowTs = Date.now();
+    const upcomingCount = events.filter((e) => new Date(e.start_time).getTime() >= nowTs).length;
+    const pastCount = events.filter((e) => new Date(e.start_time).getTime() < nowTs).length;
+
+    const filteredEvents = events.filter(e => {
+        const matchesSearch =
+            e.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (e.description && e.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
+            (e.location && e.location.toLowerCase().includes(searchTerm.toLowerCase()));
+        const evTs = new Date(e.start_time).getTime();
+        const matchesTime =
+            timeFilter === 'All' ||
+            (timeFilter === 'Upcoming' && evTs >= nowTs) ||
+            (timeFilter === 'Past' && evTs < nowTs);
+        return matchesSearch && matchesTime;
+    });
+
+    const tableCtrl = useTableControls<CalendarEvent>(filteredEvents, {
+        initialPageSize: 10,
+        initialSortKey: 'start_time',
+        initialSortDir: 'asc',
+        getSortValue: (e, key) => {
+            if (key === 'title') return e.title || '';
+            if (key === 'start_time') return e.start_time ? new Date(e.start_time).getTime() : 0;
+            if (key === 'location') return e.location || '';
+            return '';
+        },
+    });
+
+    const handleDayQuickCreate = (day: Date) => {
+        const ymd = format(day, 'yyyy-MM-dd');
+        setIsEditing(false);
+        setEditId(null);
+        setEventData({
+            title: '',
+            description: '',
+            location: '',
+            start_time: `${ymd}T09:00`,
+            end_time: `${ymd}T10:00`,
+        });
+        setShowModal(true);
+    };
+
+    const handleExportCSV = () => {
+        if (!filteredEvents.length) {
+            showToast('No scheduled events to export.', 'error');
+            return;
+        }
+        const rows = filteredEvents.map((e) => ({
+            Title: e.title,
+            Description: e.description || '',
+            Location: e.location || 'Internal Office',
+            'Start Time': e.start_time ? new Date(e.start_time).toLocaleString() : '',
+            'End Time': e.end_time ? new Date(e.end_time).toLocaleString() : '',
+        }));
+        exportToCSV(`admin_calendar_events_${new Date().toISOString().split('T')[0]}`, rows);
+        showToast(`Exported ${rows.length} event(s) to CSV.`);
+    };
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
@@ -146,12 +211,12 @@ const AdminCalendar = () => {
 
                 <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => alert("Exporting calendar schedule...")} 
+                        onClick={handleExportCSV} 
                         className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                        title="Export Calendar"
+                        title="Export Calendar to CSV"
                     >
                         <Download className="w-3.5 h-3.5 text-[#0F766E]" />
-                        <span>Export</span>
+                        <span>Export CSV</span>
                     </button>
 
                     <button 
@@ -223,10 +288,15 @@ const AdminCalendar = () => {
                         const isToday = isSameDay(day, new Date());
                         
                         return (
-                            <div key={idx} className={`min-h-24 p-2 border-r border-b border-slate-200/60 transition-all ${!isCurrentMonth ? 'bg-slate-50/50 opacity-40' : 'hover:bg-slate-50/60'}`}>
+                            <div
+                                key={idx}
+                                onClick={() => handleDayQuickCreate(day)}
+                                title={`Click to schedule event on ${format(day, 'MMM dd, yyyy')}`}
+                                className={`min-h-24 p-2 border-r border-b border-slate-200/60 transition-all cursor-pointer ${!isCurrentMonth ? 'bg-slate-50/50 opacity-40' : 'hover:bg-teal-50/40'}`}
+                            >
                                 <div className="flex justify-between items-start mb-1.5">
                                     <span className={`text-xs font-mono font-bold w-5 h-5 rounded-md flex items-center justify-center ${
-                                        isToday ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-500'
+                                        isToday ? 'bg-[#0F766E] text-white shadow-xs' : 'text-slate-500'
                                     }`}>
                                         {format(day, 'd')}
                                     </span>
@@ -235,8 +305,8 @@ const AdminCalendar = () => {
                                     {dayEvents.map((event, eIdx) => (
                                         <div 
                                             key={eIdx} 
-                                            onClick={() => { setIsEditing(true); setEditId(event.id || null); setEventData({...event, start_time: formatForInput(event.start_time), end_time: formatForInput(event.end_time)}); setShowModal(true); }}
-                                            className="text-[10px] bg-blue-50 text-blue-700 p-1 px-1.5 rounded-md border border-blue-200 font-semibold cursor-pointer hover:bg-blue-100 transition-colors truncate shadow-2xs"
+                                            onClick={(ev) => { ev.stopPropagation(); setIsEditing(true); setEditId(event.id || null); setEventData({...event, start_time: formatForInput(event.start_time), end_time: formatForInput(event.end_time)}); setShowModal(true); }}
+                                            className="text-[10px] bg-teal-50 text-[#0F766E] p-1 px-1.5 rounded-md border border-teal-200 font-semibold cursor-pointer hover:bg-teal-100 transition-colors truncate shadow-2xs"
                                         >
                                             {event.title}
                                         </div>
@@ -254,19 +324,55 @@ const AdminCalendar = () => {
                     <h3 className="text-[15px] font-bold text-slate-900">Upcoming Events List</h3>
                     <span className="text-xs font-mono text-slate-500">{filteredEvents.length} Events Scheduled</span>
                 </div>
-                <ZoomableTable label={`Scheduled Events (${filteredEvents.length})`}>
+                <ZoomableTable
+                    toolbarLeft={
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                            {(
+                                [
+                                    { key: 'All', label: 'All Events', count: events.length },
+                                    { key: 'Upcoming', label: 'Upcoming', count: upcomingCount },
+                                    { key: 'Past', label: 'Past', count: pastCount },
+                                ] as const
+                            ).map((tab) => {
+                                const active = timeFilter === tab.key;
+                                return (
+                                    <button
+                                        key={tab.key}
+                                        type="button"
+                                        onClick={() => setTimeFilter(tab.key)}
+                                        className={`exec-filter-pill ${active ? 'exec-filter-pill-active' : ''}`}
+                                    >
+                                        <span>{tab.label}</span>
+                                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${active ? 'bg-white/15 text-teal-50' : 'bg-teal-50 text-[#0F766E]'}`}>
+                                            {tab.count}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    }
+                    searchValue={searchTerm}
+                    onSearchChange={setSearchTerm}
+                    searchPlaceholder="Filter scheduled events..."
+                >
                     <table className="exec-table text-left text-xs">
                         <thead>
                             <tr>
-                                <th>Event Details ↕</th>
-                                <th>Schedule Date ↕</th>
-                                <th>Location ↕</th>
+                                <th onClick={() => tableCtrl.toggleSort('title')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Event Details <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('title')}</span>
+                                </th>
+                                <th onClick={() => tableCtrl.toggleSort('start_time')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Schedule Date <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('start_time')}</span>
+                                </th>
+                                <th onClick={() => tableCtrl.toggleSort('location')} className="cursor-pointer select-none hover:text-teal-200">
+                                    Location <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('location')}</span>
+                                </th>
                                 <th className="text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="text-slate-700">
-                            {filteredEvents.length > 0 ? (
-                                filteredEvents.map((event, idx) => (
+                            {tableCtrl.paginatedItems.length > 0 ? (
+                                tableCtrl.paginatedItems.map((event, idx) => (
                                     <tr key={idx} className="transition-colors">
                                         <td className="py-3.5 px-4 max-w-xs">
                                             <p className="font-bold text-slate-900 leading-snug">{event.title}</p>
@@ -321,23 +427,31 @@ const AdminCalendar = () => {
                     </table>
                 </ZoomableTable>
 
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <span>
-                        Displaying <strong className="text-slate-700">{filteredEvents.length}</strong> scheduled events
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                        <button className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            Previous
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">
-                            1
-                        </button>
-                        <button className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            Next
-                        </button>
-                    </div>
-                </div>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="scheduled events"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
             </div>
+
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
 
             {/* Clean White Modal */}
             {showModal && (
