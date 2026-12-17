@@ -5,6 +5,8 @@ import {
     CheckCircle2, Clock, XCircle, AlertCircle, 
     Plus, RefreshCw 
 } from 'lucide-react';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
 
 interface ServiceRequest {
     id: number;
@@ -22,6 +24,7 @@ const StudentRequest = () => {
     const [loading, setLoading] = useState(false);
     const [myRequests, setMyRequests] = useState<ServiceRequest[]>([]);
     const [fetching, setFetching] = useState(false);
+    const [statusFilter, setStatusFilter] = useState<'All' | 'Pending' | 'Processing' | 'Accepted' | 'Rejected'>('All');
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
     useEffect(() => {
@@ -104,6 +107,21 @@ const StudentRequest = () => {
                 return <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full"><AlertCircle className="w-3 h-3" /> Pending</span>;
         }
     };
+
+    const filteredRequests = myRequests.filter((r) => statusFilter === 'All' || r.status === statusFilter);
+
+    const tableCtrl = useTableControls<ServiceRequest>(filteredRequests, {
+        initialPageSize: 10,
+        initialSortKey: 'created_at',
+        initialSortDir: 'desc',
+        getSortValue: (r, key) => {
+            if (key === 'subject') return r.subject || '';
+            if (key === 'urgency') return r.urgency === 'Immediate Attention' ? 3 : r.urgency === 'Urgent' ? 2 : 1;
+            if (key === 'created_at') return r.created_at ? new Date(r.created_at).getTime() : 0;
+            if (key === 'status') return r.status;
+            return '';
+        },
+    });
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
@@ -202,7 +220,7 @@ const StudentRequest = () => {
                         <button 
                             type="submit" 
                             disabled={loading}
-                            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs py-2.5 rounded-lg transition-all shadow-xs flex items-center justify-center gap-2 disabled:opacity-50"
+                            className="w-full bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-xs py-2.5 rounded-lg transition-all shadow-xs flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                         >
                             <Plus className="w-4 h-4" />
                             <span>{loading ? 'Submitting...' : 'Submit Request'}</span>
@@ -210,26 +228,52 @@ const StudentRequest = () => {
                     </form>
                 </div>
 
-                {/* Right History Table */}
-                <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-                    <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
-                        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">My Service Request History</h3>
-                        <span className="text-xs font-mono text-slate-500">{myRequests.length} Total Requests</span>
+                {/* Right History Executive Table */}
+                <div className="lg:col-span-7 exec-table-card flex flex-col">
+                    <div className="p-4 border-b border-slate-100 bg-white flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">My Service Request History</h3>
+                            <span className="text-[11px] font-mono text-slate-500">{filteredRequests.length} Requests</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                            {(['All', 'Pending', 'Processing', 'Accepted', 'Rejected'] as const).map((st) => (
+                                <button
+                                    key={st}
+                                    type="button"
+                                    onClick={() => setStatusFilter(st)}
+                                    className={`px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all cursor-pointer ${
+                                        statusFilter === st
+                                            ? 'bg-[#0F766E] text-white'
+                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                    }`}
+                                >
+                                    {st}
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs">
+                    <div className="overflow-x-auto flex-1">
+                        <table className="exec-table text-left text-xs">
                             <thead>
-                                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                    <th className="py-3 px-4">Subject & Reason ↕</th>
-                                    <th className="py-3 px-4">Priority ↕</th>
-                                    <th className="py-3 px-4">Filed Date ↕</th>
-                                    <th className="py-3 px-4 text-right">Status</th>
+                                <tr>
+                                    <th onClick={() => tableCtrl.toggleSort('subject')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Subject &amp; Reason <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('subject')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('urgency')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Priority <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('urgency')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('created_at')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Filed Date <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('created_at')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('status')} className="text-right cursor-pointer select-none hover:text-teal-200">
+                                        Status <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('status')}</span>
+                                    </th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-slate-700">
-                                {myRequests.length > 0 ? (
-                                    myRequests.map((req) => (
+                            <tbody className="text-slate-700">
+                                {tableCtrl.paginatedItems.length > 0 ? (
+                                    tableCtrl.paginatedItems.map((req) => (
                                         <tr key={req.id} className="hover:bg-slate-50/80 transition-colors">
                                             <td className="py-3.5 px-4 max-w-xs">
                                                 <p className="font-bold text-slate-900 leading-snug">{req.subject}</p>
@@ -265,6 +309,17 @@ const StudentRequest = () => {
                             </tbody>
                         </table>
                     </div>
+                    <TablePaginationFooter
+                        page={tableCtrl.page}
+                        totalPages={tableCtrl.totalPages}
+                        pageSize={tableCtrl.pageSize}
+                        totalItems={tableCtrl.totalItems}
+                        startIndex={tableCtrl.startIndex}
+                        endIndex={tableCtrl.endIndex}
+                        itemLabel="requests"
+                        onPageChange={tableCtrl.setPage}
+                        onPageSizeChange={tableCtrl.setPageSize}
+                    />
                 </div>
             </div>
         </div>
