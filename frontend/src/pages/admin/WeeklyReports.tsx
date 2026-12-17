@@ -3,9 +3,11 @@ import api from '../../services/api';
 import { 
     BarChart3, BookOpen, Star, CheckCircle2, AlertTriangle, 
     Calendar, Clock, RefreshCw, X, MessageSquare,
-    Search, Award, Sparkles, ChevronRight
+    Search, Award, Sparkles, ChevronRight, Download
 } from 'lucide-react';
 import { KpiCard, SmoothLineChartCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
+import { exportToCSV } from '../../utils/exportCsv';
+import { getAssetUrl } from '../../utils/assetUrl';
 
 interface ReportData {
     student_name: string;
@@ -57,11 +59,7 @@ const getInitials = (name?: string) => {
     return name.slice(0, 2).toUpperCase();
 };
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const WeeklyReports = () => {
     const [activeTab, setActiveTab] = useState<'journals' | 'telemetry'>('journals');
@@ -80,6 +78,7 @@ const WeeklyReports = () => {
     // Search and filters
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'All' | 'Submitted' | 'Approved' | 'Needs Revision'>('All');
+    const [weekFilter, setWeekFilter] = useState<string>('All');
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null);
 
     const fetchWeeklyReport = useCallback(async () => {
@@ -201,6 +200,8 @@ const WeeklyReports = () => {
         { name: 'Revision', value: needsRevisionCount, color: '#F59E0B' },
     ];
 
+    const weekNumbers = Array.from(new Set(journals.map(j => j.week_number))).sort((a, b) => a - b);
+
     const filteredJournals = journals.filter(j => {
         const query = searchQuery.toLowerCase();
         const matchesQuery = !searchQuery || 
@@ -209,8 +210,46 @@ const WeeklyReports = () => {
             j.course?.toLowerCase().includes(query) ||
             `week ${j.week_number}`.toLowerCase().includes(query);
         const matchesStatus = statusFilter === 'All' || j.status === statusFilter;
-        return matchesQuery && matchesStatus;
+        const matchesWeek = weekFilter === 'All' || String(j.week_number) === weekFilter;
+        return matchesQuery && matchesStatus && matchesWeek;
     });
+
+    const handleExportCSV = () => {
+        if (activeTab === 'journals') {
+            if (!filteredJournals.length) {
+                setToast({ message: 'No journals to export.', type: 'warning' });
+                return;
+            }
+            const rows = filteredJournals.map(j => ({
+                'Journal ID': j.id,
+                Student: j.student_name,
+                'Student #': j.student_number || '',
+                Course: j.course || '',
+                Week: `Week ${j.week_number}`,
+                Period: `${formatDate(j.start_date)} - ${formatDate(j.end_date)}`,
+                'Hours Logged': Number(j.total_hours_rendered || 0).toFixed(1),
+                Status: j.status,
+                Rating: j.mentor_rating ? `${j.mentor_rating}/5` : 'Unrated',
+                'Tasks Completed': j.tasks_completed || '',
+                'Mentor Feedback': j.mentor_feedback || '',
+            }));
+            exportToCSV(`weekly_journals_${new Date().toISOString().split('T')[0]}`, rows);
+            setToast({ message: `Exported ${rows.length} weekly journal(s) to CSV.`, type: 'success' });
+        } else {
+            if (!reports.length) {
+                setToast({ message: 'No telemetry records to export.', type: 'warning' });
+                return;
+            }
+            const rows = reports.map(r => ({
+                Student: r.student_name,
+                'Total Hours': Number(r.total_hours || 0).toFixed(1),
+                'Total Days': r.total_days,
+                'Late Count': r.late_count,
+            }));
+            exportToCSV(`weekly_hours_telemetry_${new Date().toISOString().split('T')[0]}`, rows);
+            setToast({ message: `Exported ${rows.length} telemetry record(s) to CSV.`, type: 'success' });
+        }
+    };
 
     const getRatingLabel = (rating: number) => {
         switch (rating) {
@@ -261,8 +300,17 @@ const WeeklyReports = () => {
                     </div>
                 </div>
 
-                {/* Primary Tab Switcher */}
-                <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-full border border-slate-200/80 self-start md:self-auto">
+                {/* Primary Tab Switcher & Export */}
+                <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+                    <button
+                        onClick={handleExportCSV}
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                        <Download className="w-3.5 h-3.5 text-[#0F766E]" />
+                        <span>Export CSV</span>
+                    </button>
+
+                    <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-full border border-slate-200/80">
                     <button
                         onClick={() => setActiveTab('journals')}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
@@ -290,6 +338,7 @@ const WeeklyReports = () => {
                         <BarChart3 className="w-3.5 h-3.5" />
                         <span>Telemetry</span>
                     </button>
+                    </div>
                 </div>
             </div>
 
@@ -386,6 +435,17 @@ const WeeklyReports = () => {
                         </div>
 
                         <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+                            <select
+                                value={weekFilter}
+                                onChange={(e) => setWeekFilter(e.target.value)}
+                                className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#0F766E] cursor-pointer shrink-0"
+                            >
+                                <option value="All">All Weeks</option>
+                                {weekNumbers.map((wk) => (
+                                    <option key={wk} value={String(wk)}>Week #{wk}</option>
+                                ))}
+                            </select>
+
                             <div className="flex gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/70 text-xs">
                                 {(
                                     [
@@ -400,13 +460,13 @@ const WeeklyReports = () => {
                                         onClick={() => setStatusFilter(status.id)}
                                         className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 cursor-pointer text-xs ${
                                             statusFilter === status.id
-                                                ? 'bg-white text-blue-700 shadow-2xs border border-slate-200/60 font-black'
+                                                ? 'bg-[#0F766E] text-white shadow-2xs'
                                                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                                         }`}
                                     >
                                         <span>{status.label}</span>
                                         <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                                            statusFilter === status.id ? 'bg-blue-100 text-blue-700 font-black' : 'bg-slate-200 text-slate-600'
+                                            statusFilter === status.id ? 'bg-white/20 text-white font-black' : 'bg-slate-200 text-slate-600'
                                         }`}>
                                             {status.count}
                                         </span>
@@ -576,7 +636,7 @@ const WeeklyReports = () => {
                                                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer ${
                                                     journal.status === 'Approved'
                                                         ? 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200'
-                                                        : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
+                                                        : 'bg-[#0F766E] hover:bg-[#134E4A] text-white shadow-teal-900/15'
                                                 }`}
                                             >
                                                 <Award className="w-3.5 h-3.5" />
