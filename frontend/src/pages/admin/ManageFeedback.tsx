@@ -1,8 +1,12 @@
 import { Fragment, useState, useEffect } from 'react';
 import api from '../../services/api';
 import { 
-    Star, Trash2, Download, ChevronLeft, ChevronRight
+    Star, Trash2, Download, CheckCircle2, AlertCircle
 } from 'lucide-react';
+import { exportToCSV } from '../../utils/exportCsv';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
     HistoryToggleButton,
@@ -20,11 +24,7 @@ interface Feedback {
     profile_pic?: string;
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const pastelAvatarStyles = [
     'bg-purple-100 text-purple-700 border-purple-200',
@@ -49,8 +49,15 @@ const ManageFeedback = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterCategory, setFilterCategory] = useState<string>('All');
+    const [ratingFilter, setRatingFilter] = useState<'All' | '5' | '4' | '3below'>('All');
     const [selectedFeedbacks, setSelectedFeedbacks] = useState<number[]>([]);
     const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
 
     const fetchFeedbacks = async () => {
         setLoading(true);
@@ -85,8 +92,58 @@ const ManageFeedback = () => {
             f.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
             f.category.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesCategory = filterCategory === 'All' || f.category === filterCategory;
-        return matchesSearch && matchesCategory;
+        const matchesRating =
+            ratingFilter === 'All' ||
+            (ratingFilter === '5' && f.rating === 5) ||
+            (ratingFilter === '4' && f.rating === 4) ||
+            (ratingFilter === '3below' && f.rating <= 3);
+        return matchesSearch && matchesCategory && matchesRating;
     });
+
+    const tableCtrl = useTableControls<Feedback>(filteredFeedbacks, {
+        initialPageSize: 10,
+        initialSortKey: 'created_at',
+        initialSortDir: 'desc',
+        getSortValue: (f, key) => {
+            if (key === 'student_name') return f.student_name || '';
+            if (key === 'category') return f.category || '';
+            if (key === 'rating') return Number(f.rating) || 0;
+            if (key === 'content') return f.content || '';
+            if (key === 'created_at') return f.created_at ? new Date(f.created_at).getTime() : 0;
+            return '';
+        },
+    });
+
+    const handleExportCSV = (subset?: Feedback[]) => {
+        const list = subset || filteredFeedbacks;
+        if (!list.length) {
+            showToast('No feedback entries to export.', 'error');
+            return;
+        }
+        const rows = list.map((f) => ({
+            ID: f.id,
+            Student: f.student_name || 'Anonymous',
+            Category: f.category,
+            Rating: `${f.rating}/5`,
+            Feedback: f.content,
+            Date: f.created_at ? new Date(f.created_at).toLocaleDateString() : '',
+        }));
+        exportToCSV(`student_feedback_${new Date().toISOString().split('T')[0]}`, rows);
+        showToast(`Exported ${rows.length} feedback entry(ies) to CSV.`);
+    };
+
+    const handleBulkDelete = async () => {
+        if (!selectedFeedbacks.length) return;
+        if (!window.confirm(`Permanently delete ${selectedFeedbacks.length} feedback entry(ies)?`)) return;
+        try {
+            await Promise.all(selectedFeedbacks.map((id) => api.delete(`/feedback/${id}`)));
+            setFeedbacks((prev) => prev.filter((f) => !selectedFeedbacks.includes(f.id)));
+            setSelectedFeedbacks([]);
+            showToast(`Deleted ${selectedFeedbacks.length} feedback entry(ies).`);
+        } catch {
+            showToast('Failed to delete selected feedback.', 'error');
+        }
+    };
 
     const toggleSelectAll = () => {
         if (selectedFeedbacks.length === filteredFeedbacks.length) {
@@ -148,11 +205,11 @@ const ManageFeedback = () => {
 
                 <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => alert("Exporting feedback records...")} 
+                        onClick={() => handleExportCSV()} 
                         className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5" />
-                        <span>Export Feedback</span>
+                        <span>Export CSV</span>
                     </button>
                 </div>
             </div>
@@ -220,6 +277,19 @@ const ManageFeedback = () => {
 
             {/* Executive Table Container */}
             <div className="exec-table-card">
+                <BulkActionBar
+                    selectedCount={selectedFeedbacks.length}
+                    itemLabel="feedback entry(ies)"
+                    onClear={() => setSelectedFeedbacks([])}
+                    actions={[
+                        {
+                            label: 'Export Selected CSV',
+                            onClick: () => handleExportCSV(filteredFeedbacks.filter((f) => selectedFeedbacks.includes(f.id))),
+                            tone: 'neutral',
+                        },
+                        { label: 'Delete Selected', onClick: handleBulkDelete, tone: 'danger' },
+                    ]}
+                />
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Analyzing student feedback...
@@ -254,6 +324,16 @@ const ManageFeedback = () => {
                                         </button>
                                     );
                                 })}
+                                <select
+                                    value={ratingFilter}
+                                    onChange={(e) => setRatingFilter(e.target.value as 'All' | '5' | '4' | '3below')}
+                                    className="bg-white border border-slate-200 rounded-full px-3 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#0F766E] cursor-pointer"
+                                >
+                                    <option value="All">All Ratings</option>
+                                    <option value="5">5 ★ Only</option>
+                                    <option value="4">4 ★ Only</option>
+                                    <option value="3below">≤ 3 ★ (Needs Review)</option>
+                                </select>
                             </div>
                         }
                         searchValue={searchTerm}
@@ -276,15 +356,23 @@ const ManageFeedback = () => {
                                             className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th>Student Contact ↕</th>
-                                    <th>Category ↕</th>
-                                    <th>Rating ↕</th>
-                                    <th>Feedback Content ↕</th>
+                                    <th onClick={() => tableCtrl.toggleSort('student_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Student Contact <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('student_name')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('category')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Category <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('category')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('rating')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Rating <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('rating')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('content')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Feedback Content <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('content')}</span>
+                                    </th>
                                     <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="text-xs text-slate-700">
-                                {filteredFeedbacks.map((f) => {
+                                {tableCtrl.paginatedItems.map((f) => {
                                     const avatarStyle = getAvatarStyle(f.id);
                                     const initials = getInitials(f.student_name);
                                     const isChecked = selectedFeedbacks.includes(f.id);
@@ -388,30 +476,31 @@ const ManageFeedback = () => {
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <div className="flex items-center gap-2">
-                        <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
-                            <option value="10">10</option>
-                            <option value="20">20</option>
-                            <option value="50">50</option>
-                        </select>
-                        <span>out of {filteredFeedbacks.length} feedback entries</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                            <span>Previous</span>
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <span>Next</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
-                </div>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="feedback entries"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
             </div>
+
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
         </div>
     );
 };
