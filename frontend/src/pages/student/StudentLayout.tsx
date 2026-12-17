@@ -7,10 +7,12 @@ import Footer from '../../components/Footer';
 import {
     LayoutDashboard, CheckSquare, Calendar, MessageSquare,
     Inbox, Megaphone, User, HelpCircle, FileText, Settings, LogOut, Search, AlertTriangle,
-    PanelLeftClose, PanelLeftOpen, Award, ChevronRight, BookOpen, X, Menu, GraduationCap
+    PanelLeftClose, PanelLeftOpen, Award, ChevronRight, BookOpen, X, Menu, GraduationCap,
+    Moon, Sun
 } from 'lucide-react';
 import { getAdminSettings, syncAdminSettingsFromServer } from '../admin/AdminSettings';
 import { getAssetUrl } from '../../utils/assetUrl';
+import { ScrollToTopButton } from '../../components/ui/UiFeedback';
 
 interface NavItem {
     path: string;
@@ -37,11 +39,53 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
 
     const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
     const [quickQuery, setQuickQuery] = useState('');
+    const [activeCmdIdx, setActiveCmdIdx] = useState(0);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
+    const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('mentorlog_theme') === 'dark');
+    const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
+
+    const toggleDarkMode = () => {
+        setIsDark((prev) => {
+            const next = !prev;
+            localStorage.setItem('mentorlog_theme', next ? 'dark' : 'light');
+            document.documentElement.classList.toggle('dark', next);
+            return next;
+        });
+    };
+
+    const fetchStudentBadges = useCallback(async () => {
+        try {
+            const [taskRes, annRes] = await Promise.allSettled([
+                api.get('/tasks/my-tasks'),
+                api.get('/announcements/all'),
+            ]);
+            const counts: Record<string, number> = {};
+            if (taskRes.status === 'fulfilled') {
+                const list = Array.isArray(taskRes.value.data) ? taskRes.value.data : taskRes.value.data?.data || [];
+                counts['/tasks'] = list.filter((t: any) => t.status !== 'Completed').length;
+            }
+            if (annRes.status === 'fulfilled') {
+                const list = Array.isArray(annRes.value.data) ? annRes.value.data : annRes.value.data?.data || [];
+                const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+                counts['/announcements'] = list.filter((a: any) => a.created_at && new Date(a.created_at).getTime() >= weekAgo).length;
+            }
+            setBadgeCounts(counts);
+        } catch {
+            // Non-blocking
+        }
+    }, []);
 
     useEffect(() => {
         setIsMobileOpen(false);
     }, [location.pathname]);
+
+    useEffect(() => {
+        fetchStudentBadges();
+    }, [fetchStudentBadges, location.pathname]);
+
+    useEffect(() => {
+        setActiveCmdIdx(0);
+    }, [quickQuery, isQuickSearchOpen]);
 
     const fetchUserProfile = useCallback(async () => {
         try {
@@ -241,7 +285,18 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                                         isActive ? 'text-teal-50' : 'text-slate-400'
                                                     }`}
                                                 />
-                                                <span className="truncate">{link.label}</span>
+                                                <span className="truncate flex-1">{link.label}</span>
+                                                {(badgeCounts[link.path] || 0) > 0 && (
+                                                    <span
+                                                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${
+                                                            isActive
+                                                                ? 'bg-white/20 text-white'
+                                                                : 'bg-teal-50 text-[#0F766E] border border-teal-200'
+                                                        }`}
+                                                    >
+                                                        {badgeCounts[link.path]}
+                                                    </span>
+                                                )}
                                             </Link>
                                         );
                                     })}
@@ -367,7 +422,18 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                                     : 'text-slate-400 group-hover:text-[#0F766E]'
                                             }`}
                                         />
-                                        {!isCollapsed && <span className="truncate">{link.label}</span>}
+                                        {!isCollapsed && <span className="truncate flex-1">{link.label}</span>}
+                                        {!isCollapsed && (badgeCounts[link.path] || 0) > 0 && (
+                                            <span
+                                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${
+                                                    isActive
+                                                        ? 'bg-white/20 text-white'
+                                                        : 'bg-teal-50 text-[#0F766E] border border-teal-200'
+                                                }`}
+                                            >
+                                                {badgeCounts[link.path]}
+                                            </span>
+                                        )}
                                     </Link>
                                 );
                             })}
@@ -481,6 +547,16 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
 
                     {/* Right Toolbar */}
                     <div className="flex items-center gap-2.5 shrink-0">
+                        <button
+                            type="button"
+                            onClick={toggleDarkMode}
+                            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                            aria-label="Toggle theme"
+                            className="w-9 h-9 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0F766E] flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+                        </button>
+
                         <Link
                             to="/StudentAsk"
                             title="Ask a Question"
@@ -531,8 +607,11 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
 
                 {/* PAGE CONTENT ON UNIFIED #F6F8FB CANVAS */}
                 <main className="flex-1 bg-[#F6F8FB] py-6 lg:py-8 px-5 sm:px-8 lg:px-12 xl:px-16 min-w-0">
-                    <div className="w-full max-w-[1220px] mx-auto">{children}</div>
+                    <div key={location.pathname} className="w-full max-w-[1220px] mx-auto animate-in fade-in duration-200">
+                        {children}
+                    </div>
                 </main>
+                <ScrollToTopButton />
 
                 {/* FOOTER */}
                 <Footer />
@@ -549,14 +628,28 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100">
-                            <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                            <Search className="w-4 h-4 text-[#0F766E] shrink-0" />
                             <input
                                 type="text"
                                 autoFocus
                                 value={quickQuery}
                                 onChange={(e) => setQuickQuery(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'ArrowDown') {
+                                        e.preventDefault();
+                                        setActiveCmdIdx((i) => Math.min(i + 1, Math.max(0, filteredQuickLinks.length - 1)));
+                                    } else if (e.key === 'ArrowUp') {
+                                        e.preventDefault();
+                                        setActiveCmdIdx((i) => Math.max(i - 1, 0));
+                                    } else if (e.key === 'Enter' && filteredQuickLinks[activeCmdIdx]) {
+                                        e.preventDefault();
+                                        navigate(filteredQuickLinks[activeCmdIdx].path);
+                                        setIsQuickSearchOpen(false);
+                                        setQuickQuery('');
+                                    }
+                                }}
                                 placeholder="Jump to any Student Portal page..."
-                                className="flex-1 text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
+                                className="flex-1 text-sm text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
                             />
                             <button
                                 onClick={() => setIsQuickSearchOpen(false)}
@@ -567,17 +660,23 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                         </div>
                         <div className="max-h-72 overflow-y-auto p-2 space-y-0.5">
                             {filteredQuickLinks.length > 0 ? (
-                                filteredQuickLinks.map((item) => {
+                                filteredQuickLinks.map((item, idx) => {
                                     const Icon = item.icon;
+                                    const active = idx === activeCmdIdx;
                                     return (
                                         <button
                                             key={item.path}
+                                            onMouseEnter={() => setActiveCmdIdx(idx)}
                                             onClick={() => {
                                                 navigate(item.path);
                                                 setIsQuickSearchOpen(false);
                                                 setQuickQuery('');
                                             }}
-                                            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left hover:bg-teal-50 hover:text-[#0F766E] text-slate-700 transition-colors cursor-pointer"
+                                            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                                                active
+                                                    ? 'bg-teal-50 text-[#0F766E]'
+                                                    : 'text-slate-700 hover:bg-teal-50/70'
+                                            }`}
                                         >
                                             <span className="flex items-center gap-2.5 text-xs font-semibold">
                                                 <Icon className="w-4 h-4 opacity-70" />
@@ -594,6 +693,9 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                     No matching pages found.
                                 </p>
                             )}
+                        </div>
+                        <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 text-[10px] text-slate-400">
+                            ↑↓ Navigate • Enter to open • Esc to close
                         </div>
                     </div>
                 </div>
