@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import api from '../../services/api';
+import { exportToCSV } from '../../utils/exportCsv';
 import { 
     ChevronLeft, ChevronRight, Plus, 
-    MapPin, Clock, Download, X 
+    MapPin, Clock, Download, X, CheckCircle2, AlertCircle
 } from 'lucide-react';
 import { 
   format, addMonths, subMonths, startOfMonth, endOfMonth, 
@@ -25,8 +26,12 @@ const StudentCalendar = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
     const [isEditing, setIsEditing] = useState(false);
-    
-    const API_BASE = "http://localhost:5000/api/events";
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
 
     const initialFormState: CalendarEvent = {
         user_id: localStorage.getItem('userId') || '',
@@ -44,10 +49,11 @@ const StudentCalendar = () => {
         const userId = localStorage.getItem('userId');
         if (!userId) return;
         try {
-            const response = await axios.get(API_BASE, {
+            const response = await api.get('/events', {
                 params: { user_id: userId }
             });
-            setEvents(response.data);
+            const data = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+            setEvents(data);
         } catch (err) {
             console.error("Error loading personal calendar", err);
         }
@@ -86,25 +92,57 @@ const StudentCalendar = () => {
         setIsModalOpen(true);
     };
 
+    const openAddModalForDay = (day: Date) => {
+        const ymd = format(day, 'yyyy-MM-dd');
+        setFormData({
+            ...initialFormState,
+            start_time: `${ymd}T09:00`,
+            end_time: `${ymd}T10:00`,
+        });
+        setIsEditing(false);
+        setIsModalOpen(true);
+    };
+
+    const handleExportCSV = () => {
+        if (!events.length) {
+            showToast('No scheduled events to export.', 'error');
+            return;
+        }
+        const rows = events.map((e) => ({
+            Title: e.title,
+            Description: e.description || '',
+            Location: e.location || 'Online / Internal',
+            'Start Time': e.start_time ? new Date(e.start_time).toLocaleString() : '',
+            'End Time': e.end_time ? new Date(e.end_time).toLocaleString() : '',
+        }));
+        exportToCSV(`student_schedule_${new Date().toISOString().split('T')[0]}`, rows);
+        showToast(`Exported ${rows.length} event(s) to CSV.`);
+    };
+
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
         const userId = localStorage.getItem('userId');
-        if (!userId) return alert("User session expired.");
+        if (!userId) {
+            showToast("User session expired.", "error");
+            return;
+        }
 
         const payload = { ...formData, user_id: userId };
 
         try {
             if (isEditing && formData.id) {
-                await axios.put(`${API_BASE}/${formData.id}`, payload);
+                await api.put(`/events/${formData.id}`, payload);
+                showToast('Event updated!');
             } else {
-                await axios.post(`${API_BASE}/add`, payload);
+                await api.post('/events/add', payload);
+                showToast('New event added to your schedule!');
             }
             setIsModalOpen(false);
             fetchMyEvents(); 
             setSelectedEvent(null);
         } catch (err) {
             console.error("Error saving event", err);
-            alert("Failed to save event.");
+            showToast("Failed to save event.", "error");
         }
     };
 
@@ -114,12 +152,13 @@ const StudentCalendar = () => {
         if (!window.confirm("Are you sure you want to delete your event?")) return;
         
         try {
-            await axios.delete(`${API_BASE}/${id}`, { params: { user_id: userId } });
+            await api.delete(`/events/${id}`, { params: { user_id: userId } });
+            showToast('Event removed from schedule.');
             fetchMyEvents(); 
             setSelectedEvent(null);
         } catch (err) {
             console.error("Error deleting event", err);
-            alert("Could not delete event.");
+            showToast("Could not delete event.", "error");
         }
     };
 
@@ -156,12 +195,12 @@ const StudentCalendar = () => {
 
                 <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => alert("Exporting schedule...")} 
+                        onClick={handleExportCSV} 
                         className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                        title="Export Calendar"
+                        title="Export Calendar to CSV"
                     >
                         <Download className="w-3.5 h-3.5 text-[#0F766E]" />
-                        <span>Export</span>
+                        <span>Export CSV</span>
                     </button>
 
                     <button 
@@ -230,11 +269,13 @@ const StudentCalendar = () => {
                             return (
                                 <div 
                                     key={i} 
-                                    className={`min-h-24 p-2 border-r border-b border-slate-200/60 transition-all ${!isCurrentMonth ? 'bg-slate-50/50 opacity-40' : 'hover:bg-slate-50/60'}`}
+                                    onClick={() => openAddModalForDay(day)}
+                                    title={`Click to add event on ${format(day, 'MMM dd, yyyy')}`}
+                                    className={`min-h-24 p-2 border-r border-b border-slate-200/60 transition-all cursor-pointer ${!isCurrentMonth ? 'bg-slate-50/50 opacity-40' : 'hover:bg-teal-50/40'}`}
                                 >
                                     <div className="flex justify-between items-start mb-1">
                                         <span className={`text-xs font-mono font-bold w-5 h-5 rounded-md flex items-center justify-center ${
-                                            isToday ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-500'
+                                            isToday ? 'bg-[#0F766E] text-white shadow-xs' : 'text-slate-500'
                                         }`}>
                                             {format(day, 'd')}
                                         </span>
@@ -244,8 +285,8 @@ const StudentCalendar = () => {
                                         {dayEvents.slice(0, 3).map(e => (
                                             <div 
                                                 key={e.id} 
-                                                onClick={() => setSelectedEvent(e)}
-                                                className="text-[10px] bg-blue-50 text-blue-700 p-1 px-1.5 rounded-md border border-blue-200 font-semibold cursor-pointer hover:bg-blue-100 transition-colors truncate shadow-2xs"
+                                                onClick={(ev) => { ev.stopPropagation(); setSelectedEvent(e); }}
+                                                className="text-[10px] bg-teal-50 text-[#0F766E] p-1 px-1.5 rounded-md border border-teal-200 font-semibold cursor-pointer hover:bg-teal-100 transition-colors truncate shadow-2xs"
                                             >
                                                 {e.title}
                                             </div>
@@ -270,7 +311,7 @@ const StudentCalendar = () => {
                     {selectedEvent ? (
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <span className="inline-block px-2.5 py-0.5 text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-full">
+                                <span className="inline-block px-2.5 py-0.5 text-[10px] font-semibold text-[#0F766E] bg-teal-50 border border-teal-200 rounded-full">
                                     Selected Event
                                 </span>
                                 <h4 className="text-base font-bold text-slate-900">{selectedEvent.title}</h4>
@@ -283,7 +324,7 @@ const StudentCalendar = () => {
                                     <span>{selectedEvent.location || "Online / Internal"}</span>
                                 </div>
                                 <div className="flex items-center gap-2 font-mono">
-                                    <Clock className="w-3.5 h-3.5 text-blue-600" />
+                                    <Clock className="w-3.5 h-3.5 text-[#0F766E]" />
                                     <span>{format(new Date(selectedEvent.start_time), 'MMM dd, yyyy - hh:mm a')}</span>
                                 </div>
                             </div>
@@ -382,11 +423,24 @@ const StudentCalendar = () => {
                             </div>
 
                             <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-lg bg-slate-100 text-slate-600 font-semibold text-xs hover:bg-slate-200 transition-all">Cancel</button>
-                                <button type="submit" className="px-4 py-2 bg-blue-600 text-white font-semibold text-xs rounded-lg hover:bg-blue-700 transition-all shadow-xs">Save Event</button>
+                                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-lg bg-slate-100 text-slate-600 font-semibold text-xs hover:bg-slate-200 transition-all cursor-pointer">Cancel</button>
+                                <button type="submit" className="px-4 py-2 bg-[#0F766E] text-white font-semibold text-xs rounded-lg hover:bg-[#134E4A] transition-all shadow-xs cursor-pointer">Save Event</button>
                             </div>
                         </form>
                     </div>
+                </div>
+            )}
+
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
                 </div>
             )}
         </div>
