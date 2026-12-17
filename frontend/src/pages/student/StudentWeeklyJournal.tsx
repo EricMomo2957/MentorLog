@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     BookOpen, Calendar, Clock, CheckCircle2, AlertCircle, 
-    Star, Send, RefreshCw, FileText, ChevronRight, Award, MessageSquare, AlertTriangle
+    Star, Send, RefreshCw, FileText, ChevronRight, Award, MessageSquare, AlertTriangle, Printer
 } from 'lucide-react';
 
 interface JournalEntry {
@@ -48,6 +48,7 @@ const StudentWeeklyJournal = () => {
     const [skillsAcquired, setSkillsAcquired] = useState<string>('');
     const [challengesSolutions, setChallengesSolutions] = useState<string>('');
     const [planNextWeek, setPlanNextWeek] = useState<string>('');
+    const [statusFilter, setStatusFilter] = useState<'All' | 'Submitted' | 'Approved' | 'Needs Revision'>('All');
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null);
 
     const fetchJournals = useCallback(async () => {
@@ -143,6 +144,35 @@ const StudentWeeklyJournal = () => {
         return isNaN(d.getTime()) ? clean : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     };
 
+    const handlePrintJournal = (j: JournalEntry) => {
+        const w = window.open('', '_blank', 'width=760,height=680');
+        if (!w) return;
+        w.document.write(`
+            <html><head><title>Weekly Journal #${j.week_number}</title>
+            <style>
+                body { font-family: system-ui, -apple-system, sans-serif; padding: 32px; color: #0f172a; line-height: 1.5; }
+                h1 { color: #134E4A; font-size: 20px; margin: 0 0 6px; }
+                .meta { color: #64748b; font-size: 12px; margin-bottom: 18px; }
+                .sec { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
+                .sec h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: #0F766E; }
+                .sec p { margin: 0; font-size: 13px; white-space: pre-wrap; }
+            </style></head><body>
+            <h1>MentorLog Weekly Accomplishment Journal — Week #${j.week_number}</h1>
+            <div class="meta">Period: ${formatDate(j.start_date)} to ${formatDate(j.end_date)} • Rendered: ${j.total_hours_rendered} hrs • Status: ${j.status}${j.mentor_rating ? ` • Rating: ${j.mentor_rating}/5` : ''}</div>
+            <div class="sec"><h3>1. Detailed Tasks &amp; Activities Completed</h3><p>${j.tasks_completed || '—'}</p></div>
+            <div class="sec"><h3>2. Technical Skills &amp; Tools Acquired</h3><p>${j.skills_acquired || '—'}</p></div>
+            <div class="sec"><h3>3. Challenges &amp; Solutions</h3><p>${j.challenges_and_solutions || '—'}</p></div>
+            <div class="sec"><h3>4. Plan for Next Week</h3><p>${j.plan_next_week || '—'}</p></div>
+            ${j.mentor_feedback ? `<div class="sec"><h3>Mentor Sign-Off Remarks</h3><p>${j.mentor_feedback}</p></div>` : ''}
+            </body></html>
+        `);
+        w.document.close();
+        w.focus();
+        w.print();
+    };
+
+    const filteredJournals = journals.filter((j) => statusFilter === 'All' || j.status === statusFilter);
+
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
             {/* Toast System */}
@@ -195,7 +225,7 @@ const StudentWeeklyJournal = () => {
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
                             <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                                <FileText className="w-4 h-4 text-blue-600" />
+                                <FileText className="w-4 h-4 text-[#0F766E]" />
                                 {selectedJournal ? `Edit Week #${selectedJournal.week_number} Accomplishment Journal` : 'New Weekly Accomplishment Journal'}
                             </h2>
                             <p className="text-[11px] text-slate-500">Record your weekly achievements and progress for OJT faculty review.</p>
@@ -204,7 +234,7 @@ const StudentWeeklyJournal = () => {
                             <button
                                 type="button"
                                 onClick={handleResetForm}
-                                className="text-xs text-blue-600 hover:text-blue-700 font-semibold underline cursor-pointer"
+                                className="text-xs text-[#0F766E] hover:text-[#134E4A] font-semibold underline cursor-pointer"
                             >
                                 Clear Selection
                             </button>
@@ -360,7 +390,7 @@ const StudentWeeklyJournal = () => {
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+                                className="px-6 py-2.5 bg-[#0F766E] hover:bg-[#134E4A] disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer"
                             >
                                 {submitting ? (
                                     <>
@@ -381,28 +411,37 @@ const StudentWeeklyJournal = () => {
                 {/* Right Column: Submitted Journals Timeline & Mentor Sign-Offs (5 cols) */}
                 <div className="lg:col-span-5 space-y-4">
                     <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-100 gap-2 flex-wrap">
                             <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                                 <Award className="w-4 h-4 text-amber-500" />
-                                Journal History & Sign-Offs
+                                Journal History &amp; Sign-Offs
                             </h3>
-                            <span className="text-[10px] font-mono text-slate-400">{journals.length} Records</span>
+                            <select
+                                value={statusFilter}
+                                onChange={(e) => setStatusFilter(e.target.value as 'All' | 'Submitted' | 'Approved' | 'Needs Revision')}
+                                className="bg-slate-50 border border-slate-200 rounded-full px-2.5 py-1 text-[10px] font-semibold text-slate-700 outline-none focus:border-[#0F766E] cursor-pointer"
+                            >
+                                <option value="All">All ({journals.length})</option>
+                                <option value="Submitted">Pending Review</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Needs Revision">Needs Revision</option>
+                            </select>
                         </div>
 
                         {loading ? (
                             <div className="py-12 flex flex-col items-center justify-center text-slate-400 gap-2">
-                                <RefreshCw className="w-5 h-5 animate-spin text-blue-500" />
+                                <RefreshCw className="w-5 h-5 animate-spin text-[#0F766E]" />
                                 <span className="text-xs">Loading journal history...</span>
                             </div>
-                        ) : journals.length === 0 ? (
+                        ) : filteredJournals.length === 0 ? (
                             <div className="py-12 text-center text-slate-400 space-y-2">
                                 <BookOpen className="w-10 h-10 mx-auto text-slate-300" />
-                                <p className="text-xs font-semibold text-slate-600">No accomplishment journals submitted yet.</p>
-                                <p className="text-[11px] text-slate-400">Fill out the form on the left to submit your Week #1 narrative.</p>
+                                <p className="text-xs font-semibold text-slate-600">No accomplishment journals match this filter.</p>
+                                <p className="text-[11px] text-slate-400">Fill out the form on the left to submit your weekly narrative.</p>
                             </div>
                         ) : (
                             <div className="space-y-4 pt-3 max-h-[600px] overflow-y-auto pr-1">
-                                {journals.map((journal) => (
+                                {filteredJournals.map((journal) => (
                                     <div 
                                         key={journal.id} 
                                         className={`p-4 rounded-xl border transition-all ${
@@ -473,14 +512,22 @@ const StudentWeeklyJournal = () => {
                                             </div>
                                         )}
 
-                                        {/* Action link to edit / re-submit */}
-                                        <div className="mt-3 pt-2 border-t border-slate-200/60 flex justify-end">
+                                        {/* Action link to print or edit / re-submit */}
+                                        <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between">
+                                            <button
+                                                type="button"
+                                                onClick={() => handlePrintJournal(journal)}
+                                                className="text-[11px] font-semibold text-slate-500 hover:text-[#0F766E] flex items-center gap-1 cursor-pointer"
+                                            >
+                                                <Printer className="w-3 h-3" />
+                                                <span>Print</span>
+                                            </button>
                                             <button
                                                 type="button"
                                                 onClick={() => handleLoadForEdit(journal)}
-                                                className="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                                                className="text-[11px] font-bold text-[#0F766E] hover:text-[#134E4A] flex items-center gap-1 cursor-pointer"
                                             >
-                                                <span>View & Edit</span>
+                                                <span>View &amp; Edit</span>
                                                 <ChevronRight className="w-3 h-3" />
                                             </button>
                                         </div>
