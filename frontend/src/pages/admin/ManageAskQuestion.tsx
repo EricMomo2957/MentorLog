@@ -6,6 +6,7 @@ import {
 import { KpiCard } from '../../components/ui/DashboardWidgets';
 import { exportToCSV } from '../../utils/exportCsv';
 import { getAssetUrl } from '../../utils/assetUrl';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 
 interface Question {
     id: number;
@@ -57,6 +58,7 @@ const getInitials = (name?: string) => {
 };
 
 const ManageAskQuestion = () => {
+    const confirm = useConfirm();
     const [questions, setQuestions] = useState<Question[]>([]);
     const [selectedQuestion, setSelectedQuestion] = useState<Question | null>(null);
     const [thread, setThread] = useState<Reply[]>([]);
@@ -143,7 +145,12 @@ const ManageAskQuestion = () => {
 
     const handleDelete = async (e: React.MouseEvent, id: number) => {
         e.stopPropagation(); 
-        if (!window.confirm("Are you sure you want to permanently delete this inquiry?")) return;
+        const ok = await confirm({
+            title: 'Delete Inquiry Thread?',
+            message: 'Are you sure you want to permanently delete this student inquiry and all its replies?',
+            confirmLabel: 'Delete Thread',
+        });
+        if (!ok) return;
 
         try {
             await api.delete(`/questions/delete/${id}`);
