@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 import {
@@ -245,7 +245,7 @@ const ForgotPassword = () => {
     return (
         <div className="min-h-screen w-full relative bg-[#F6F8FB] text-slate-800 font-sans overflow-x-hidden flex flex-col justify-between items-center select-none">
             {/* Soft Ambient Light Glows */}
-            <div className="fixed top-[-120px] left-1/2 -translate-x-1/2 w-[680px] h-[420px] bg-blue-500/8 blur-[120px] rounded-full pointer-events-none" />
+            <div className="fixed top-[-120px] left-1/2 -translate-x-1/2 w-[680px] h-[420px] bg-teal-500/8 blur-[120px] rounded-full pointer-events-none" />
             <div className="fixed bottom-10 left-10 w-80 h-80 bg-sky-400/8 blur-[110px] rounded-full pointer-events-none" />
 
             {/* Subtle Floating OJT Icons */}
@@ -282,10 +282,10 @@ const ForgotPassword = () => {
             <main className="w-full flex-1 flex flex-col items-center justify-center z-20 px-4 py-10 sm:py-14">
                 <div className="flex flex-col items-center text-center mb-7">
                     <div className="flex items-center gap-2.5 mb-2">
-                        <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shadow-2xs">
+                        <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shadow-2xs">
                             <img src={mentorLogLogo} alt="MentorLog Logo" className="w-6 h-6 object-contain" />
                         </div>
-                        <span className="text-2xl font-black tracking-tight text-[#2563EB]">
+                        <span className="text-2xl font-black tracking-tight text-[#0F766E]">
                             MENTOR<span className="text-slate-900">LOG</span>
                         </span>
                     </div>
@@ -301,37 +301,37 @@ const ForgotPassword = () => {
                             <div
                                 className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
                                     step > 1
-                                        ? 'bg-[#2563EB] text-white'
-                                        : 'bg-[#EBF3FF] text-[#2563EB] border border-blue-200'
+                                        ? 'bg-[#0F766E] text-white'
+                                        : 'bg-[#F0FDFA] text-[#0F766E] border border-teal-200'
                                 }`}
                             >
                                 {step > 1 ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : '1'}
                             </div>
-                            <span className={`text-xs font-semibold ${step >= 1 ? 'text-[#2563EB]' : 'text-slate-400'}`}>
+                            <span className={`text-xs font-semibold ${step >= 1 ? 'text-[#0F766E]' : 'text-slate-400'}`}>
                                 Email
                             </span>
                         </div>
 
-                        <div className={`flex-1 h-0.5 mx-2 rounded-full ${step > 1 ? 'bg-[#2563EB]' : 'bg-slate-200'}`} />
+                        <div className={`flex-1 h-0.5 mx-2 rounded-full ${step > 1 ? 'bg-[#0F766E]' : 'bg-slate-200'}`} />
 
                         <div className="flex items-center gap-2">
                             <div
                                 className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
                                     step > 2
-                                        ? 'bg-[#2563EB] text-white'
+                                        ? 'bg-[#0F766E] text-white'
                                         : step === 2
-                                        ? 'bg-[#EBF3FF] text-[#2563EB] border border-blue-200'
+                                        ? 'bg-[#F0FDFA] text-[#0F766E] border border-teal-200'
                                         : 'bg-slate-100 text-slate-400 border border-slate-200'
                                 }`}
                             >
                                 {step > 2 ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : '2'}
                             </div>
-                            <span className={`text-xs font-semibold ${step >= 2 ? 'text-[#2563EB]' : 'text-slate-400'}`}>
+                            <span className={`text-xs font-semibold ${step >= 2 ? 'text-[#0F766E]' : 'text-slate-400'}`}>
                                 Verify
                             </span>
                         </div>
 
-                        <div className={`flex-1 h-0.5 mx-2 rounded-full ${step >= 3 ? 'bg-[#2563EB]' : 'bg-slate-200'}`} />
+                        <div className={`flex-1 h-0.5 mx-2 rounded-full ${step >= 3 ? 'bg-[#0F766E]' : 'bg-slate-200'}`} />
 
                         <div className="flex items-center gap-2">
                             <div
@@ -339,13 +339,13 @@ const ForgotPassword = () => {
                                     step === 4
                                         ? 'bg-emerald-600 text-white'
                                         : step === 3
-                                        ? 'bg-[#EBF3FF] text-[#2563EB] border border-blue-200'
+                                        ? 'bg-[#F0FDFA] text-[#0F766E] border border-teal-200'
                                         : 'bg-slate-100 text-slate-400 border border-slate-200'
                                 }`}
                             >
                                 {step === 4 ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : '3'}
                             </div>
-                            <span className={`text-xs font-semibold ${step >= 3 ? 'text-[#2563EB]' : 'text-slate-400'}`}>
+                            <span className={`text-xs font-semibold ${step >= 3 ? 'text-[#0F766E]' : 'text-slate-400'}`}>
                                 Password
                             </span>
                         </div>
@@ -391,7 +391,7 @@ const ForgotPassword = () => {
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
                                             required
-                                            className="w-full py-3 pl-10 pr-4 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15 outline-none transition-all text-sm font-medium"
+                                            className="w-full py-3 pl-10 pr-4 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#0F766E] focus:ring-2 focus:ring-teal-500/15 outline-none transition-all text-sm font-medium"
                                         />
                                     </div>
                                 </div>
@@ -399,7 +399,7 @@ const ForgotPassword = () => {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full mt-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-blue-600/20 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm flex items-center justify-center gap-2"
+                                    className="w-full mt-2 bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-teal-900/15 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm flex items-center justify-center gap-2"
                                 >
                                     <span>{loading ? 'Sending Code...' : 'Send Verification Code'}</span>
                                     {!loading && <ArrowRight className="w-4 h-4" />}
@@ -407,7 +407,7 @@ const ForgotPassword = () => {
                             </form>
 
                             <div className="pt-4 border-t border-slate-100 text-center">
-                                <Link to="/login" className="text-xs font-semibold text-[#2563EB] hover:underline">
+                                <Link to="/login" className="text-xs font-semibold text-[#0F766E] hover:underline">
                                     Remembered your password? Sign In
                                 </Link>
                             </div>
@@ -417,14 +417,14 @@ const ForgotPassword = () => {
                     {/* STEP 2: VERIFY 6-DIGIT OTP */}
                     {step === 2 && (
                         <div className="text-center space-y-5">
-                            <div className="mx-auto w-14 h-14 bg-[#EBF3FF] border border-blue-100 text-[#2563EB] rounded-2xl flex items-center justify-center">
+                            <div className="mx-auto w-14 h-14 bg-[#F0FDFA] border border-teal-100 text-[#0F766E] rounded-2xl flex items-center justify-center">
                                 <ShieldCheck className="w-7 h-7" />
                             </div>
 
                             <div>
                                 <h2 className="text-xl font-bold text-slate-900 tracking-tight">Verify Reset Code</h2>
                                 <p className="text-slate-500 text-xs mt-1">
-                                    Code sent to <span className="text-[#2563EB] font-semibold">{email}</span>
+                                    Code sent to <span className="text-[#0F766E] font-semibold">{email}</span>
                                 </p>
                             </div>
 
@@ -445,8 +445,8 @@ const ForgotPassword = () => {
                                             onPaste={handleOtpPaste}
                                             className={`w-11 h-13 text-center text-xl font-mono font-bold rounded-xl bg-[#F6F8FB] border transition-all outline-none text-slate-900 ${
                                                 digit
-                                                    ? 'bg-white border-[#2563EB] ring-2 ring-blue-500/15'
-                                                    : 'border-slate-200 focus:bg-white focus:border-[#2563EB]'
+                                                    ? 'bg-white border-[#0F766E] ring-2 ring-teal-500/15'
+                                                    : 'border-slate-200 focus:bg-white focus:border-[#0F766E]'
                                             }`}
                                         />
                                     ))}
@@ -461,7 +461,7 @@ const ForgotPassword = () => {
                                         disabled={!canResend || resendLoading}
                                         onClick={handleResendOTP}
                                         className={`flex items-center gap-1 font-semibold ${
-                                            canResend ? 'text-[#2563EB] cursor-pointer hover:underline' : 'text-slate-400 cursor-not-allowed'
+                                            canResend ? 'text-[#0F766E] cursor-pointer hover:underline' : 'text-slate-400 cursor-not-allowed'
                                         }`}
                                     >
                                         <RotateCw className={`w-3.5 h-3.5 ${resendLoading ? 'animate-spin' : ''}`} />
@@ -472,7 +472,7 @@ const ForgotPassword = () => {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-blue-600/20 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm"
+                                    className="w-full bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-teal-900/15 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm"
                                 >
                                     {loading ? 'Verifying Code...' : 'Verify Code →'}
                                 </button>
@@ -484,7 +484,7 @@ const ForgotPassword = () => {
                     {step === 3 && (
                         <div className="space-y-5">
                             <div className="text-center">
-                                <div className="mx-auto w-14 h-14 bg-[#EBF3FF] border border-blue-100 text-[#2563EB] rounded-2xl flex items-center justify-center mb-3">
+                                <div className="mx-auto w-14 h-14 bg-[#F0FDFA] border border-teal-100 text-[#0F766E] rounded-2xl flex items-center justify-center mb-3">
                                     <KeyRound className="w-7 h-7" />
                                 </div>
                                 <h2 className="text-xl font-bold text-slate-900 tracking-tight">Set New Password</h2>
@@ -511,7 +511,7 @@ const ForgotPassword = () => {
                                             value={newPassword}
                                             onChange={(e) => setNewPassword(e.target.value)}
                                             required
-                                            className="w-full py-3 pl-10 pr-11 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15 outline-none transition-all text-sm font-medium"
+                                            className="w-full py-3 pl-10 pr-11 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#0F766E] focus:ring-2 focus:ring-teal-500/15 outline-none transition-all text-sm font-medium"
                                         />
                                         <button
                                             type="button"
@@ -542,7 +542,7 @@ const ForgotPassword = () => {
                                             value={confirmPassword}
                                             onChange={(e) => setConfirmPassword(e.target.value)}
                                             required
-                                            className="w-full py-3 pl-10 pr-11 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15 outline-none transition-all text-sm font-medium"
+                                            className="w-full py-3 pl-10 pr-11 rounded-xl bg-[#F6F8FB] border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#0F766E] focus:ring-2 focus:ring-teal-500/15 outline-none transition-all text-sm font-medium"
                                         />
                                         <button
                                             type="button"
@@ -557,7 +557,7 @@ const ForgotPassword = () => {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full mt-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-blue-600/20 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm"
+                                    className="w-full mt-2 bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-teal-900/15 active:scale-[0.99] disabled:opacity-50 cursor-pointer text-sm"
                                 >
                                     {loading ? 'Updating Password...' : 'Update Password & Sign In'}
                                 </button>
@@ -583,7 +583,7 @@ const ForgotPassword = () => {
 
                             <button
                                 onClick={() => navigate('/login')}
-                                className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-blue-600/20 cursor-pointer text-sm"
+                                className="w-full bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold py-3 rounded-xl transition-all shadow-sm shadow-teal-900/15 cursor-pointer text-sm"
                             >
                                 Sign In with New Password →
                             </button>
