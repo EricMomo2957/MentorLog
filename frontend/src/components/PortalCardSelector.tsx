@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     ShieldCheck,
@@ -65,10 +65,10 @@ export const PortalCardSelector: React.FC<PortalCardSelectorProps> = ({
             : {
                   title: 'Student Intern Portal',
                   badge: 'Open to All Students',
-                  badgeColor: 'bg-[#EBF3FF] text-[#2563EB] border-blue-200/80',
-                  iconBg: 'bg-[#EBF3FF] border-blue-100',
-                  icon: <GraduationCap className="w-7 h-7 text-[#2563EB]" />,
-                  accentColor: 'text-[#2563EB]',
+                  badgeColor: 'bg-[#F0FDFA] text-[#0F766E] border-teal-200/80',
+                  iconBg: 'bg-[#F0FDFA] border-teal-100',
+                  icon: <GraduationCap className="w-7 h-7 text-[#0F766E]" />,
+                  accentColor: 'text-[#0F766E]',
               };
 
     return (
@@ -107,13 +107,13 @@ export const PortalCardSelector: React.FC<PortalCardSelectorProps> = ({
                 {/* 2. Student Portal Card */}
                 <div
                     onClick={() => handleCardClick('student')}
-                    className="bg-white border border-slate-200/85 hover:border-blue-300 rounded-2xl p-8 shadow-[0_1px_3px_rgba(16,24,40,0.04),0_8px_24px_-8px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_32px_-8px_rgba(37,99,235,0.14)] flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 group cursor-pointer"
+                    className="bg-white border border-slate-200/85 hover:border-teal-300 rounded-2xl p-8 shadow-[0_1px_3px_rgba(16,24,40,0.04),0_8px_24px_-8px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_32px_-8px_rgba(37,99,235,0.14)] flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 group cursor-pointer"
                 >
-                    <div className="w-16 h-16 bg-[#EBF3FF] border border-blue-100 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                        <GraduationCap className="w-8 h-8 text-[#2563EB]" />
+                    <div className="w-16 h-16 bg-[#F0FDFA] border border-teal-100 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
+                        <GraduationCap className="w-8 h-8 text-[#0F766E]" />
                     </div>
 
-                    <span className="bg-[#EBF3FF] text-[#2563EB] text-[11px] font-semibold px-3.5 py-1 rounded-full mb-3 border border-blue-200/70">
+                    <span className="bg-[#F0FDFA] text-[#0F766E] text-[11px] font-semibold px-3.5 py-1 rounded-full mb-3 border border-teal-200/70">
                         Open to All Students
                     </span>
 
@@ -126,7 +126,7 @@ export const PortalCardSelector: React.FC<PortalCardSelectorProps> = ({
 
                     <button
                         type="button"
-                        className="w-full bg-[#2563EB] group-hover:bg-[#1D4ED8] text-white font-semibold py-3 px-5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs shadow-blue-600/20 text-xs cursor-pointer pointer-events-none"
+                        className="w-full bg-[#0F766E] group-hover:bg-[#134E4A] text-white font-semibold py-3 px-5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs shadow-teal-900/15 text-xs cursor-pointer pointer-events-none"
                     >
                         <span>Access Student Portal</span>
                         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
@@ -157,7 +157,7 @@ export const PortalCardSelector: React.FC<PortalCardSelectorProps> = ({
                         </span>
 
                         <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-1.5 flex items-center gap-1.5 justify-center">
-                            <HelpCircle className="w-5 h-5 text-[#2563EB] inline" />
+                            <HelpCircle className="w-5 h-5 text-[#0F766E] inline" />
                             <span>Do you have an account already?</span>
                         </h3>
 
@@ -170,14 +170,14 @@ export const PortalCardSelector: React.FC<PortalCardSelectorProps> = ({
                             <button
                                 type="button"
                                 onClick={handleGoToLogin}
-                                className="w-full group/btn p-4 rounded-xl bg-[#F6F8FB] hover:bg-[#EBF3FF] border border-slate-200/90 hover:border-blue-300 flex items-center justify-between text-left transition-all cursor-pointer"
+                                className="w-full group/btn p-4 rounded-xl bg-[#F6F8FB] hover:bg-[#F0FDFA] border border-slate-200/90 hover:border-teal-300 flex items-center justify-between text-left transition-all cursor-pointer"
                             >
                                 <div className="flex items-center gap-3.5">
-                                    <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 group-hover/btn:border-blue-200 flex items-center justify-center text-[#2563EB]">
+                                    <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 group-hover/btn:border-teal-200 flex items-center justify-center text-[#0F766E]">
                                         <LogIn className="w-4 h-4" />
                                     </div>
                                     <div>
-                                        <h4 className="text-xs font-bold text-slate-900 group-hover/btn:text-[#2563EB] transition-colors">
+                                        <h4 className="text-xs font-bold text-slate-900 group-hover/btn:text-[#0F766E] transition-colors">
                                             Yes, I have an account
                                         </h4>
                                         <p className="text-[11px] text-slate-500">
@@ -185,7 +185,7 @@ export const PortalCardSelector: React.FC<PortalCardSelectorProps> = ({
                                         </p>
                                     </div>
                                 </div>
-                                <ArrowRight className="w-4 h-4 text-slate-400 group-hover/btn:text-[#2563EB] group-hover/btn:translate-x-0.5 transition-all" />
+                                <ArrowRight className="w-4 h-4 text-slate-400 group-hover/btn:text-[#0F766E] group-hover/btn:translate-x-0.5 transition-all" />
                             </button>
 
                             <button
