@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 import {
@@ -22,7 +22,7 @@ const PortalSelection: React.FC = () => {
     return (
         <div className="min-h-screen w-full relative bg-[#F6F8FB] text-slate-800 font-sans overflow-x-hidden flex flex-col justify-between items-center select-none">
             {/* Soft Ambient Light Glows */}
-            <div className="fixed top-[-120px] left-1/2 -translate-x-1/2 w-[720px] h-[420px] bg-blue-500/8 blur-[120px] rounded-full pointer-events-none" />
+            <div className="fixed top-[-120px] left-1/2 -translate-x-1/2 w-[720px] h-[420px] bg-teal-500/8 blur-[120px] rounded-full pointer-events-none" />
             <div className="fixed bottom-10 left-10 w-80 h-80 bg-sky-400/8 blur-[110px] rounded-full pointer-events-none" />
             <div className="fixed top-20 right-10 w-80 h-80 bg-indigo-400/8 blur-[110px] rounded-full pointer-events-none" />
 
@@ -52,7 +52,7 @@ const PortalSelection: React.FC = () => {
 
                     <Link
                         to="/login"
-                        className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
+                        className="text-xs font-semibold text-[#0F766E] hover:text-[#134E4A] transition-colors"
                     >
                         Direct Sign In →
                     </Link>
@@ -63,21 +63,21 @@ const PortalSelection: React.FC = () => {
             <main className="w-full flex-1 flex flex-col items-center justify-center z-20 px-4 py-12 sm:py-16">
                 <div className="flex flex-col items-center text-center mb-10">
                     <div className="flex items-center gap-2.5 mb-4">
-                        <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] border border-blue-100 flex items-center justify-center shadow-2xs">
+                        <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shadow-2xs">
                             <img src={mentorLogLogo} alt="MentorLog Logo" className="w-6 h-6 object-contain" />
                         </div>
-                        <span className="text-2xl font-black tracking-tight text-[#2563EB]">
+                        <span className="text-2xl font-black tracking-tight text-[#0F766E]">
                             MENTOR<span className="text-slate-900">LOG</span>
                         </span>
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-slate-200/90 text-[#2563EB] text-xs font-semibold mb-4 shadow-2xs">
+                    <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-slate-200/90 text-[#0F766E] text-xs font-semibold mb-4 shadow-2xs">
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>Role Gateway</span>
                     </div>
 
                     <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight mb-3">
-                        Choose Your <span className="text-[#2563EB]">Access Portal</span>
+                        Choose Your <span className="text-[#0F766E]">Access Portal</span>
                     </h1>
                     <p className="text-slate-500 text-sm sm:text-base max-w-md mx-auto leading-relaxed">
                         Select your designated role to enter the secure MentorLog OJT Management System.
@@ -91,7 +91,7 @@ const PortalSelection: React.FC = () => {
                 <div className="mt-10 text-center text-xs sm:text-sm text-slate-500 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-5">
                     <span>
                         New intern?{' '}
-                        <Link to="/register" className="font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline transition-colors">
+                        <Link to="/register" className="font-semibold text-[#0F766E] hover:text-[#134E4A] hover:underline transition-colors">
                             Create an Account
                         </Link>
                     </span>
