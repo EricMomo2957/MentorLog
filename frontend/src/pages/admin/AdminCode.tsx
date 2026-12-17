@@ -3,10 +3,13 @@ import api from '../../services/api';
 import { 
     Plus, Trash2, RefreshCcw, Copy, 
     CheckCircle2, Clock, Hash, Download, 
-    ChevronLeft, ChevronRight, User, AlertCircle
+    User, AlertCircle, Layers
 } from 'lucide-react';
 import { KpiCard } from '../../components/ui/DashboardWidgets';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { exportToCSV } from '../../utils/exportCsv';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 
 interface AdminCode {
     id: number;
@@ -42,6 +45,12 @@ const AdminCode = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<string>('All');
     const [selectedCodes, setSelectedCodes] = useState<number[]>([]);
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
 
     const fetchCodes = useCallback(async () => {
         setLoading(true);
@@ -57,10 +66,11 @@ const AdminCode = () => {
         }
     }, []);
 
-    const handleGenerate = async () => {
+    const handleGenerate = async (count = 1) => {
         setLoading(true);
         try {
-            await api.post('/admin/admin-codes', {});
+            await api.post('/admin/admin-codes', { count });
+            showToast(count > 1 ? `Generated ${count} new reference codes!` : 'Generated new reference code!');
             fetchCodes();
         } catch (err: any) {
             setError(err.response?.data?.message || 'Failed to generate code.');
@@ -72,10 +82,41 @@ const AdminCode = () => {
         if (!window.confirm("Permanently revoke and delete this reference code?")) return;
         try {
             await api.delete(`/admin/admin-codes/${id}`);
+            showToast('Reference code revoked.');
             fetchCodes();
         } catch (err: any) {
             setError(err.response?.data?.message || 'Failed to delete code.');
         }
+    };
+
+    const handleBulkRevoke = async () => {
+        if (!selectedCodes.length) return;
+        if (!window.confirm(`Permanently revoke ${selectedCodes.length} selected code(s)?`)) return;
+        try {
+            await Promise.all(selectedCodes.map(id => api.delete(`/admin/admin-codes/${id}`)));
+            setSelectedCodes([]);
+            showToast(`Revoked ${selectedCodes.length} reference code(s).`);
+            fetchCodes();
+        } catch {
+            showToast('Some codes failed to revoke.', 'error');
+        }
+    };
+
+    const handleExportCSV = (subset?: AdminCode[]) => {
+        const list = subset || filteredCodes;
+        if (!list.length) {
+            showToast('No codes to export.', 'error');
+            return;
+        }
+        const rows = list.map(c => ({
+            ID: c.id,
+            Code: c.code,
+            'Created By': c.created_by_name || 'System Admin',
+            'Created Date': c.created_at ? new Date(c.created_at).toLocaleDateString() : '',
+            Status: c.is_used ? 'Voided / Used' : 'Valid Active',
+        }));
+        exportToCSV(`admin_reference_codes_${new Date().toISOString().split('T')[0]}`, rows);
+        showToast(`Exported ${rows.length} reference code(s) to CSV.`);
     };
 
     const copyToClipboard = (code: string, id: number) => {
@@ -102,6 +143,19 @@ const AdminCode = () => {
             (filterStatus === 'Valid' && !c.is_used) || 
             (filterStatus === 'Voided' && c.is_used);
         return matchesSearch && matchesStatus;
+    });
+
+    const tableCtrl = useTableControls<AdminCode>(filteredCodes, {
+        initialPageSize: 10,
+        initialSortKey: 'created_at',
+        initialSortDir: 'desc',
+        getSortValue: (c, key) => {
+            if (key === 'code') return c.code;
+            if (key === 'created_by_name') return c.created_by_name || 'System Admin';
+            if (key === 'created_at') return c.created_at ? new Date(c.created_at).getTime() : 0;
+            if (key === 'is_used') return c.is_used ? 1 : 0;
+            return '';
+        },
     });
 
     const toggleSelectAll = () => {
@@ -145,18 +199,27 @@ const AdminCode = () => {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <button 
-                        onClick={() => alert("Exporting reference codes...")} 
+                        onClick={() => handleExportCSV()} 
                         className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                        title="Export Codes"
+                        title="Export Codes to CSV"
                     >
                         <Download className="w-3.5 h-3.5 text-[#0F766E]" />
-                        <span>Export</span>
+                        <span>Export CSV</span>
                     </button>
 
                     <button 
-                        onClick={handleGenerate}
+                        onClick={() => handleGenerate(5)}
+                        disabled={loading}
+                        className="bg-white border border-teal-200 hover:bg-teal-50 text-[#0F766E] text-xs font-semibold px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    >
+                        <Layers className="w-3.5 h-3.5" />
+                        <span>Bulk +5</span>
+                    </button>
+
+                    <button 
+                        onClick={() => handleGenerate(1)}
                         disabled={loading}
                         className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
@@ -205,6 +268,19 @@ const AdminCode = () => {
 
             {/* Executive Table Container */}
             <div className="exec-table-card">
+                <BulkActionBar
+                    selectedCount={selectedCodes.length}
+                    itemLabel="code(s)"
+                    onClear={() => setSelectedCodes([])}
+                    actions={[
+                        {
+                            label: 'Export Selected CSV',
+                            onClick: () => handleExportCSV(filteredCodes.filter(c => selectedCodes.includes(c.id))),
+                            tone: 'neutral',
+                        },
+                        { label: 'Revoke Selected', onClick: handleBulkRevoke, tone: 'danger' },
+                    ]}
+                />
                 {loading && codes.length === 0 ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Retrieving reference codes...
@@ -279,15 +355,23 @@ const AdminCode = () => {
                                             className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th>Secure Reference Code ↕</th>
-                                    <th>Created By ↕</th>
-                                    <th>Created Date ↕</th>
-                                    <th>Code Status ↕</th>
+                                    <th onClick={() => tableCtrl.toggleSort('code')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Secure Reference Code <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('code')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('created_by_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Created By <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('created_by_name')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('created_at')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Created Date <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('created_at')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('is_used')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Code Status <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('is_used')}</span>
+                                    </th>
                                     <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="text-xs text-slate-700">
-                                {filteredCodes.map((item) => {
+                                {tableCtrl.paginatedItems.map((item) => {
                                     const avatarStyle = getAvatarStyle(item.id);
                                     const initials = getInitials(item.created_by_name);
                                     const isChecked = selectedCodes.includes(item.id);
@@ -363,30 +447,31 @@ const AdminCode = () => {
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <div className="flex items-center gap-2">
-                        <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
-                            <option value="10">10</option>
-                            <option value="20">20</option>
-                            <option value="50">50</option>
-                        </select>
-                        <span>out of {filteredCodes.length} reference codes</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                            <span>Previous</span>
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <span>Next</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
-                </div>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="reference codes"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
             </div>
+
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
         </div>
     );
 };
