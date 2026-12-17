@@ -14,6 +14,8 @@ import {
     StudentHistoryExpandableRow,
 } from '../../components/admin/StudentLoginHistoryPanel';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { TableSkeleton } from '../../components/ui/UiFeedback';
 
 interface Submission {
     id: number;
@@ -50,6 +52,7 @@ const getInitials = (name?: string) => {
 };
 
 const ManageSubmission = () => {
+    const confirm = useConfirm();
     const [submissions, setSubmissions] = useState<Submission[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -150,7 +153,12 @@ const ManageSubmission = () => {
     const getFileUrl = (filePath: string) => getAssetUrl(filePath) || '#';
 
     const deleteSubmission = async (id: number) => {
-        if (!window.confirm("Permanent delete? This will also remove the physical file.")) return;
+        const ok = await confirm({
+            title: 'Delete document submission?',
+            message: 'This will permanently delete the submission record and remove the uploaded physical file.',
+            confirmLabel: 'Delete Permanently',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/documents/delete/${id}`);
             setSubmissions(submissions.filter(sub => sub.id !== id));
@@ -372,9 +380,7 @@ const ManageSubmission = () => {
             {/* Executive Table Container */}
             <div className="exec-table-card">
                 {loading ? (
-                    <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
-                        Loading student document submissions...
-                    </div>
+                    <TableSkeleton rows={6} cols={5} />
                 ) : (
                     <ZoomableTable
                         toolbarLeft={
