@@ -10,6 +10,8 @@ import { ZoomableTable } from '../../components/admin/ZoomableTable';
 import { exportToCSV } from '../../utils/exportCsv';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { TableSkeleton } from '../../components/ui/UiFeedback';
 
 interface AdminCode {
     id: number;
@@ -38,6 +40,7 @@ const getInitials = (name?: string) => {
 };
 
 const AdminCode = () => {
+    const confirm = useConfirm();
     const [codes, setCodes] = useState<AdminCode[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -79,7 +82,12 @@ const AdminCode = () => {
     };
 
     const handleDelete = async (id: number) => {
-        if (!window.confirm("Permanently revoke and delete this reference code?")) return;
+        const ok = await confirm({
+            title: 'Revoke Reference Code?',
+            message: 'Permanently revoke and delete this admin registration code? It will no longer work for sign-up.',
+            confirmLabel: 'Revoke Code',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/admin/admin-codes/${id}`);
             showToast('Reference code revoked.');
@@ -91,7 +99,12 @@ const AdminCode = () => {
 
     const handleBulkRevoke = async () => {
         if (!selectedCodes.length) return;
-        if (!window.confirm(`Permanently revoke ${selectedCodes.length} selected code(s)?`)) return;
+        const ok = await confirm({
+            title: `Revoke ${selectedCodes.length} Reference Code(s)?`,
+            message: `This will permanently revoke and delete ${selectedCodes.length} selected admin registration code(s).`,
+            confirmLabel: `Revoke ${selectedCodes.length} Code(s)`,
+        });
+        if (!ok) return;
         try {
             await Promise.all(selectedCodes.map(id => api.delete(`/admin/admin-codes/${id}`)));
             setSelectedCodes([]);
@@ -282,9 +295,7 @@ const AdminCode = () => {
                     ]}
                 />
                 {loading && codes.length === 0 ? (
-                    <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
-                        Retrieving reference codes...
-                    </div>
+                    <TableSkeleton rows={5} cols={5} />
                 ) : (
                     <ZoomableTable
                         toolbarLeft={
