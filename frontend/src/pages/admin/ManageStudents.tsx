@@ -11,6 +11,8 @@ import {
 import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { TableSkeleton } from '../../components/ui/UiFeedback';
 import CertificateOfCompletionModal from '../../components/CertificateOfCompletionModal';
 import FinalGradeSheetModal from '../../components/FinalGradeSheetModal';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
@@ -101,6 +103,7 @@ const getInitials = (name?: string) => {
 const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const ManageStudents = () => {
+    const confirm = useConfirm();
     const [students, setStudents] = useState<Student[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -248,7 +251,12 @@ const ManageStudents = () => {
     };
 
     const handleDelete = async (id: number) => {
-        if (!window.confirm("Permanently delete this intern account?")) return;
+        const ok = await confirm({
+            title: 'Delete Intern Account?',
+            message: 'Permanently delete this intern account and remove access to MentorLog? This cannot be undone.',
+            confirmLabel: 'Delete Account',
+        });
+        if (!ok) return;
         try {
             const response = await api.delete(`/admin/students/${id}`);
             if (response.data?.success) setStudents(prev => prev.filter(s => s.id !== id));
@@ -476,9 +484,7 @@ const ManageStudents = () => {
                     ]}
                 />
                 {loading ? (
-                    <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
-                        Loading student directory...
-                    </div>
+                    <TableSkeleton rows={6} cols={6} />
                 ) : (
                     <ZoomableTable
                         toolbarLeft={
