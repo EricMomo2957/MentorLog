@@ -3,10 +3,13 @@ import api from '../../services/api';
 import { exportToCSV } from '../../utils/exportCsv';
 import { 
     RefreshCw, Clock, HardDrive, 
-    Download, ChevronLeft, ChevronRight
+    Download, Eye, X
 } from 'lucide-react';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 
 interface AuditLog {
     id: number;
@@ -19,11 +22,7 @@ interface AuditLog {
     profile_pic?: string;
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const pastelAvatarStyles = [
     'bg-purple-100 text-purple-700 border-purple-200',
@@ -48,6 +47,9 @@ const ManageAuditLog = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
     const [filterAction, setFilterAction] = useState<string>("All");
+    const [filterModule, setFilterModule] = useState<string>("All");
+    const [dateRange, setDateRange] = useState<'All' | 'Today' | '7D' | '30D'>('All');
+    const [inspectingLog, setInspectingLog] = useState<AuditLog | null>(null);
     const [selectedLogs, setSelectedLogs] = useState<number[]>([]);
 
     const fetchLogs = async () => {
@@ -79,13 +81,58 @@ const ManageAuditLog = () => {
         }
     };
 
+    const modules = Array.from(new Set(logs.map(l => l.module || 'System'))).sort();
+
     const filteredLogs = logs.filter(log => {
         const matchesSearch = ((log.admin_name || "System").toLowerCase()).includes(searchTerm.toLowerCase()) ||
             (log.details?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
             (log.module?.toLowerCase() || "").includes(searchTerm.toLowerCase());
         const matchesAction = filterAction === 'All' || log.action === filterAction;
-        return matchesSearch && matchesAction;
+        const matchesModule = filterModule === 'All' || (log.module || 'System') === filterModule;
+
+        let matchesDate = true;
+        if (dateRange !== 'All' && log.created_at) {
+            const logTime = new Date(log.created_at).getTime();
+            const now = new Date();
+            if (dateRange === 'Today') {
+                const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+                matchesDate = logTime >= start;
+            } else {
+                const days = dateRange === '7D' ? 7 : 30;
+                matchesDate = logTime >= Date.now() - days * 24 * 60 * 60 * 1000;
+            }
+        }
+
+        return matchesSearch && matchesAction && matchesModule && matchesDate;
     });
+
+    const tableCtrl = useTableControls<AuditLog>(filteredLogs, {
+        initialPageSize: 10,
+        initialSortKey: 'created_at',
+        initialSortDir: 'desc',
+        getSortValue: (l, key) => {
+            if (key === 'created_at') return l.created_at ? new Date(l.created_at).getTime() : 0;
+            if (key === 'admin_name') return l.admin_name || 'System';
+            if (key === 'action') return l.action || '';
+            if (key === 'module') return l.module || '';
+            if (key === 'details') return l.details || '';
+            return '';
+        },
+    });
+
+    const exportAuditSubset = (subset: AuditLog[]) => {
+        if (!subset.length) return;
+        const exportData = subset.map(l => ({
+            ID: l.id,
+            Admin: l.admin_name,
+            Action: l.action,
+            Module: l.module,
+            Details: l.details,
+            'IP Address': l.ip_address,
+            Timestamp: l.created_at
+        }));
+        exportToCSV(`audit_logs_${new Date().toISOString().split('T')[0]}`, exportData);
+    };
 
     const toggleSelectAll = () => {
         if (selectedLogs.length === filteredLogs.length) {
@@ -246,6 +293,18 @@ const ManageAuditLog = () => {
 
             {/* Executive Table Container */}
             <div className="exec-table-card">
+                <BulkActionBar
+                    selectedCount={selectedLogs.length}
+                    itemLabel="audit entry(ies)"
+                    onClear={() => setSelectedLogs([])}
+                    actions={[
+                        {
+                            label: 'Export Selected CSV',
+                            onClick: () => exportAuditSubset(filteredLogs.filter(l => selectedLogs.includes(l.id))),
+                            tone: 'teal',
+                        },
+                    ]}
+                />
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Retrieving security log entries...
@@ -280,6 +339,26 @@ const ManageAuditLog = () => {
                                         </button>
                                     );
                                 })}
+                                <select
+                                    value={filterModule}
+                                    onChange={(e) => setFilterModule(e.target.value)}
+                                    className="bg-white border border-slate-200 rounded-full px-3 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#0F766E] cursor-pointer"
+                                >
+                                    <option value="All">All Modules</option>
+                                    {modules.map((m) => (
+                                        <option key={m} value={m}>{m}</option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={dateRange}
+                                    onChange={(e) => setDateRange(e.target.value as 'All' | 'Today' | '7D' | '30D')}
+                                    className="bg-white border border-slate-200 rounded-full px-3 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#0F766E] cursor-pointer"
+                                >
+                                    <option value="All">All Dates</option>
+                                    <option value="Today">Today</option>
+                                    <option value="7D">Last 7 Days</option>
+                                    <option value="30D">Last 30 Days</option>
+                                </select>
                             </div>
                         }
                         searchValue={searchTerm}
@@ -302,15 +381,26 @@ const ManageAuditLog = () => {
                                             className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th>Timestamp ↕</th>
-                                    <th>Administrator ↕</th>
-                                    <th>Action ↕</th>
-                                    <th>Module ↕</th>
-                                    <th>Action Details ↕</th>
+                                    <th onClick={() => tableCtrl.toggleSort('created_at')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Timestamp <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('created_at')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('admin_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Administrator <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('admin_name')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('action')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Action <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('action')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('module')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Module <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('module')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('details')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Action Details <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('details')}</span>
+                                    </th>
+                                    <th className="text-right">Inspect</th>
                                 </tr>
                             </thead>
                             <tbody className="text-xs text-slate-700">
-                                {filteredLogs.map((log) => {
+                                {tableCtrl.paginatedItems.map((log) => {
                                     const avatarStyle = getAvatarStyle(log.id);
                                     const initials = getInitials(log.admin_name);
                                     const isChecked = selectedLogs.includes(log.id);
@@ -367,9 +457,20 @@ const ManageAuditLog = () => {
 
                                             {/* Details */}
                                             <td className="py-3.5 px-4 max-w-sm">
-                                                <p className="text-slate-600 text-xs italic font-medium leading-snug">
+                                                <p className="text-slate-600 text-xs italic font-medium leading-snug line-clamp-2">
                                                     "{log.details}"
                                                 </p>
+                                            </td>
+
+                                            <td className="py-3.5 px-4 text-right">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setInspectingLog(log)}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 hover:bg-[#0F766E] text-[#0F766E] hover:text-white border border-teal-200 text-[11px] font-semibold transition-all cursor-pointer"
+                                                >
+                                                    <Eye className="w-3 h-3" />
+                                                    <span>Inspect</span>
+                                                </button>
                                             </td>
                                         </tr>
                                     );
@@ -381,30 +482,71 @@ const ManageAuditLog = () => {
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <div className="flex items-center gap-2">
-                        <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
-                            <option value="10">10</option>
-                            <option value="20">20</option>
-                            <option value="50">50</option>
-                        </select>
-                        <span>out of {filteredLogs.length} audit entries</span>
-                    </div>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="audit entries"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
+            </div>
 
-                    <div className="flex items-center gap-1.5">
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                            <span>Previous</span>
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <span>Next</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
+            {/* Audit Log Details Inspector Modal */}
+            {inspectingLog && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+                    <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900">Audit Event Inspector</h3>
+                                <p className="text-xs text-slate-500 font-mono">Log ID #{inspectingLog.id}</p>
+                            </div>
+                            <button
+                                onClick={() => setInspectingLog(null)}
+                                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3 text-xs">
+                            <div className="bg-[#F6F8FB] p-3 rounded-xl border border-slate-200/70">
+                                <span className="text-[10px] font-bold uppercase text-slate-400 block">Actor</span>
+                                <span className="font-bold text-slate-900">{inspectingLog.admin_name || 'System'}</span>
+                            </div>
+                            <div className="bg-[#F6F8FB] p-3 rounded-xl border border-slate-200/70">
+                                <span className="text-[10px] font-bold uppercase text-slate-400 block">Action &amp; Module</span>
+                                <span className="font-bold text-slate-900">{inspectingLog.action} • {inspectingLog.module}</span>
+                            </div>
+                            <div className="bg-[#F6F8FB] p-3 rounded-xl border border-slate-200/70">
+                                <span className="text-[10px] font-bold uppercase text-slate-400 block">Timestamp</span>
+                                <span className="font-mono text-slate-700">{new Date(inspectingLog.created_at).toLocaleString()}</span>
+                            </div>
+                            <div className="bg-[#F6F8FB] p-3 rounded-xl border border-slate-200/70">
+                                <span className="text-[10px] font-bold uppercase text-slate-400 block">Client IP</span>
+                                <span className="font-mono text-slate-700">{inspectingLog.ip_address || 'Recorded internally'}</span>
+                            </div>
+                        </div>
+
+                        <div className="bg-[#F6F8FB] p-3.5 rounded-xl border border-slate-200/70 text-xs">
+                            <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Full Event Details</span>
+                            <p className="text-slate-700 whitespace-pre-wrap leading-relaxed">{inspectingLog.details}</p>
+                        </div>
+
+                        <div className="flex justify-end pt-2 border-t border-slate-100">
+                            <button
+                                onClick={() => setInspectingLog(null)}
+                                className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold cursor-pointer"
+                            >
+                                Close Inspector
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
+            )}
         </div>
     );
 };
