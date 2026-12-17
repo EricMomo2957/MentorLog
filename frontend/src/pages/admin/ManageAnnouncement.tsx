@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { 
     Image, Trash2, Edit3, 
-    Search, Download, Megaphone
+    Search, Download, Megaphone, CheckCircle2, AlertCircle
 } from 'lucide-react';
 import { KpiCard } from '../../components/ui/DashboardWidgets';
+import { exportToCSV } from '../../utils/exportCsv';
+import { getAssetUrl } from '../../utils/assetUrl';
 
 interface Announcement {
     id: number;
@@ -22,6 +24,12 @@ const ManageAnnouncement = () => {
     const [loading, setLoading] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
 
     const fetchAnnouncements = async () => {
         try {
@@ -47,9 +55,13 @@ const ManageAnnouncement = () => {
         if (!window.confirm("Delete this announcement permanently?")) return;
         try {
             const res = await api.delete(`/announcements/delete/${id}`);
-            if (res.data?.success) fetchAnnouncements();
+            if (res.data?.success) {
+                showToast('Bulletin deleted.');
+                fetchAnnouncements();
+            }
         } catch (error) {
             console.error("Delete failed", error);
+            showToast('Failed to delete bulletin.', 'error');
         }
     };
 
@@ -72,21 +84,35 @@ const ManageAnnouncement = () => {
                 : await api.post(endpoint, formData);
 
             if (res.data?.success) {
+                const wasEditing = !!editingId;
                 setTitle(''); setContent(''); setImage(null); setEditingId(null);
+                showToast(wasEditing ? 'Bulletin updated!' : 'New bulletin published!');
                 fetchAnnouncements();
             }
         } catch (error) {
             console.error("Operation failed", error);
+            showToast('Failed to save bulletin.', 'error');
         } finally {
             setLoading(false);
         }
     };
 
-    const getImageUrl = (urlPath: string) => {
-        if (!urlPath) return '';
-        if (urlPath.startsWith('http')) return urlPath;
-        const clean = urlPath.replace(/\\/g, '/');
-        return clean.startsWith('/') ? `http://localhost:5000${clean}` : `http://localhost:5000/${clean}`;
+    const getImageUrl = (urlPath: string) => getAssetUrl(urlPath);
+
+    const handleExportCSV = () => {
+        if (!filteredAnnouncements.length) {
+            showToast('No bulletins to export.', 'error');
+            return;
+        }
+        const rows = filteredAnnouncements.map((a) => ({
+            ID: a.id,
+            Title: a.title,
+            Content: a.content,
+            'Has Banner': a.image_url ? 'Yes' : 'No',
+            Published: a.created_at ? new Date(a.created_at).toLocaleDateString() : '',
+        }));
+        exportToCSV(`office_bulletins_${new Date().toISOString().split('T')[0]}`, rows);
+        showToast(`Exported ${rows.length} bulletin(s) to CSV.`);
     };
 
     const filteredAnnouncements = announcements.filter(a => 
@@ -121,11 +147,11 @@ const ManageAnnouncement = () => {
 
                 <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => alert("Exporting announcements...")} 
+                        onClick={handleExportCSV} 
                         className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5" />
-                        <span>Export Bulletins</span>
+                        <span>Export CSV</span>
                     </button>
                 </div>
             </div>
@@ -204,7 +230,7 @@ const ManageAnnouncement = () => {
                         <button 
                             type="submit"
                             disabled={loading}
-                            className={`flex-1 ${editingId ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-semibold text-xs py-2.5 rounded-lg transition-all shadow-xs disabled:opacity-50`}
+                            className={`flex-1 ${editingId ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#0F766E] hover:bg-[#134E4A]'} text-white font-semibold text-xs py-2.5 rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer`}
                         >
                             {loading ? 'Processing...' : editingId ? 'Update Post' : 'Publish Bulletin'}
                         </button>
@@ -277,6 +303,19 @@ const ManageAnnouncement = () => {
                     )}
                 </div>
             </div>
+
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
         </div>
     );
 };
