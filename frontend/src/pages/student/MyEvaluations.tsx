@@ -67,6 +67,39 @@ const MyEvaluations = () => {
     const midtermEval = evaluations.find(e => e.evaluation_type === 'Midterm');
     const finalEval = evaluations.find(e => e.evaluation_type === 'Final');
 
+    const handlePrintScorecard = (ev: EvaluationRecord) => {
+        const w = window.open('', '_blank', 'width=720,height=640');
+        if (!w) return;
+        const internName = userProfile?.full_name || localStorage.getItem('userName') || 'Student Intern';
+        w.document.write(`
+            <html><head><title>${ev.evaluation_type} Evaluation Scorecard - ${internName}</title>
+            <style>
+                body { font-family: system-ui, -apple-system, sans-serif; padding: 32px; color: #0f172a; }
+                h1 { margin: 0; font-size: 20px; color: #134E4A; }
+                .sub { color: #64748b; font-size: 13px; margin-bottom: 20px; }
+                .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+                .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; }
+                .label { font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 700; }
+                .val { font-size: 18px; font-weight: 800; color: #0F766E; margin-top: 4px; }
+                .remarks { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-top: 16px; font-size: 13px; }
+            </style></head><body>
+            <h1>MentorLog OJT ${ev.evaluation_type} Evaluation Scorecard</h1>
+            <div class="sub">Intern: <strong>${internName}</strong> • Evaluated by ${ev.evaluator_name || 'Supervisor'} on ${new Date(ev.created_at).toLocaleDateString()}</div>
+            <div class="grid">
+                <div class="card"><div class="label">Professionalism</div><div class="val">${ev.professionalism} / 5.0</div></div>
+                <div class="card"><div class="label">Technical Skills</div><div class="val">${ev.technical_skills} / 5.0</div></div>
+                <div class="card"><div class="label">Punctuality &amp; DTR</div><div class="val">${ev.punctuality} / 5.0</div></div>
+                <div class="card"><div class="label">Communication</div><div class="val">${ev.communication} / 5.0</div></div>
+            </div>
+            <div class="card"><div class="label">Overall Composite Rating</div><div class="val">${Number(ev.overall_score).toFixed(2)} / 5.00</div></div>
+            <div class="remarks"><strong>Supervisor Comments:</strong><br/><br/>${ev.comments || 'No additional remarks.'}</div>
+            </body></html>
+        `);
+        w.document.close();
+        w.focus();
+        w.print();
+    };
+
     const ScorecardCard = ({ 
         title, 
         evalRecord, 
@@ -147,8 +180,18 @@ const MyEvaluations = () => {
             </div>
 
             {evalRecord && (
-                <div className="text-[10px] font-mono text-slate-500 text-right pt-1 border-t border-slate-100">
-                    Evaluated by {evalRecord.evaluator_name || 'Supervisor'} on {new Date(evalRecord.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <span className="text-[10px] font-mono text-slate-500">
+                        Evaluated by {evalRecord.evaluator_name || 'Supervisor'} on {new Date(evalRecord.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => handlePrintScorecard(evalRecord)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 hover:bg-[#0F766E] text-[#0F766E] hover:text-white border border-teal-200 text-[11px] font-semibold transition-all cursor-pointer"
+                    >
+                        <Printer className="w-3 h-3" />
+                        <span>Print</span>
+                    </button>
                 </div>
             )}
         </div>
@@ -254,7 +297,7 @@ const MyEvaluations = () => {
                     <div className="w-full bg-slate-200/80 h-3 rounded-full overflow-hidden p-0.5">
                         <div 
                             className={`h-full rounded-full transition-all duration-700 ${
-                                isCompletionReached ? 'bg-amber-500' : 'bg-blue-600'
+                                isCompletionReached ? 'bg-amber-500' : 'bg-[#0F766E]'
                             }`}
                             style={{ width: `${completionPercent}%` }}
                         ></div>
@@ -267,7 +310,7 @@ const MyEvaluations = () => {
                 <ScorecardCard
                     title="Midterm Evaluation"
                     evalRecord={midtermEval}
-                    badgeBg="bg-blue-50 text-blue-800 border-blue-300"
+                    badgeBg="bg-teal-50 text-[#0F766E] border-teal-300"
                 />
 
                 <ScorecardCard
