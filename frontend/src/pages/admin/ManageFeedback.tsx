@@ -7,6 +7,8 @@ import { exportToCSV } from '../../utils/exportCsv';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { TableSkeleton } from '../../components/ui/UiFeedback';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
     HistoryToggleButton,
@@ -45,6 +47,7 @@ const getInitials = (name?: string) => {
 };
 
 const ManageFeedback = () => {
+    const confirm = useConfirm();
     const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -76,7 +79,12 @@ const ManageFeedback = () => {
     useEffect(() => { fetchFeedbacks(); }, []);
 
     const deleteFeedback = async (id: number) => {
-        if (!window.confirm("Delete this feedback entry?")) return;
+        const ok = await confirm({
+            title: 'Delete Feedback Entry?',
+            message: 'This student feedback review will be permanently removed.',
+            confirmLabel: 'Delete Feedback',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/feedback/${id}`);
             setFeedbacks(feedbacks.filter(f => f.id !== id));
@@ -134,7 +142,12 @@ const ManageFeedback = () => {
 
     const handleBulkDelete = async () => {
         if (!selectedFeedbacks.length) return;
-        if (!window.confirm(`Permanently delete ${selectedFeedbacks.length} feedback entry(ies)?`)) return;
+        const ok = await confirm({
+            title: `Delete ${selectedFeedbacks.length} Feedback Entry(ies)?`,
+            message: `Permanently delete ${selectedFeedbacks.length} selected feedback entry(ies)? This cannot be undone.`,
+            confirmLabel: `Delete ${selectedFeedbacks.length} Entry(ies)`,
+        });
+        if (!ok) return;
         try {
             await Promise.all(selectedFeedbacks.map((id) => api.delete(`/feedback/${id}`)));
             setFeedbacks((prev) => prev.filter((f) => !selectedFeedbacks.includes(f.id)));
@@ -291,9 +304,7 @@ const ManageFeedback = () => {
                     ]}
                 />
                 {loading ? (
-                    <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
-                        Analyzing student feedback...
-                    </div>
+                    <TableSkeleton rows={5} cols={5} />
                 ) : (
                     <ZoomableTable
                         toolbarLeft={
