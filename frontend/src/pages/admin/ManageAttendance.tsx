@@ -20,6 +20,7 @@ import {
     StudentHistoryExpandableRow,
 } from '../../components/admin/StudentLoginHistoryPanel';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { TableSkeleton } from '../../components/ui/UiFeedback';
 
 interface AttendanceRecord {
     id: number;
@@ -626,9 +627,7 @@ const ManageAttendance = () => {
                     ]}
                 />
                 {loading ? (
-                    <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
-                        Synchronizing time logs...
-                    </div>
+                    <TableSkeleton rows={6} cols={6} />
                 ) : filteredRecords.length === 0 ? (
                     <div className="py-16 text-center text-slate-400 text-xs font-medium">
                         No attendance records found matching your filters.
