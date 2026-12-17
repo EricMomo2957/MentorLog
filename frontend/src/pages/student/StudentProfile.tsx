@@ -2,6 +2,9 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '../../services/api';
 import { exportToCSV } from '../../utils/exportCsv';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
 import {
     User,
     Mail,
@@ -122,11 +125,7 @@ const getInitials = (name?: string) => {
     return name.slice(0, 2).toUpperCase();
 };
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const formatDateShort = (dateStr?: string) => {
     if (!dateStr) return 'Not Set';
@@ -237,6 +236,12 @@ const StudentProfile = () => {
     const [pwSaving, setPwSaving] = useState(false);
     const [pwError, setPwError] = useState('');
     const [pwSuccess, setPwSuccess] = useState('');
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
 
     const calculateAge = (dobString: string): string => {
         if (!dobString) return '';
@@ -440,18 +445,18 @@ const StudentProfile = () => {
             });
 
             if (res.data?.success) {
-                alert('Profile updated successfully!');
+                showToast('Profile updated successfully!');
                 setIsEditModalOpen(false);
                 setSelectedFile(null);
                 setPreviewUrl(null);
                 window.dispatchEvent(new Event('profileUpdated'));
                 await fetchProfile();
             } else {
-                alert(res.data?.message || 'Update failed.');
+                showToast(res.data?.message || 'Update failed.', 'error');
             }
         } catch (err) {
             console.error('Update Error:', err);
-            alert('Failed to update profile.');
+            showToast('Failed to update profile.', 'error');
         } finally {
             setIsSaving(false);
         }
@@ -473,12 +478,13 @@ const StudentProfile = () => {
 
         setPwSaving(true);
         try {
-            const res = await api.put('/auth/profile', {
+            const res = await api.put('/auth/change-password', {
                 current_password: pwForm.current_password,
                 new_password: pwForm.new_password,
             });
             if (res.data?.success) {
                 setPwSuccess('Password updated successfully!');
+                showToast('Account password updated!');
                 setPwForm({ current_password: '', new_password: '', confirm_password: '' });
                 setTimeout(() => {
                     setIsPasswordModalOpen(false);
@@ -496,7 +502,7 @@ const StudentProfile = () => {
 
     const handleDownloadPic = () => {
         if (!profile?.profile_pic) {
-            alert('No profile picture uploaded yet.');
+            showToast('No profile picture uploaded yet.', 'error');
             return;
         }
         const imgUrl = getFullPicUrl(profile.profile_pic);
@@ -544,6 +550,29 @@ const StudentProfile = () => {
             (l) => (l.status || '').toLowerCase() === shiftFilter.toLowerCase()
         );
     }, [shiftLogs, loginOnlyShifts, shiftFilter]);
+
+    const shiftTableCtrl = useTableControls<ShiftHistoryLog>(filteredShiftLogs, {
+        initialPageSize: 10,
+        initialSortKey: 'date',
+        initialSortDir: 'desc',
+        getSortValue: (l, key) => {
+            if (key === 'date') return l.date ? new Date(l.date).getTime() : 0;
+            if (key === 'total_hours') return Number(l.total_hours) || 0;
+            if (key === 'status') return l.status || '';
+            return '';
+        },
+    });
+
+    const accountTableCtrl = useTableControls<AccountActivityLog>(accountLogs, {
+        initialPageSize: 10,
+        initialSortKey: 'created_at',
+        initialSortDir: 'desc',
+        getSortValue: (a, key) => {
+            if (key === 'created_at') return a.created_at ? new Date(a.created_at).getTime() : 0;
+            if (key === 'action') return a.action || '';
+            return '';
+        },
+    });
 
     const handleExportHistory = () => {
         if (historyTab === 'shifts') {
@@ -713,7 +742,7 @@ const StudentProfile = () => {
                             className="w-24 h-24 rounded-full object-cover border-4 border-slate-100 shadow-sm"
                         />
                     ) : (
-                        <div className="w-24 h-24 rounded-full border-4 border-blue-100 bg-[#EBF3FF] text-[#2563EB] font-extrabold text-2xl flex items-center justify-center shadow-xs">
+                        <div className="w-24 h-24 rounded-full border-4 border-teal-100 bg-teal-50 text-[#0F766E] font-extrabold text-2xl flex items-center justify-center shadow-xs">
                             {getInitials(profile?.full_name)}
                         </div>
                     )}
@@ -773,10 +802,31 @@ const StudentProfile = () => {
                 </div>
             </div>
 
+            {/* Quick Section Jump Navigation Pills */}
+            <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 shadow-2xs">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mr-1">Jump to:</span>
+                {[
+                    { id: 'sec-personal', label: '1. Personal Info' },
+                    { id: 'sec-contact', label: '2. Contact & Demography' },
+                    { id: 'sec-academic', label: '3. Academic Track' },
+                    { id: 'sec-account', label: '4. Account & Password' },
+                    { id: 'sec-history', label: '5. Login & Logout History' },
+                ].map((s) => (
+                    <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                        className="px-3 py-1 rounded-full bg-[#F6F8FB] hover:bg-teal-50 text-slate-700 hover:text-[#0F766E] border border-slate-200/80 hover:border-teal-200 text-[11px] font-semibold transition-all cursor-pointer"
+                    >
+                        {s.label}
+                    </button>
+                ))}
+            </div>
+
             {/* 4 Core Registration Sections Grid: Personal Identification, Contact & Demography, Academic Track, Account Credentials & Role */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* 1. PERSONAL IDENTIFICATION */}
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-5">
+                <div id="sec-personal" className="scroll-mt-20 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-5">
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F766E]">
                             <User className="w-4 h-4" /> 1. Personal Identification
@@ -837,7 +887,7 @@ const StudentProfile = () => {
                 </div>
 
                 {/* 2. CONTACT & DEMOGRAPHY */}
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-5">
+                <div id="sec-contact" className="scroll-mt-20 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-5">
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB]">
                             <Mail className="w-4 h-4" /> 2. Contact &amp; Demography
@@ -921,7 +971,7 @@ const StudentProfile = () => {
                 </div>
 
                 {/* 3. ACADEMIC TRACK */}
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-5">
+                <div id="sec-academic" className="scroll-mt-20 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-5">
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-600">
                             <School className="w-4 h-4" /> 3. Academic Track
@@ -978,7 +1028,7 @@ const StudentProfile = () => {
                 </div>
 
                 {/* 4. ACCOUNT CREDENTIALS & ROLE */}
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-5">
+                <div id="sec-account" className="scroll-mt-20 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-5">
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-800">
                             <KeyRound className="w-4 h-4 text-[#0F766E]" /> 4. Account Credentials &amp; Role
@@ -1151,7 +1201,7 @@ const StudentProfile = () => {
             </div>
 
             {/* 7. LOGIN & LOGOUT HISTORY SECTION (Bottom Full-Width Executive Table) */}
-            <div className="exec-table-card">
+            <div id="sec-history" className="scroll-mt-20 exec-table-card">
                 {/* Header & Summary Strip */}
                 <div className="px-6 py-4 bg-white border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
@@ -1278,8 +1328,8 @@ const StudentProfile = () => {
                                 </tr>
                             </thead>
                             <tbody className="text-slate-700">
-                                {filteredShiftLogs.length > 0 ? (
-                                    filteredShiftLogs.map((log, idx) => {
+                                {shiftTableCtrl.paginatedItems.length > 0 ? (
+                                    shiftTableCtrl.paginatedItems.map((log, idx) => {
                                         const d = formatDateWithDay(log.date);
                                         const hrs = Number(log.total_hours || 0);
                                         const hasLogin = Boolean(log.clock_in) && log.clock_in !== '---';
@@ -1381,8 +1431,8 @@ const StudentProfile = () => {
                                 </tr>
                             </thead>
                             <tbody className="text-slate-700">
-                                {accountLogs.length > 0 ? (
-                                    accountLogs.map((item, idx) => {
+                                {accountTableCtrl.paginatedItems.length > 0 ? (
+                                    accountTableCtrl.paginatedItems.map((item, idx) => {
                                         const isLogin = (item.action || '').toUpperCase() === 'LOGIN';
                                         return (
                                             <tr key={`${item.id}-${idx}`}>
@@ -1427,33 +1477,45 @@ const StudentProfile = () => {
                     </ZoomableTable>
                 )}
 
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <span>
-                        Displaying{' '}
-                        <strong className="text-slate-700">
-                            {historyTab === 'shifts' ? filteredShiftLogs.length : accountLogs.length}
-                        </strong>{' '}
-                        {historyTab === 'shifts' ? 'shift attendance entries' : 'portal sign-in/sign-out events'}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45"
-                            disabled
-                        >
-                            Previous
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">
-                            1
-                        </button>
-                        <button
-                            className="px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45"
-                            disabled
-                        >
-                            Next
-                        </button>
-                    </div>
-                </div>
+                {historyTab === 'shifts' ? (
+                    <TablePaginationFooter
+                        page={shiftTableCtrl.page}
+                        totalPages={shiftTableCtrl.totalPages}
+                        pageSize={shiftTableCtrl.pageSize}
+                        totalItems={shiftTableCtrl.totalItems}
+                        startIndex={shiftTableCtrl.startIndex}
+                        endIndex={shiftTableCtrl.endIndex}
+                        itemLabel="shift attendance entries"
+                        onPageChange={shiftTableCtrl.setPage}
+                        onPageSizeChange={shiftTableCtrl.setPageSize}
+                    />
+                ) : (
+                    <TablePaginationFooter
+                        page={accountTableCtrl.page}
+                        totalPages={accountTableCtrl.totalPages}
+                        pageSize={accountTableCtrl.pageSize}
+                        totalItems={accountTableCtrl.totalItems}
+                        startIndex={accountTableCtrl.startIndex}
+                        endIndex={accountTableCtrl.endIndex}
+                        itemLabel="portal sign-in/sign-out events"
+                        onPageChange={accountTableCtrl.setPage}
+                        onPageSizeChange={accountTableCtrl.setPageSize}
+                    />
+                )}
             </div>
+
+            {toast && (
+                <div
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+                        toast.type === 'error'
+                            ? 'bg-rose-50 border-rose-200 text-rose-800'
+                            : 'bg-[#134E4A] border-teal-700 text-white'
+                    }`}
+                >
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-teal-300" />}
+                    <span>{toast.message}</span>
+                </div>
+            )}
 
             {/* --- CHANGE PASSWORD MODAL --- */}
             {isPasswordModalOpen && (
@@ -2009,7 +2071,7 @@ const StudentProfile = () => {
                                 <button
                                     type="submit"
                                     disabled={isSaving}
-                                    className="px-6 py-2.5 bg-[#2563EB] text-white font-bold text-xs rounded-xl hover:bg-blue-700 transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+                                    className="px-6 py-2.5 bg-[#0F766E] text-white font-bold text-xs rounded-xl hover:bg-[#134E4A] transition-all shadow-xs disabled:opacity-50 cursor-pointer"
                                 >
                                     {isSaving ? 'Saving Profile...' : 'Save Profile Changes'}
                                 </button>
