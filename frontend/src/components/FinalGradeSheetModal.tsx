@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { Download, X, FileSpreadsheet, Loader2 } from 'lucide-react';
 import api from '../services/api';
 // @ts-ignore
@@ -134,7 +134,7 @@ export const FinalGradeSheetModal = ({
                         <button
                             onClick={handleDownloadPDF}
                             disabled={isExporting || loading}
-                            className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                         >
                             {isExporting ? (
                                 <>
@@ -162,7 +162,7 @@ export const FinalGradeSheetModal = ({
                 <div className="p-6 bg-slate-50 overflow-y-auto">
                     {loading ? (
                         <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-400">
-                            <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+                            <Loader2 className="w-8 h-8 animate-spin text-[#0F766E]" />
                             <p className="text-xs font-semibold">Computing weighted practicum grade components...</p>
                         </div>
                     ) : data ? (
@@ -170,7 +170,7 @@ export const FinalGradeSheetModal = ({
                             
                             {/* University Header */}
                             <div className="text-center pb-4 border-b border-slate-200 space-y-1">
-                                <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-widest block font-mono">
+                                <span className="text-[10px] font-bold text-[#0F766E] uppercase tracking-widest block font-mono">
                                     Official Practicum Grading Document
                                 </span>
                                 <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight font-serif">
@@ -270,7 +270,7 @@ export const FinalGradeSheetModal = ({
                                         </tr>
                                     </tbody>
                                     <tfoot>
-                                        <tr className="bg-indigo-50/80 font-bold border-t-2 border-indigo-200 text-indigo-950">
+                                        <tr className="bg-teal-50/80 font-bold border-t-2 border-teal-200 text-indigo-950">
                                             <td colSpan={3} className="p-3 text-right uppercase tracking-wider text-[11px]">
                                                 Total Weighted Numerical Grade:
                                             </td>
