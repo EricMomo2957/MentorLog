@@ -4,8 +4,11 @@ import { getAdminSettings } from '../admin/AdminSettings';
 import { 
     UploadCloud, FileText, ShieldCheck, 
     X, CheckCircle2, AlertTriangle, 
-    FileUp, Clock, AlertCircle, RefreshCw, Eye, Paperclip
+    FileUp, Clock, AlertCircle, RefreshCw, Eye, Paperclip, ExternalLink
 } from 'lucide-react';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
 
 interface SubmissionItem {
     id: number;
@@ -38,14 +41,13 @@ const StudentSubmission = () => {
     const [status, setStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');
     const [mySubmissions, setMySubmissions] = useState<SubmissionItem[]>([]);
     const [loadingSubmissions, setLoadingSubmissions] = useState(true);
+    const [previewSubmission, setPreviewSubmission] = useState<SubmissionItem | null>(null);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null);
 
-    const getFullFileUrl = (filePath: string) => {
-        if (!filePath) return '#';
-        if (filePath.startsWith('http')) return filePath;
-        const cleanPath = filePath.replace(/\\/g, '/');
-        return cleanPath.startsWith('/') ? `http://localhost:5000${cleanPath}` : `http://localhost:5000/${cleanPath}`;
-    };
+    const getFullFileUrl = (filePath: string) => getAssetUrl(filePath) || '#';
+
+    const isImageUrl = (url: string) => /\.(png|jpe?g|webp|gif)$/i.test(url.split('?')[0]);
+    const isPdfUrl = (url: string) => /\.pdf$/i.test(url.split('?')[0]);
 
     const fetchMySubmissions = useCallback(async () => {
         try {
@@ -131,6 +133,18 @@ const StudentSubmission = () => {
     const approvedRequiredCount = requiredItems.filter(r => approvedTypes.has(r.type)).length;
     const compliancePercent = Math.round((approvedRequiredCount / requiredItems.length) * 100);
 
+    const tableCtrl = useTableControls<SubmissionItem>(mySubmissions, {
+        initialPageSize: 10,
+        initialSortKey: 'submitted_at',
+        initialSortDir: 'desc',
+        getSortValue: (s, key) => {
+            if (key === 'document_type') return s.document_type || '';
+            if (key === 'submitted_at') return s.submitted_at ? new Date(s.submitted_at).getTime() : 0;
+            if (key === 'status') return s.status || '';
+            return '';
+        },
+    });
+
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
             {/* Toast System */}
@@ -186,7 +200,7 @@ const StudentSubmission = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                            <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                            <ShieldCheck className="w-4 h-4 text-[#0F766E]" />
                             Academic Practicum Requirements Checklist
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5">
@@ -195,7 +209,7 @@ const StudentSubmission = () => {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <span className="text-xs font-mono font-bold text-indigo-900 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200">
+                        <span className="text-xs font-mono font-bold text-[#134E4A] bg-teal-50 px-3 py-1 rounded-full border border-teal-200">
                             {approvedRequiredCount} of {requiredItems.length} Required Verified ({compliancePercent}%)
                         </span>
                     </div>
@@ -205,7 +219,7 @@ const StudentSubmission = () => {
                 <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-200">
                     <div 
                         className={`h-full rounded-full transition-all duration-700 ${
-                            compliancePercent === 100 ? 'bg-emerald-500' : 'bg-indigo-600'
+                            compliancePercent === 100 ? 'bg-emerald-500' : 'bg-[#0F766E]'
                         }`}
                         style={{ width: `${compliancePercent}%` }}
                     ></div>
@@ -224,7 +238,7 @@ const StudentSubmission = () => {
                                 key={req.type}
                                 onClick={() => setDocType(req.type)}
                                 className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-start justify-between gap-2 ${
-                                    docType === req.type ? 'ring-2 ring-indigo-500 bg-indigo-50/40 border-indigo-300' :
+                                    docType === req.type ? 'ring-2 ring-[#0F766E] bg-teal-50/50 border-teal-300' :
                                     isApproved ? 'bg-emerald-50/50 border-emerald-200' :
                                     isRejected ? 'bg-rose-50/50 border-rose-200' :
                                     isPending ? 'bg-amber-50/50 border-amber-200' :
@@ -271,7 +285,7 @@ const StudentSubmission = () => {
                 <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4 h-fit sticky top-20">
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-2">
-                            <FileUp className="w-4 h-4 text-indigo-600" />
+                            <FileUp className="w-4 h-4 text-[#0F766E]" />
                             <h3 className="text-sm font-bold text-slate-900">Upload to Document Vault</h3>
                         </div>
                         <span className="text-[10px] font-mono text-slate-400 font-bold">PDF, DOCX, PNG (Max 10MB)</span>
@@ -296,14 +310,14 @@ const StudentSubmission = () => {
                         <div className="space-y-1.5">
                             <label className="font-bold text-slate-700 block">Choose Document File</label>
                             {!file ? (
-                                <label className="group relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-indigo-200 rounded-xl bg-indigo-50/20 hover:bg-indigo-50/50 hover:border-indigo-400 transition-all cursor-pointer">
+                                <label className="group relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-teal-200 rounded-xl bg-teal-50/20 hover:bg-teal-50/50 hover:border-[#0F766E] transition-all cursor-pointer">
                                     <div className="flex flex-col items-center justify-center space-y-2 text-center p-4">
-                                        <div className="p-2.5 bg-white rounded-full border border-indigo-200 group-hover:scale-105 transition-transform shadow-2xs">
-                                            <UploadCloud className="w-5 h-5 text-indigo-600" />
+                                        <div className="p-2.5 bg-white rounded-full border border-teal-200 group-hover:scale-105 transition-transform shadow-2xs">
+                                            <UploadCloud className="w-5 h-5 text-[#0F766E]" />
                                         </div>
                                         <div>
-                                            <p className="text-xs font-bold text-indigo-950">Click or drag document to upload</p>
-                                            <p className="text-[10px] text-indigo-700/70 mt-0.5">Scanned PDF or clean document format</p>
+                                            <p className="text-xs font-bold text-[#134E4A]">Click or drag document to upload</p>
+                                            <p className="text-[10px] text-[#0F766E]/70 mt-0.5">Scanned PDF or clean document format</p>
                                         </div>
                                     </div>
                                     <input 
@@ -313,20 +327,20 @@ const StudentSubmission = () => {
                                     />
                                 </label>
                             ) : (
-                                <div className="p-3 bg-indigo-50/80 border border-indigo-200 rounded-xl flex items-center gap-3">
-                                    <div className="w-9 h-9 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold shrink-0 shadow-2xs">
+                                <div className="p-3 bg-teal-50/80 border border-teal-200 rounded-xl flex items-center gap-3">
+                                    <div className="w-9 h-9 bg-[#0F766E] rounded-lg flex items-center justify-center text-white font-bold shrink-0 shadow-2xs">
                                         <FileText className="w-4 h-4" />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-xs font-bold text-indigo-950 truncate">{file.name}</p>
-                                        <p className="text-[10px] text-indigo-700 font-mono">
+                                        <p className="text-xs font-bold text-[#134E4A] truncate">{file.name}</p>
+                                        <p className="text-[10px] text-[#0F766E] font-mono">
                                             {(file.size / 1024).toFixed(1)} KB • Ready to submit
                                         </p>
                                     </div>
                                     <button 
                                         type="button"
                                         onClick={() => setFile(null)}
-                                        className="p-1 hover:bg-indigo-200 rounded-md text-indigo-700 transition-colors"
+                                        className="p-1 hover:bg-teal-200 rounded-md text-[#0F766E] transition-colors cursor-pointer"
                                     >
                                         <X className="w-4 h-4" />
                                     </button>
@@ -352,7 +366,7 @@ const StudentSubmission = () => {
                             className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer ${
                                 status === 'success' ? 'bg-emerald-600 text-white' : 
                                 status === 'error' ? 'bg-rose-600 text-white' :
-                                'bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50'
+                                'bg-[#0F766E] hover:bg-[#134E4A] text-white disabled:opacity-50'
                             }`}
                         >
                             {status === 'uploading' ? (
@@ -372,30 +386,36 @@ const StudentSubmission = () => {
                     </form>
                 </div>
 
-                {/* Right: Student Document Vault Table */}
-                <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col">
-                    <div className="p-4 border-b border-slate-100 bg-slate-50/80 flex justify-between items-center">
+                {/* Right: Student Document Vault Executive Table */}
+                <div className="lg:col-span-7 exec-table-card flex flex-col">
+                    <div className="p-4 border-b border-slate-100 bg-white flex justify-between items-center">
                         <div>
                             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                                My Vault Submissions & Review Status
+                                My Vault Submissions &amp; Review Status
                             </h3>
                             <p className="text-[11px] text-slate-500">{mySubmissions.length} Total Submissions Recorded</p>
                         </div>
                     </div>
 
                     <div className="overflow-x-auto flex-1">
-                        <table className="w-full text-left border-collapse text-xs">
+                        <table className="exec-table text-left text-xs">
                             <thead>
-                                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                    <th className="py-3 px-4">Document Details</th>
-                                    <th className="py-3 px-4">Submitted Date</th>
-                                    <th className="py-3 px-4 text-center">Status</th>
-                                    <th className="py-3 px-4 text-right">Actions</th>
+                                <tr>
+                                    <th onClick={() => tableCtrl.toggleSort('document_type')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Document Details <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('document_type')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('submitted_at')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Submitted Date <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('submitted_at')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('status')} className="text-center cursor-pointer select-none hover:text-teal-200">
+                                        Status <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('status')}</span>
+                                    </th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-slate-700">
-                                {mySubmissions.length > 0 ? (
-                                    mySubmissions.map((sub) => {
+                            <tbody className="text-slate-700">
+                                {tableCtrl.paginatedItems.length > 0 ? (
+                                    tableCtrl.paginatedItems.map((sub) => {
                                         const isApproved = sub.status?.toLowerCase() === 'approved';
                                         const isRejected = sub.status?.toLowerCase() === 'rejected' || sub.status?.toLowerCase() === 'needs revision';
 
@@ -436,15 +456,14 @@ const StudentSubmission = () => {
 
                                                 <td className="py-3.5 px-4 text-right">
                                                     <div className="flex items-center justify-end gap-2">
-                                                        <a 
-                                                            href={getFullFileUrl(sub.file_path)} 
-                                                            target="_blank" 
-                                                            rel="noopener noreferrer"
-                                                            className="p-1.5 text-indigo-600 hover:bg-indigo-50 border border-indigo-200 rounded-lg transition-colors inline-flex items-center gap-1 text-[11px] font-bold"
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setPreviewSubmission(sub)}
+                                                            className="p-1.5 px-2.5 text-[#0F766E] hover:bg-teal-50 border border-teal-200 rounded-full transition-colors inline-flex items-center gap-1 text-[11px] font-bold cursor-pointer"
                                                         >
                                                             <Eye className="w-3.5 h-3.5" />
-                                                            <span>View</span>
-                                                        </a>
+                                                            <span>Preview</span>
+                                                        </button>
                                                         {isRejected && (
                                                             <button
                                                                 onClick={() => {
@@ -472,8 +491,81 @@ const StudentSubmission = () => {
                             </tbody>
                         </table>
                     </div>
+                    <TablePaginationFooter
+                        page={tableCtrl.page}
+                        totalPages={tableCtrl.totalPages}
+                        pageSize={tableCtrl.pageSize}
+                        totalItems={tableCtrl.totalItems}
+                        startIndex={tableCtrl.startIndex}
+                        endIndex={tableCtrl.endIndex}
+                        itemLabel="submissions"
+                        onPageChange={tableCtrl.setPage}
+                        onPageSizeChange={tableCtrl.setPageSize}
+                    />
                 </div>
             </div>
+
+            {/* Inline Document Preview Modal */}
+            {previewSubmission && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+                    onClick={() => setPreviewSubmission(null)}
+                >
+                    <div
+                        className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-5 shadow-2xl space-y-4 max-h-[90vh] flex flex-col"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900">{previewSubmission.document_type}</h3>
+                                <p className="text-xs text-slate-500">
+                                    Submitted {new Date(previewSubmission.submitted_at).toLocaleDateString()}
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <a
+                                    href={getFullFileUrl(previewSubmission.file_path)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold"
+                                >
+                                    <ExternalLink className="w-3.5 h-3.5" />
+                                    <span>Open Original</span>
+                                </a>
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewSubmission(null)}
+                                    className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="flex-1 min-h-[380px] bg-[#F6F8FB] rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center">
+                            {isImageUrl(previewSubmission.file_path) ? (
+                                <img
+                                    src={getFullFileUrl(previewSubmission.file_path)}
+                                    alt={previewSubmission.document_type}
+                                    className="max-h-[65vh] w-auto object-contain"
+                                />
+                            ) : isPdfUrl(previewSubmission.file_path) ? (
+                                <iframe
+                                    src={getFullFileUrl(previewSubmission.file_path)}
+                                    title={previewSubmission.document_type}
+                                    className="w-full h-[65vh] border-0"
+                                />
+                            ) : (
+                                <div className="text-center p-8 space-y-2 text-xs text-slate-500">
+                                    <FileText className="w-10 h-10 text-slate-300 mx-auto" />
+                                    <p className="font-semibold text-slate-700">Inline preview is available for PDF &amp; image files.</p>
+                                    <p>Click "Open Original" above to download or view this document.</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
