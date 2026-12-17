@@ -10,6 +10,8 @@ import { exportToCSV } from '../../utils/exportCsv';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { TableSkeleton } from '../../components/ui/UiFeedback';
 import { KpiCard, ModernBarChartCard, SmoothLineChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
     HistoryToggleButton,
@@ -72,6 +74,7 @@ const isImageFile = (filename?: string) => {
 };
 
 const ManageTasks = () => {
+    const confirm = useConfirm();
     const location = useLocation();
     const [tasks, setTasks] = useState<Task[]>([]);
     const [students, setStudents] = useState<User[]>([]);
@@ -221,7 +224,12 @@ const ManageTasks = () => {
 
     const handleBulkDelete = async () => {
         if (!selectedTasks.length) return;
-        if (!window.confirm(`Permanently delete ${selectedTasks.length} selected task(s)?`)) return;
+        const ok = await confirm({
+            title: `Delete ${selectedTasks.length} Task Directive(s)?`,
+            message: `Permanently delete ${selectedTasks.length} selected task directive(s)? This cannot be undone.`,
+            confirmLabel: `Delete ${selectedTasks.length} Task(s)`,
+        });
+        if (!ok) return;
         try {
             await Promise.all(selectedTasks.map((id) => api.delete(`/tasks/${id}`)));
             setTasks((prev) => prev.filter((t) => !selectedTasks.includes(t.id)));
@@ -233,7 +241,12 @@ const ManageTasks = () => {
     };
 
     const handleDelete = async (id: number) => {
-        if (!window.confirm("Delete this task directive record?")) return;
+        const ok = await confirm({
+            title: 'Delete Task Directive?',
+            message: 'Are you sure you want to permanently remove this task directive record?',
+            confirmLabel: 'Delete Task',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/tasks/${id}`);
             setTasks(prev => prev.filter(t => t.id !== id));
@@ -504,9 +517,7 @@ const ManageTasks = () => {
                     ]}
                 />
                 {loading ? (
-                    <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
-                        Loading task directives...
-                    </div>
+                    <TableSkeleton rows={6} cols={5} />
                 ) : (
                     <ZoomableTable
                         toolbarLeft={
