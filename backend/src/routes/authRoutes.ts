@@ -14,6 +14,7 @@ import {
     forgotPassword, 
     getProfile, 
     updateProfile,
+    changePassword,
     logout,
     getMyLoginHistory,
     getPublicStats
@@ -65,6 +66,7 @@ router.post('/forgot-password', forgotPassword);
 // GET & PUT profile with optional image upload
 router.get('/profile', protect, getProfile);
 router.put('/profile', protect, uploadProfile.single('profile_pic'), updateProfile);
+router.put('/change-password', protect, changePassword);
 router.post('/logout', protect, logout);
 router.get('/login-history', protect, getMyLoginHistory);
 
