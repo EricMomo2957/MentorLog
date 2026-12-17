@@ -265,7 +265,7 @@ const StudentSettings: React.FC = () => {
         onChange,
         label,
         desc,
-        colorClass = 'bg-blue-600',
+        colorClass = 'bg-[#0F766E]',
         borderColor = 'border-slate-200'
     }: {
         checked: boolean;
@@ -379,7 +379,7 @@ const StudentSettings: React.FC = () => {
                     {/* Live Student Status Badges */}
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
                         <span className="flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-700 rounded-lg font-medium">
-                            <Activity className="w-3.5 h-3.5 text-blue-600" />
+                            <Activity className="w-3.5 h-3.5 text-[#0F766E]" />
                             Account Status: <strong className="text-emerald-600">Active Intern</strong>
                         </span>
                         {settings.student_id && (
@@ -405,7 +405,7 @@ const StudentSettings: React.FC = () => {
                         toastMessage.type === 'error'
                             ? 'border-red-200 bg-red-50 text-red-700'
                             : toastMessage.type === 'info'
-                            ? 'border-blue-200 bg-blue-50 text-blue-700'
+                            ? 'border-teal-200 bg-teal-50 text-[#0F766E]'
                             : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                     }`}
                 >
