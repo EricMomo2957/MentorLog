@@ -592,10 +592,15 @@ export const rejectAttendance = async (req: AuthRequest, res: Response) => {
 };
 
 export const addManualLog = async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.id;
-    if (!userId) return res.status(401).json({ message: "User not authenticated" });
+    const authUserId = req.user?.id;
+    if (!authUserId) return res.status(401).json({ message: "User not authenticated" });
 
-    const { date, clock_in, clock_out, status } = req.body;
+    const isAdmin = req.user?.role?.toLowerCase() === 'admin';
+    const targetUserId = isAdmin && (req.body.user_id || req.body.student_id)
+        ? Number(req.body.user_id || req.body.student_id)
+        : authUserId;
+
+    const { date, clock_in, clock_out, status, admin_remarks } = req.body;
 
     try {
         const start = new Date(`${date} ${clock_in}`);
@@ -604,7 +609,7 @@ export const addManualLog = async (req: AuthRequest, res: Response) => {
         const diffInMs = end.getTime() - start.getTime();
         const rawHours = parseFloat((diffInMs / (1000 * 60 * 60)).toFixed(2));
 
-        if (rawHours < 0) {
+        if (isNaN(rawHours) || rawHours < 0) {
             return res.status(400).json({ message: "Clock out time must be after clock in time." });
         }
 
@@ -612,11 +617,15 @@ export const addManualLog = async (req: AuthRequest, res: Response) => {
         const totalHours = calculateCreditHours(rawHours);
 
         const sql = `
-            INSERT INTO attendance (user_id, date, clock_in, clock_out, status, total_hours, is_active, approval_status) 
-            VALUES (?, ?, ?, ?, ?, ?, 0, 'Approved')
+            INSERT INTO attendance (user_id, date, clock_in, clock_out, status, total_hours, is_active, approval_status, admin_remarks) 
+            VALUES (?, ?, ?, ?, ?, ?, 0, 'Approved', ?)
         `;
 
-        await db.execute(sql, [userId, date, clock_in, clock_out, status, totalHours]);
+        await db.execute(sql, [targetUserId, date, clock_in, clock_out, status || 'Present', totalHours, admin_remarks || null]);
+
+        if (isAdmin) {
+            await logAction(authUserId, 'CREATE', 'Attendance', `Added manual attendance log for intern #${targetUserId} on ${date} (${totalHours} hrs)`);
+        }
 
         return res.json({ 
             success: true, 
