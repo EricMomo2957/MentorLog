@@ -1,6 +1,8 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
+import { ConfirmProvider } from './components/ui/ConfirmDialog';
+import logoPhoto from './assets/mentorlogOption.png';
 
 // Public Pages
 const LandingPage = lazy(() => import('./pages/LandingPage'));
@@ -8,6 +10,7 @@ const Register = lazy(() => import('./pages/Register'));
 const Login = lazy(() => import('./pages/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const PortalSelection = lazy(() => import('./pages/PortalSelection'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // Admin Pages
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
@@ -44,30 +47,88 @@ const StudentSubmission = lazy(() => import('./pages/student/StudentSubmission')
 const MyEvaluations = lazy(() => import('./pages/student/MyEvaluations'));
 const StudentWeeklyJournal = lazy(() => import('./pages/student/StudentWeeklyJournal'));
 
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'MentorLog — OJT Tracking & Internship Management Portal',
+  '/portal': 'Select Portal — MentorLog',
+  '/select-portal': 'Select Portal — MentorLog',
+  '/portals': 'Select Portal — MentorLog',
+  '/login': 'Sign In — MentorLog',
+  '/register': 'Create Account — MentorLog',
+  '/forgot-password': 'Recover Password — MentorLog',
+  '/admin-dashboard': 'Control Center — MentorLog Admin',
+  '/manage-students': 'OJT Intern Directory — MentorLog Admin',
+  '/manage-attendance': 'Attendance Ledger — MentorLog Admin',
+  '/manage-requests': 'Service Requests — MentorLog Admin',
+  '/admin-calendar': 'Admin Calendar — MentorLog Admin',
+  '/manage-tasks': 'OJT Task Directives — MentorLog Admin',
+  '/weekly-reports': 'Weekly Reports & Journals — MentorLog Admin',
+  '/admin-profile': 'Admin Profile — MentorLog Admin',
+  '/admin-settings': 'System Settings — MentorLog Admin',
+  '/manage-feedback': 'Program Feedback — MentorLog Admin',
+  '/manage-announcements': 'Office Bulletins — MentorLog Admin',
+  '/manage-forgot-password': 'Password Resets — MentorLog Admin',
+  '/admin/ask-question': 'Question Inbox — MentorLog Admin',
+  '/manage-submissions': 'Document Submissions — MentorLog Admin',
+  '/admin/manage-submissions': 'Document Submissions — MentorLog Admin',
+  '/manage-audit-logs': 'Audit Logs — MentorLog Admin',
+  '/manage-evaluations': 'Evaluations — MentorLog Admin',
+  '/admin/manage-codes': 'Reference Codes — MentorLog Admin',
+  '/student-dashboard': 'Student Dashboard — MentorLog',
+  '/tasks': 'My Tasks — MentorLog',
+  '/student-profile': 'My Profile — MentorLog',
+  '/settings': 'Portal Settings — MentorLog',
+  '/campus-events': 'Events & Schedule — MentorLog',
+  '/student-request': 'Service Requests — MentorLog',
+  '/submit-feedback': 'Student Feedback — MentorLog',
+  '/announcements': 'Office Bulletins — MentorLog',
+  '/StudentAsk': 'Ask a Question — MentorLog',
+  '/submissions': 'Document Vault — MentorLog',
+  '/my-evaluations': 'My Evaluations — MentorLog',
+  '/weekly-journal': 'Weekly Journal — MentorLog',
+};
+
+const RouteMetaSync = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = ROUTE_TITLES[pathname] || 'MentorLog — OJT Portal';
+  }, [pathname]);
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('mentorlog_theme');
+    document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+  }, []);
+  return null;
+};
+
 const PageLoader = () => (
-  <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
-    <div className="flex flex-col items-center gap-3">
-      <div className="w-8 h-8 border-3 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-      <span className="text-xs font-semibold tracking-wider uppercase text-slate-400">Loading MentorLog...</span>
+  <div className="min-h-screen bg-[#F6F8FB] flex items-center justify-center">
+    <div className="flex flex-col items-center gap-3.5 bg-white px-7 py-6 rounded-2xl border border-slate-200/80 shadow-sm">
+      <div className="relative flex items-center justify-center">
+        <div className="w-11 h-11 border-[3px] border-teal-100 border-t-[#0F766E] rounded-full animate-spin" />
+        <img src={logoPhoto} alt="MentorLog" className="w-5 h-5 object-contain absolute" />
+      </div>
+      <span className="text-[11px] font-bold tracking-wider uppercase text-[#0F766E]">
+        Loading MentorLog...
+      </span>
     </div>
   </div>
 );
 
 function App() {
   return (
-    <Router>
-      <Suspense fallback={<PageLoader />}>
-        <Routes>
-          {/* --- Public Routes --- */}
-          <Route path="/" element={<LandingPage />} /> 
-          <Route path="/portal" element={<PortalSelection />} />
-          <Route path="/select-portal" element={<PortalSelection />} />
-          <Route path="/portals" element={<PortalSelection />} />
-          
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="*" element={<Navigate to="/" />} />
+    <ConfirmProvider>
+      <Router>
+        <RouteMetaSync />
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            {/* --- Public Routes --- */}
+            <Route path="/" element={<LandingPage />} /> 
+            <Route path="/portal" element={<PortalSelection />} />
+            <Route path="/select-portal" element={<PortalSelection />} />
+            <Route path="/portals" element={<PortalSelection />} />
+            
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
 
           {/* --- Admin Protected Routes --- */}
           {[
@@ -131,11 +192,12 @@ function App() {
             />
           ))}
           
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" />} />
+          {/* Fallback 404 */}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </Router>
+    </ConfirmProvider>
   );
 }
 
