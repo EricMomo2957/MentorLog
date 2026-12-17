@@ -5,7 +5,7 @@ import {
     ArrowRight, Sparkles, BarChart3, ChevronRight, ChevronLeft,
     UserCheck, Calendar, Award, Zap,
     Pencil, BookOpen, GraduationCap, ClipboardList,
-    BookMarked, PenTool, Star, Quote, CheckCircle2
+    BookMarked, PenTool, Star, Quote, CheckCircle2, Maximize2, X
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import slideSettings from '../assets/slide_settings.png';
@@ -13,6 +13,14 @@ import slideProfile from '../assets/slide_profile.png';
 import slideRequests from '../assets/slide_requests.png';
 import slideAsk from '../assets/slide_ask.png';
 import slideTasks from '../assets/slide_tasks.png';
+import featureDtrImg from '../assets/feature_dtr.jpg';
+import featureJournalImg from '../assets/feature_journal.jpg';
+import featureAnalyticsImg from '../assets/feature_analytics.jpg';
+import featureSecurityImg from '../assets/feature_security.jpg';
+import workflowAccountImg from '../assets/workflow_01_account.jpg';
+import workflowAttendanceImg from '../assets/workflow_02_attendance.jpg';
+import workflowProgressImg from '../assets/workflow_03_progress.jpg';
+import workflowReportsImg from '../assets/workflow_04_reports.jpg';
 import api from '../services/api';
 import Footer from '../components/Footer';
 import { LandingAssistantWidget } from '../components/LandingAssistantWidget';
@@ -99,6 +107,21 @@ const LandingPage = () => {
 
     const [currentSlide, setCurrentSlide] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
+    const [activePreview, setActivePreview] = useState<{
+        image: string;
+        title: string;
+        badge: string;
+        desc: string;
+    } | null>(null);
+
+    useEffect(() => {
+        if (!activePreview) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setActivePreview(null);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [activePreview]);
 
     useEffect(() => {
         if (isPaused) return;
@@ -165,21 +188,29 @@ const LandingPage = () => {
     const features = [
         {
             icon: <Clock className="w-5 h-5 text-[#0F766E]" />,
+            badge: 'Daily Time Record',
+            image: featureDtrImg,
             title: 'Automated DTR & Attendance',
             desc: 'Effortlessly clock in and clock out daily. MentorLog automatically calculates total hours worked, applies grace windows and lunch deductions, and maintains accurate history.',
         },
         {
             icon: <FileText className="w-5 h-5 text-sky-600" />,
+            badge: 'Weekly Journal',
+            image: featureJournalImg,
             title: 'Journal & Accomplishment Logs',
             desc: 'Keep detailed weekly records of completed tasks, acquired skills, and milestones. Mentors and coordinators review, rate, and sign off in real time.',
         },
         {
             icon: <BarChart3 className="w-5 h-5 text-indigo-600" />,
+            badge: 'Admin Control Center',
+            image: featureAnalyticsImg,
             title: 'Real-Time Admin Oversight',
             desc: 'Administrators gain full visibility into intern attendance trends, completion progress, early-warning alerts, and audit logs from a modern analytics workspace.',
         },
         {
             icon: <ShieldCheck className="w-5 h-5 text-emerald-600" />,
+            badge: 'Security & RBAC',
+            image: featureSecurityImg,
             title: 'Secure & Role-Based Access',
             desc: 'Tailored portals for Student Interns and Administrators with OTP verification, admin reference codes, and protected institutional compliance records.',
         },
@@ -188,24 +219,32 @@ const LandingPage = () => {
     const workflowSteps = [
         {
             step: '01',
+            badge: 'Portal Onboarding',
+            image: workflowAccountImg,
             title: 'Create Your Account',
             desc: 'Register as a Student Intern or Administrator with verified institutional credentials.',
             icon: <UserCheck className="w-5 h-5 text-[#0F766E]" />,
         },
         {
             step: '02',
+            badge: 'Daily Shift Clock',
+            image: workflowAttendanceImg,
             title: 'Log Daily Attendance',
             desc: 'Clock in when your shift starts and clock out when done with automatic hour calculation.',
             icon: <Calendar className="w-5 h-5 text-sky-600" />,
         },
         {
             step: '03',
+            badge: 'Progress & Vault',
+            image: workflowProgressImg,
             title: 'Document Progress',
             desc: 'Submit weekly narrative journals, upload MOA/waiver documents, and track remaining hours.',
             icon: <Award className="w-5 h-5 text-indigo-600" />,
         },
         {
             step: '04',
+            badge: 'Form 48 & Certificates',
+            image: workflowReportsImg,
             title: 'Export Official Reports',
             desc: 'Generate print-ready Form 48 DTR sheets, final grade sheets, and OJT certificates anytime.',
             icon: <Zap className="w-5 h-5 text-emerald-600" />,
@@ -453,17 +492,52 @@ const LandingPage = () => {
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {features.map((f, idx) => (
                         <div
                             key={idx}
-                            className="p-7 rounded-2xl bg-white border border-slate-200/80 hover:border-teal-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-md transition-all group"
+                            className="rounded-2xl bg-white border border-slate-200/80 hover:border-teal-300 shadow-[0_1px_3px_rgba(16,24,40,0.04)] hover:shadow-lg transition-all group overflow-hidden flex flex-col"
                         >
-                            <div className="w-11 h-11 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                                {f.icon}
+                            {/* Virtual MentorLog UI Mockup Preview */}
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setActivePreview({
+                                        image: f.image,
+                                        title: f.title,
+                                        badge: f.badge,
+                                        desc: f.desc,
+                                    })
+                                }
+                                className="relative aspect-16/10 w-full bg-[#F6F8FB] border-b border-slate-200/75 overflow-hidden text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+                                aria-label={`Inspect ${f.title} virtual preview`}
+                            >
+                                <img
+                                    src={f.image}
+                                    alt={`${f.title} — MentorLog virtual interface preview`}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                                />
+                                <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-slate-200/80 text-[10px] font-bold text-[#0F766E] shadow-xs">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E]" />
+                                    <span>{f.badge}</span>
+                                </div>
+                                <div className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[10px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xs">
+                                    <Maximize2 className="w-3 h-3" />
+                                    <span>Preview</span>
+                                </div>
+                            </button>
+
+                            <div className="p-6 sm:p-7 flex-1 flex flex-col">
+                                <div className="flex items-center gap-3 mb-3">
+                                    <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                        {f.icon}
+                                    </div>
+                                    <h3 className="text-lg font-bold text-slate-900 leading-snug">{f.title}</h3>
+                                </div>
+                                <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">{f.desc}</p>
                             </div>
-                            <h3 className="text-lg font-bold text-slate-900 mb-2">{f.title}</h3>
-                            <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">{f.desc}</p>
                         </div>
                     ))}
                 </div>
@@ -481,23 +555,59 @@ const LandingPage = () => {
                         <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                             How MentorLog Works
                         </h2>
+                        <p className="text-slate-500 text-sm mt-2">
+                            Follow four streamlined steps from portal registration to verified Form 48 &amp; OJT certification.
+                        </p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                         {workflowSteps.map((w, idx) => (
                             <div
                                 key={idx}
-                                className="p-6 rounded-2xl bg-[#F6F8FB] border border-slate-200/80 hover:border-teal-200 hover:bg-white transition-all flex flex-col justify-between"
+                                className="rounded-2xl bg-[#F6F8FB] border border-slate-200/80 hover:border-teal-300 hover:bg-white hover:shadow-md transition-all flex flex-col overflow-hidden group"
                             >
-                                <div>
-                                    <div className="flex items-center justify-between mb-5">
-                                        <span className="text-2xl font-extrabold text-slate-300 tabular-nums">{w.step}</span>
-                                        <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
-                                            {w.icon}
+                                {/* Virtual Step UI Preview */}
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setActivePreview({
+                                            image: w.image,
+                                            title: `Step ${w.step} — ${w.title}`,
+                                            badge: w.badge,
+                                            desc: w.desc,
+                                        })
+                                    }
+                                    className="relative aspect-16/10 w-full bg-white border-b border-slate-200/80 overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+                                    aria-label={`Inspect Step ${w.step} ${w.title} preview`}
+                                >
+                                    <img
+                                        src={w.image}
+                                        alt={`Step ${w.step}: ${w.title} — MentorLog workflow preview`}
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="w-full h-full object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+                                    />
+                                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#0F766E] text-white text-[10px] font-extrabold tracking-wider tabular-nums shadow-xs">
+                                        STEP {w.step}
+                                    </span>
+                                    <span className="absolute bottom-2 right-2 p-1.5 rounded-lg bg-slate-900/75 text-white opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xs">
+                                        <Maximize2 className="w-3 h-3" />
+                                    </span>
+                                </button>
+
+                                <div className="p-5 flex-1 flex flex-col justify-between">
+                                    <div>
+                                        <div className="flex items-center justify-between mb-3.5">
+                                            <span className="text-2xl font-extrabold text-slate-300 group-hover:text-teal-200 transition-colors tabular-nums">
+                                                {w.step}
+                                            </span>
+                                            <div className="p-2 rounded-xl bg-white border border-slate-200/80 shadow-2xs group-hover:border-teal-200 transition-colors">
+                                                {w.icon}
+                                            </div>
                                         </div>
+                                        <h4 className="text-sm font-bold text-slate-900 mb-1.5">{w.title}</h4>
+                                        <p className="text-xs text-slate-500 leading-relaxed">{w.desc}</p>
                                     </div>
-                                    <h4 className="text-sm font-bold text-slate-900 mb-1.5">{w.title}</h4>
-                                    <p className="text-xs text-slate-500 leading-relaxed">{w.desc}</p>
                                 </div>
                             </div>
                         ))}
@@ -632,6 +742,56 @@ const LandingPage = () => {
             {/* ========================================================= */}
             <Footer />
             <LandingAssistantWidget />
+
+            {/* Virtual UI Image Lightbox Modal */}
+            {activePreview && (
+                <div
+                    className="fixed inset-0 z-100 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
+                    onClick={() => setActivePreview(null)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={activePreview.title}
+                >
+                    <div
+                        className="relative max-w-4xl w-full bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-[#F6F8FB]">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="px-2.5 py-0.5 rounded-full bg-[#F0FDFA] border border-teal-200 text-[#0F766E] text-[10px] font-bold shrink-0">
+                                    {activePreview.badge}
+                                </span>
+                                <h3 className="text-sm font-bold text-slate-900 truncate">{activePreview.title}</h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setActivePreview(null)}
+                                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer"
+                                aria-label="Close preview"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <div className="bg-[#F6F8FB] p-3 sm:p-5">
+                            <img
+                                src={activePreview.image}
+                                alt={activePreview.title}
+                                className="w-full h-auto max-h-[70vh] object-contain rounded-2xl border border-slate-200/80 shadow-xs"
+                            />
+                        </div>
+                        <div className="px-5 py-3.5 bg-white border-t border-slate-100 flex items-center justify-between gap-4">
+                            <p className="text-xs text-slate-600 leading-relaxed">{activePreview.desc}</p>
+                            <button
+                                type="button"
+                                onClick={() => setActivePreview(null)}
+                                className="px-4 py-1.5 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
