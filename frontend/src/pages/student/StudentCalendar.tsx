@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { exportToCSV } from '../../utils/exportCsv';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { 
     ChevronLeft, ChevronRight, Plus, 
     MapPin, Clock, Download, X, CheckCircle2, AlertCircle
@@ -21,6 +22,7 @@ interface CalendarEvent {
 }
 
 const StudentCalendar = () => {
+    const confirm = useConfirm();
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [events, setEvents] = useState<CalendarEvent[]>([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -149,7 +151,12 @@ const StudentCalendar = () => {
     const handleDelete = async (id: number) => {
         const userId = localStorage.getItem('userId');
         if (!userId) return;
-        if (!window.confirm("Are you sure you want to delete your event?")) return;
+        const ok = await confirm({
+            title: 'Delete Personal Event?',
+            message: 'Are you sure you want to remove this event from your schedule?',
+            confirmLabel: 'Delete Event',
+        });
+        if (!ok) return;
         
         try {
             await api.delete(`/events/${id}`, { params: { user_id: userId } });
