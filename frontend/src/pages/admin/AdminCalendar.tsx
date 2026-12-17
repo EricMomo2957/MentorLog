@@ -4,6 +4,7 @@ import { ZoomableTable } from '../../components/admin/ZoomableTable';
 import { exportToCSV } from '../../utils/exportCsv';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { 
     ChevronLeft, ChevronRight, Plus, 
     MapPin, Clock, Edit2, Trash2, Search, Download, X, CheckCircle2, AlertCircle
@@ -31,6 +32,7 @@ interface CalendarEvent {
 }
 
 const AdminCalendar = () => {
+    const confirm = useConfirm();
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [events, setEvents] = useState<CalendarEvent[]>([]);
     const [showModal, setShowModal] = useState(false);
@@ -110,7 +112,13 @@ const AdminCalendar = () => {
     };
 
     const handleDeleteEvent = async (id: number | undefined) => {
-        if (id === undefined || !window.confirm("Confirm deletion of this event?")) return;
+        if (id === undefined) return;
+        const ok = await confirm({
+            title: 'Delete Scheduled Event?',
+            message: 'This event will be permanently removed from the admin calendar.',
+            confirmLabel: 'Delete Event',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/events/${id}`);
             fetchEvents();
