@@ -2,8 +2,12 @@ import { Fragment, useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     CheckCircle2, Clock, XCircle, AlertCircle, 
-    Download, ChevronLeft, ChevronRight, Check, X, RefreshCw
+    Download, Check, X, RefreshCw
 } from 'lucide-react';
+import { exportToCSV } from '../../utils/exportCsv';
+import { getAssetUrl } from '../../utils/assetUrl';
+import { useTableControls } from '../../utils/useTableControls';
+import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
     HistoryToggleButton,
@@ -25,11 +29,7 @@ interface ServiceRequest {
     profile_pic?: string;
 }
 
-const getFullPicUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `http://localhost:5000${path}`;
-};
+const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
 const pastelAvatarStyles = [
     'bg-purple-100 text-purple-700 border-purple-200',
@@ -54,6 +54,8 @@ const ManageRequest = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<RequestStatus | 'All'>('All');
+    const [filterUrgency, setFilterUrgency] = useState<UrgencyLevel | 'All'>('All');
+    const [expandedMessageId, setExpandedMessageId] = useState<number | null>(null);
     const [selectedRequests, setSelectedRequests] = useState<number[]>([]);
     const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -129,8 +131,56 @@ const ManageRequest = () => {
             req.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
             req.message.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesStatus = filterStatus === 'All' || req.status === filterStatus;
-        return matchesSearch && matchesStatus;
+        const matchesUrgency = filterUrgency === 'All' || req.urgency === filterUrgency;
+        return matchesSearch && matchesStatus && matchesUrgency;
     });
+
+    const tableCtrl = useTableControls<ServiceRequest>(filteredRequests, {
+        initialPageSize: 10,
+        initialSortKey: 'created_at',
+        initialSortDir: 'desc',
+        getSortValue: (r, key) => {
+            if (key === 'student_name') return r.student_name;
+            if (key === 'subject') return r.subject;
+            if (key === 'urgency') {
+                return r.urgency === 'Immediate Attention' ? 3 : r.urgency === 'Urgent' ? 2 : 1;
+            }
+            if (key === 'status') return r.status;
+            if (key === 'created_at') return r.created_at ? new Date(r.created_at).getTime() : r.id;
+            return '';
+        },
+    });
+
+    const handleExportCSV = (subset?: ServiceRequest[]) => {
+        const list = subset || filteredRequests;
+        if (!list.length) {
+            setToast({ message: 'No requests to export.', type: 'error' });
+            return;
+        }
+        const rows = list.map((r) => ({
+            'Req ID': r.id,
+            Student: r.student_name,
+            Subject: r.subject,
+            Message: r.message,
+            Priority: r.urgency,
+            Status: r.status,
+            Date: r.created_at ? new Date(r.created_at).toLocaleDateString() : '',
+        }));
+        exportToCSV(`service_requests_${new Date().toISOString().split('T')[0]}`, rows);
+        setToast({ message: `Exported ${rows.length} request(s) to CSV.`, type: 'success' });
+    };
+
+    const handleBulkStatus = async (newStatus: RequestStatus) => {
+        if (!selectedRequests.length) return;
+        try {
+            await Promise.all(selectedRequests.map((id) => api.put(`/requests/${id}/status`, { status: newStatus })));
+            setRequests((prev) => prev.map((r) => (selectedRequests.includes(r.id) ? { ...r, status: newStatus } : r)));
+            setToast({ message: `Updated ${selectedRequests.length} request(s) to ${newStatus}.`, type: 'success' });
+            setSelectedRequests([]);
+        } catch {
+            setToast({ message: 'Failed to update selected requests.', type: 'error' });
+        }
+    };
 
     const toggleSelectAll = () => {
         if (selectedRequests.length === filteredRequests.length) {
@@ -213,8 +263,8 @@ const ManageRequest = () => {
                     </button>
 
                     <button 
-                        onClick={() => alert("Exporting...")}
-                        disabled={requests.length === 0}
+                        onClick={() => handleExportCSV()}
+                        disabled={filteredRequests.length === 0}
                         className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5" />
@@ -288,6 +338,20 @@ const ManageRequest = () => {
 
             {/* Executive Table Container */}
             <div className="exec-table-card">
+                <BulkActionBar
+                    selectedCount={selectedRequests.length}
+                    itemLabel="request(s)"
+                    onClear={() => setSelectedRequests([])}
+                    actions={[
+                        { label: 'Accept Selected', onClick: () => handleBulkStatus('Accepted'), tone: 'teal' },
+                        { label: 'Mark Processing', onClick: () => handleBulkStatus('Processing'), tone: 'neutral' },
+                        {
+                            label: 'Export Selected CSV',
+                            onClick: () => handleExportCSV(filteredRequests.filter((r) => selectedRequests.includes(r.id))),
+                            tone: 'neutral',
+                        },
+                    ]}
+                />
                 {loading ? (
                     <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
                         Synchronizing service requests...
@@ -326,6 +390,16 @@ const ManageRequest = () => {
                                         </button>
                                     );
                                 })}
+                                <select
+                                    value={filterUrgency}
+                                    onChange={(e) => setFilterUrgency(e.target.value as UrgencyLevel | 'All')}
+                                    className="bg-white border border-slate-200 rounded-full px-3 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#0F766E] cursor-pointer"
+                                >
+                                    <option value="All">All Priorities</option>
+                                    <option value="Immediate Attention">Immediate Attention</option>
+                                    <option value="Urgent">Urgent</option>
+                                    <option value="Normal">Normal</option>
+                                </select>
                             </div>
                         }
                         searchValue={searchTerm}
@@ -348,15 +422,23 @@ const ManageRequest = () => {
                                             className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
-                                    <th>Student Requester ↕</th>
-                                    <th>Subject & Message ↕</th>
-                                    <th>Priority ↕</th>
-                                    <th>Status ↕</th>
+                                    <th onClick={() => tableCtrl.toggleSort('student_name')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Student Requester <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('student_name')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('subject')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Subject & Message <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('subject')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('urgency')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Priority <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('urgency')}</span>
+                                    </th>
+                                    <th onClick={() => tableCtrl.toggleSort('status')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Status <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('status')}</span>
+                                    </th>
                                     <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="text-xs text-slate-700">
-                                {filteredRequests.map((req) => {
+                                {tableCtrl.paginatedItems.map((req) => {
                                     const avatarStyle = getAvatarStyle(req.id);
                                     const initials = getInitials(req.student_name);
                                     const isChecked = selectedRequests.includes(req.id);
@@ -398,7 +480,18 @@ const ManageRequest = () => {
                                             {/* Subject & Message */}
                                             <td className="py-3.5 px-4 max-w-xs">
                                                 <p className="font-semibold text-slate-900 leading-snug">{req.subject}</p>
-                                                <p className="text-slate-500 text-[11px] line-clamp-1 mt-0.5">"{req.message}"</p>
+                                                <p className={`text-slate-500 text-[11px] mt-0.5 ${expandedMessageId === req.id ? 'whitespace-pre-wrap' : 'line-clamp-1'}`}>
+                                                    "{req.message}"
+                                                </p>
+                                                {req.message && req.message.length > 55 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setExpandedMessageId(expandedMessageId === req.id ? null : req.id)}
+                                                        className="text-[10px] font-semibold text-[#0F766E] hover:underline mt-0.5 cursor-pointer"
+                                                    >
+                                                        {expandedMessageId === req.id ? 'Show less' : 'Read full message'}
+                                                    </button>
+                                                )}
                                             </td>
 
                                             {/* Priority */}
@@ -472,29 +565,17 @@ const ManageRequest = () => {
                 )}
 
                 {/* Table Footer Pagination */}
-                <div className="exec-table-footer flex items-center justify-between text-xs text-slate-500">
-                    <div className="flex items-center gap-2">
-                        <span>Displaying</span>
-                        <select className="bg-white border border-slate-200 rounded-full px-2.5 py-1 text-xs text-slate-700 outline-none">
-                            <option value="10">10</option>
-                            <option value="20">20</option>
-                            <option value="50">50</option>
-                        </select>
-                        <span>out of {filteredRequests.length} service requests</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                            <span>Previous</span>
-                        </button>
-                        <button className="w-7 h-7 rounded-full bg-[#0F766E] text-white font-bold text-xs flex items-center justify-center shadow-xs">1</button>
-                        <button className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-medium text-xs disabled:opacity-45" disabled>
-                            <span>Next</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
-                </div>
+                <TablePaginationFooter
+                    page={tableCtrl.page}
+                    totalPages={tableCtrl.totalPages}
+                    pageSize={tableCtrl.pageSize}
+                    totalItems={tableCtrl.totalItems}
+                    startIndex={tableCtrl.startIndex}
+                    endIndex={tableCtrl.endIndex}
+                    itemLabel="service requests"
+                    onPageChange={tableCtrl.setPage}
+                    onPageSizeChange={tableCtrl.setPageSize}
+                />
             </div>
         </div>
     );
