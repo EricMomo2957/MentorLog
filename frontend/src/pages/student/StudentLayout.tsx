@@ -503,8 +503,8 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
             {/* --- MAIN CONTENT WRAPPER --- */}
             <div className="flex-1 flex flex-col min-w-0">
                 {/* TOP NAVIGATION BAR */}
-                <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-5 sm:px-8 lg:px-12 xl:px-16 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3.5 min-w-0">
+                <header className="sticky top-0 z-40 h-15 sm:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 sm:px-6 lg:px-10 xl:px-14 flex items-center justify-between gap-2.5 sm:gap-4">
+                    <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
                         <button
                             type="button"
                             onClick={() => setIsMobileOpen(true)}
@@ -519,15 +519,15 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                             <span>Intern Desk</span>
                         </span>
 
-                        <div className="flex items-center gap-2 text-[13px] whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 sm:gap-2 text-[13px] min-w-0">
                             <Link
                                 to="/student-dashboard"
-                                className="text-slate-400 hover:text-slate-700 transition-colors font-medium"
+                                className="hidden sm:inline text-slate-400 hover:text-slate-700 transition-colors font-medium shrink-0"
                             >
                                 {currentSectionLabel}
                             </Link>
-                            <span className="text-slate-300">/</span>
-                            <span className="font-semibold text-slate-900">{currentPageLabel}</span>
+                            <span className="hidden sm:inline text-slate-300 shrink-0">/</span>
+                            <span className="font-semibold text-slate-900 truncate">{currentPageLabel}</span>
                         </div>
 
                         <button
@@ -546,7 +546,16 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                     </div>
 
                     {/* Right Toolbar */}
-                    <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setIsQuickSearchOpen(true)}
+                            title="Quick Search (Cmd+K)"
+                            aria-label="Quick search"
+                            className="md:hidden w-9 h-9 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0F766E] flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                            <Search className="w-4 h-4" />
+                        </button>
                         <button
                             type="button"
                             onClick={toggleDarkMode}
@@ -581,7 +590,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
 
                 {/* Maintenance Mode Public Announcement Banner for Students */}
                 {adminSettings.maintenanceMode && (
-                    <div className="bg-amber-500 text-white px-8 py-3.5 border-b border-amber-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                    <div className="bg-amber-500 text-white px-4 sm:px-8 py-3.5 border-b border-amber-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-amber-600 rounded-xl shrink-0">
                                 <AlertTriangle className="w-5 h-5 text-white" />
@@ -606,7 +615,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                 )}
 
                 {/* PAGE CONTENT ON UNIFIED #F6F8FB CANVAS */}
-                <main className="flex-1 bg-[#F6F8FB] py-6 lg:py-8 px-5 sm:px-8 lg:px-12 xl:px-16 min-w-0">
+                <main className="flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[max(1.75rem,env(safe-area-inset-bottom))] px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0">
                     <div key={location.pathname} className="w-full max-w-[1220px] mx-auto animate-in fade-in duration-200">
                         {children}
                     </div>
