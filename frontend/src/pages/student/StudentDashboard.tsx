@@ -1,15 +1,16 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../services/api';
 import { getAdminSettings } from '../admin/AdminSettings';
 import { PrintableDTRModal } from '../../components/PrintableDTRModal';
 import { CertificateOfCompletionModal } from '../../components/CertificateOfCompletionModal';
 import { FinalGradeSheetModal } from '../../components/FinalGradeSheetModal';
+import { StudentOnboardingChecklist } from '../../components/student/StudentOnboardingChecklist';
 import { KpiCard, SmoothLineChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
 import { 
     Clock, Play, Square, CheckCircle2, AlertCircle, AlertTriangle, 
-    Printer, Filter, X, Plus, Calendar, FileText, HelpCircle, Award, FileSpreadsheet 
+    Printer, Filter, X, Plus, Calendar, FileText, HelpCircle, Award, FileSpreadsheet, Compass 
 } from 'lucide-react';
 
 // --- INTERFACES ---
@@ -73,6 +74,16 @@ const StudentDashboard = () => {
     const [studentProfile, setStudentProfile] = useState<any>(null);
     const [isReasonModalOpen, setIsReasonModalOpen] = useState(false);
     const [overtimeReason, setOvertimeReason] = useState('');
+    const [isTourOpen, setIsTourOpen] = useState(false);
+    const [pulseClockBtn, setPulseClockBtn] = useState(false);
+    const clockButtonRef = useRef<HTMLButtonElement | null>(null);
+
+    const handleFocusClockIn = useCallback(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        clockButtonRef.current?.focus();
+        setPulseClockBtn(true);
+        setTimeout(() => setPulseClockBtn(false), 1800);
+    }, []);
 
     // --- MANUAL ATTENDANCE REQUEST MODAL STATES ---
     const [isManualModalOpen, setIsManualModalOpen] = useState(false);
@@ -483,6 +494,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                 </div>
             )}
 
+
             {/* Executive Page Header Strip */}
             <div className="exec-header-bar flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="flex items-center gap-3">
@@ -508,6 +520,16 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                 {/* Main Action Button: Begin Shift / End Shift */}
                 <div className="flex items-center gap-2 w-full md:w-auto">
                     <button
+                        type="button"
+                        onClick={() => setIsTourOpen(true)}
+                        className="px-3.5 py-2 rounded-full text-xs font-semibold bg-white hover:bg-[#F0FDFA] text-slate-600 hover:text-[#0F766E] border border-slate-200 hover:border-teal-200 transition-all flex items-center gap-1.5 cursor-pointer"
+                        title="Open MentorLog Quick Tour"
+                    >
+                        <Compass className="w-3.5 h-3.5 text-[#0F766E]" />
+                        <span className="hidden sm:inline">Tour</span>
+                    </button>
+                    <button
+                        ref={clockButtonRef}
                         onClick={() => handleClockToggle()}
                         disabled={
                             (!isClockedIn && hasCompletedShift) ||
@@ -515,6 +537,8 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                             (!isClockedIn && !isWithinShiftHours(adminSettings.shiftStart, adminSettings.shiftEnd).allowed)
                         }
                         className={`px-5 py-2 rounded-full text-xs font-semibold transition-all shadow-xs flex items-center gap-2 cursor-pointer ${
+                            pulseClockBtn ? 'ring-4 ring-teal-400/50 scale-[1.03]' : ''
+                        } ${
                             isClockedIn
                                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
                                 : (!isClockedIn && adminSettings.maintenanceMode)
@@ -623,6 +647,18 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                 </div>
             )}
 
+
+            {/* First-Login Onboarding Checklist & Interactive Tour */}
+            <StudentOnboardingChecklist
+                studentProfile={studentProfile}
+                attendanceCount={logs.length}
+                isClockedIn={isClockedIn}
+                onFocusClockIn={handleFocusClockIn}
+                tourOpen={isTourOpen}
+                onOpenTour={() => setIsTourOpen(true)}
+                onCloseTour={() => setIsTourOpen(false)}
+            />
+
             {/* Shift Extension / Urgent Work Modal Prompt */}
             {showExtensionModal && (
                 <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
@@ -676,6 +712,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                     </div>
                 </div>
             )}
+
 
             {/* 4 DORA-Style Top KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1155,6 +1192,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                 </div>
             )}
 
+
             {/* Weekend / Overtime Clock-In Reason Modal */}
             {isReasonModalOpen && (
                 <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
@@ -1202,6 +1240,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                     </div>
                 </div>
             )}
+
         </div>
     );
 };
