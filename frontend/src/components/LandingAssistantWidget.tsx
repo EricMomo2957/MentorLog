@@ -69,7 +69,7 @@ export const LandingAssistantWidget: React.FC = () => {
     };
 
     return (
-        <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+        <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex flex-col items-end gap-3">
             {isOpen && (
                 <div className="w-[340px] sm:w-[375px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200/90 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
                     {/* Header */}
