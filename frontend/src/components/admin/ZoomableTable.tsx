@@ -83,7 +83,7 @@ export const ZoomableTable: React.FC<ZoomableTableProps> = ({
     return (
         <div>
             {/* Unified Executive Toolbar: Filter Pills (Left) + Zoom Pill & Search (Right) */}
-            <div className="px-4 py-2.5 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="px-3 sm:px-4 py-2.5 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     {toolbarLeft ? (
                         toolbarLeft
@@ -99,7 +99,7 @@ export const ZoomableTable: React.FC<ZoomableTableProps> = ({
                     )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 ml-auto">
+                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto sm:ml-auto">
                     {/* Pill Zoom Control: [ 🔍-  100%  🔍+  Fit ] */}
                     <div
                         className="inline-flex items-center gap-2 bg-slate-100/90 border border-slate-200/80 rounded-full px-3 py-1 shadow-2xs select-none"
@@ -177,8 +177,20 @@ export const ZoomableTable: React.FC<ZoomableTableProps> = ({
                 </div>
             </div>
 
+            {/* Mobile Horizontal Swipe Helper */}
+            <div className="sm:hidden px-3 py-1.5 bg-[#F6F8FB] border-b border-slate-100 flex items-center justify-between text-[10.5px] text-slate-400 font-medium">
+                <span>Swipe horizontally to view all columns</span>
+                <button
+                    type="button"
+                    onClick={handleFit}
+                    className="text-[#0F766E] font-bold cursor-pointer"
+                >
+                    Auto-Fit
+                </button>
+            </div>
+
             {/* Horizontally scrollable zoomable viewport */}
-            <div ref={scrollContainerRef} className="overflow-x-auto">
+            <div ref={scrollContainerRef} className="overflow-x-auto touch-scroll-x">
                 <div
                     ref={innerRef}
                     style={{ zoom: zoom / 100 } as React.CSSProperties}
