@@ -1,5 +1,40 @@
 @import "tailwindcss";
 
+/* Global Mobile, Tablet & Desktop Comfort Baseline */
+html,
+body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-scroll-x {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 639px) {
+  .exec-header-bar {
+    padding: 0.8rem 0.95rem !important;
+  }
+
+  .exec-table thead th {
+    padding: 0.7rem 0.8rem !important;
+    font-size: 10px !important;
+  }
+
+  .exec-table tbody td {
+    padding: 0.75rem 0.8rem !important;
+  }
+
+  .exec-table-footer {
+    padding: 0.75rem 0.95rem !important;
+  }
+
+  .exec-filter-pill {
+    padding: 0.35rem 0.7rem !important;
+    font-size: 11px !important;
+  }
+}
+
 @layer utilities {
   /* Custom Scrollbar Styles */
   .no-scrollbar::-webkit-scrollbar {
