@@ -55,39 +55,43 @@ export const TablePaginationFooter: React.FC<TablePaginationFooterProps> = ({
                 </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5 w-full sm:w-auto justify-between sm:justify-end">
                 <button
                     type="button"
                     onClick={() => onPageChange(Math.max(1, page - 1))}
                     disabled={page <= 1}
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium text-xs disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    aria-label="Previous page"
+                    className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium text-xs disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                     <ChevronLeft className="w-3.5 h-3.5" />
-                    <span>Previous</span>
+                    <span className="hidden sm:inline">Previous</span>
                 </button>
 
-                {visiblePages.map((p) => (
-                    <button
-                        key={p}
-                        type="button"
-                        onClick={() => onPageChange(p)}
-                        className={`w-7 h-7 rounded-full font-bold text-xs flex items-center justify-center transition-all cursor-pointer tabular-nums ${
-                            p === page
-                                ? 'bg-[#0F766E] text-white shadow-xs'
-                                : 'bg-white border border-slate-200 text-slate-600 hover:border-teal-300 hover:text-[#0F766E]'
-                        }`}
-                    >
-                        {p}
-                    </button>
-                ))}
+                <div className="flex items-center gap-1">
+                    {visiblePages.map((p) => (
+                        <button
+                            key={p}
+                            type="button"
+                            onClick={() => onPageChange(p)}
+                            className={`w-7 h-7 rounded-full font-bold text-xs flex items-center justify-center transition-all cursor-pointer tabular-nums ${
+                                p === page
+                                    ? 'bg-[#0F766E] text-white shadow-xs'
+                                    : 'bg-white border border-slate-200 text-slate-600 hover:border-teal-300 hover:text-[#0F766E]'
+                            }`}
+                        >
+                            {p}
+                        </button>
+                    ))}
+                </div>
 
                 <button
                     type="button"
                     onClick={() => onPageChange(Math.min(totalPages, page + 1))}
                     disabled={page >= totalPages}
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium text-xs disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    aria-label="Next page"
+                    className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium text-xs disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
-                    <span>Next</span>
+                    <span className="hidden sm:inline">Next</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                 </button>
             </div>
