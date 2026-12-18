@@ -7,6 +7,7 @@ import {
     Star, Quote, CheckCircle2, Maximize2, X
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
+import heroInternVisualImg from '../assets/hero_intern_visual.jpg';
 import heroStudentDashboardImg from '../assets/hero_01_student_dashboard.jpg';
 import heroWeeklyJournalImg from '../assets/hero_02_weekly_journal.jpg';
 import heroDocumentVaultImg from '../assets/hero_03_document_vault.jpg';
@@ -320,43 +321,88 @@ const LandingPage = () => {
             </header>
 
             {/* ========================================================= */}
-            {/* 2. HERO SECTION                                           */}
+            {/* 2. SPLIT HERO SECTION (LEFT COPY + RIGHT HUMAN VISUAL)    */}
             {/* ========================================================= */}
-            <section className="relative z-10 pt-14 sm:pt-20 pb-20 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
-                <div className="text-center max-w-3xl mx-auto mb-14">
-                    {/* Pill Badge */}
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200/90 text-xs font-semibold text-[#0F766E] mb-6 shadow-2xs">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Modern Internship &amp; OJT Management Platform</span>
+            <section className="relative z-10 pt-10 sm:pt-14 lg:pt-16 pb-16 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center mb-20">
+                    {/* Left Column: Pill Badge, Headline, Subtitle & CTAs */}
+                    <div className="lg:col-span-5 text-center lg:text-left">
+                        {/* Pill Badge */}
+                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-teal-50/90 border border-teal-200/80 text-[11px] font-bold uppercase tracking-wider text-[#0F766E] mb-6 shadow-2xs">
+                            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                            <span>Modern Internship &amp; OJT Platform</span>
+                        </div>
+
+                        {/* Headline */}
+                        <h1 className="text-4xl sm:text-5xl lg:text-[50px] xl:text-[54px] font-extrabold text-slate-900 tracking-tight leading-[1.08] mb-5">
+                            Streamline Your OJT Experience with{' '}
+                            <span className="text-[#0F766E]">Precision &amp; Ease.</span>
+                        </h1>
+
+                        {/* Subtitle */}
+                        <p className="text-slate-500 text-sm sm:text-[15.5px] font-medium leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+                            MentorLog connects interns, mentors, and administrators in one clean workspace. Track DTR attendance, review weekly narrative journals, and monitor OJT hours in real time.
+                        </p>
+
+                        {/* Action CTAs */}
+                        <div className="flex flex-col sm:flex-row items-center lg:items-start justify-center lg:justify-start gap-3">
+                            <Link
+                                to="/register"
+                                className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-sm transition-all shadow-md shadow-teal-900/20 flex items-center justify-center gap-2 group cursor-pointer"
+                            >
+                                <span>Get Started Free</span>
+                                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                            </Link>
+                            <Link
+                                to="/portal"
+                                className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-white hover:bg-[#F0FDFA] border border-slate-200/90 hover:border-teal-300 text-slate-700 hover:text-[#0F766E] font-semibold text-sm transition-all shadow-2xs flex items-center justify-center gap-2"
+                            >
+                                <span>Access Portals</span>
+                            </Link>
+                        </div>
+
+                        {/* Quick Trust Highlights */}
+                        <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-[11.5px] font-semibold text-slate-500">
+                            <span className="inline-flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" />
+                                Form 48 DTR Ready
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" />
+                                Weekly Journals
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" />
+                                Mobile PWA App
+                            </span>
+                        </div>
                     </div>
 
-                    {/* Headline */}
-                    <h1 className="text-4xl sm:text-5xl md:text-[58px] font-extrabold text-slate-900 tracking-tight leading-[1.1] mb-5">
-                        Streamline Your OJT Experience with{' '}
-                        <span className="text-[#0F766E]">Precision &amp; Ease.</span>
-                    </h1>
+                    {/* Right Column: Human Intern + Floating MentorLog Analytics Visual */}
+                    <div className="lg:col-span-7 relative flex items-center justify-center">
+                        <div className="relative w-full max-w-[660px] rounded-3xl overflow-hidden shadow-[0_18px_48px_-20px_rgba(15,118,110,0.18)] border border-white/80 bg-[#F6F8FB]">
+                            <img
+                                src={heroInternVisualImg}
+                                alt="Smiling OJT student intern using MentorLog dashboard with floating attendance, OJT progress, and weekly hours analytics"
+                                className="w-full h-auto object-cover block"
+                            />
+                            {/* Soft edge fade into #F6F8FB canvas */}
+                            <div className="pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-slate-200/60" />
+                        </div>
+                    </div>
+                </div>
 
-                    {/* Subtitle */}
-                    <p className="text-slate-500 text-sm sm:text-base font-medium leading-relaxed mb-9 max-w-2xl mx-auto">
-                        MentorLog connects interns, mentors, and administrators in one clean workspace. Track DTR attendance, review weekly narrative journals, and monitor OJT hours in real time.
+                {/* Live Workspace Interactive 8-Slide Showcase */}
+                <div className="text-center max-w-2xl mx-auto mb-8">
+                    <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#0F766E] bg-[#F0FDFA] border border-teal-200/70 px-3 py-1 rounded-full mb-2.5">
+                        Interactive Product Preview
+                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                        Explore the Live MentorLog Workspace
+                    </h2>
+                    <p className="text-slate-500 text-xs sm:text-sm mt-1.5">
+                        Switch between Student Portal and Admin Control Center modules below.
                     </p>
-
-                    {/* Action CTAs */}
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-                        <Link
-                            to="/register"
-                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-sm transition-all shadow-sm shadow-blue-600/25 flex items-center justify-center gap-2 group cursor-pointer"
-                        >
-                            <span>Get Started Free</span>
-                            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                        </Link>
-                        <Link
-                            to="/portal"
-                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-teal-300 text-slate-700 hover:text-[#0F766E] font-semibold text-sm transition-all shadow-2xs flex items-center justify-center gap-2"
-                        >
-                            <span>Access Portals</span>
-                        </Link>
-                    </div>
                 </div>
 
                 {/* Hero Mockup Carousel Showcase (Crisp Browser Frame) */}
