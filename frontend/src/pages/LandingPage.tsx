@@ -4,8 +4,7 @@ import {
     Clock, ShieldCheck, FileText,
     ArrowRight, Sparkles, BarChart3, ChevronRight, ChevronLeft,
     UserCheck, Calendar, Award, Zap,
-    Pencil, BookOpen, GraduationCap, ClipboardList,
-    BookMarked, PenTool, Star, Quote, CheckCircle2, Maximize2, X
+    Star, Quote, CheckCircle2, Maximize2, X
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import slideSettings from '../assets/slide_settings.png';
@@ -24,6 +23,7 @@ import workflowReportsImg from '../assets/workflow_04_reports.jpg';
 import api from '../services/api';
 import Footer from '../components/Footer';
 import { LandingAssistantWidget } from '../components/LandingAssistantWidget';
+import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
 
 const LandingPage = () => {
     const navigate = useNavigate();
@@ -253,22 +253,7 @@ const LandingPage = () => {
 
     return (
         <div className="min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-teal-500/20 overflow-x-hidden relative select-none">
-            {/* Soft Ambient Light Glows */}
-            <div className="fixed top-[-150px] left-1/2 -translate-x-1/2 w-[900px] h-[480px] bg-teal-500/8 rounded-full blur-[130px] pointer-events-none z-0" />
-            <div className="fixed bottom-[-120px] right-[-100px] w-[500px] h-[500px] bg-sky-400/8 rounded-full blur-[130px] pointer-events-none z-0" />
-
-            {/* Subtle Floating OJT Education Icons */}
-            <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-                <div className="absolute top-24 left-[5%] text-blue-500/12 animate-float-slow"><Pencil className="w-9 h-9 -rotate-12" /></div>
-                <div className="absolute top-28 right-[7%] text-sky-500/15 animate-float-reverse" style={{ animationDelay: '1s' }}><BookOpen className="w-11 h-11 rotate-12" /></div>
-                <div className="absolute top-[45%] left-[4%] text-indigo-500/10 animate-float-reverse" style={{ animationDelay: '2s' }}><FileText className="w-12 h-12 -rotate-12" /></div>
-                <div className="absolute top-[52%] right-[5%] text-blue-500/12 animate-float-slow" style={{ animationDelay: '1.5s' }}><GraduationCap className="w-12 h-12 rotate-12" /></div>
-                <div className="absolute bottom-28 left-[9%] text-blue-500/10 animate-float-slow" style={{ animationDelay: '3s' }}><ClipboardList className="w-10 h-10 rotate-6" /></div>
-                <div className="absolute bottom-32 right-[9%] text-sky-500/12 animate-float-reverse" style={{ animationDelay: '2.5s' }}><Award className="w-10 h-10 -rotate-12" /></div>
-                <div className="absolute top-16 left-[28%] text-blue-400/10 animate-float-slow" style={{ animationDelay: '4s' }}><PenTool className="w-7 h-7 rotate-45" /></div>
-                <div className="absolute bottom-16 right-[28%] text-indigo-400/10 animate-float-reverse" style={{ animationDelay: '3.5s' }}><BookMarked className="w-8 h-8 -rotate-12" /></div>
-                <div className="absolute top-1/3 right-[20%] text-blue-400/12 animate-float-slow" style={{ animationDelay: '0.8s' }}><Sparkles className="w-6 h-6" /></div>
-            </div>
+            <FloatingOjtBackground />
 
             {/* ========================================================= */}
             {/* 1. STICKY CRISP WHITE NAVIGATION BAR                      */}

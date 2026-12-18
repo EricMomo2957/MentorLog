@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 import {
@@ -18,14 +18,6 @@ import {
     EyeOff,
     Check,
     RotateCw,
-    Pencil,
-    FileText,
-    GraduationCap,
-    ClipboardList,
-    Award,
-    BookMarked,
-    PenTool,
-    Sparkles,
     AlertCircle,
     CheckCircle2,
     ArrowRight
@@ -33,6 +25,7 @@ import {
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import api from '../services/api';
 import Footer from '../components/Footer';
+import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
 
 const IT_POSITIONS = [
     'Software Engineer / Developer',
@@ -311,22 +304,7 @@ const Register = () => {
 
     return (
         <div className="min-h-screen w-full relative bg-[#F6F8FB] text-slate-800 font-sans overflow-x-hidden flex flex-col justify-between items-center select-none">
-            {/* Subtle Ambient Light Glows */}
-            <div className="fixed top-[-120px] left-1/2 -translate-x-1/2 w-[720px] h-[420px] bg-teal-500/8 blur-[120px] rounded-full pointer-events-none" />
-            <div className="fixed bottom-10 left-10 w-80 h-80 bg-sky-400/8 blur-[110px] rounded-full pointer-events-none" />
-
-            {/* Subtle Floating OJT Icons */}
-            <div className="fixed inset-0 pointer-events-none overflow-hidden">
-                <div className="absolute top-20 left-[7%] text-blue-500/12 animate-float-slow"><Pencil className="w-9 h-9 -rotate-12" /></div>
-                <div className="absolute top-28 right-[9%] text-sky-500/15 animate-float-reverse" style={{ animationDelay: '1s' }}><BookOpen className="w-11 h-11 rotate-12" /></div>
-                <div className="absolute top-[44%] left-[5%] text-indigo-500/10 animate-float-reverse" style={{ animationDelay: '2s' }}><FileText className="w-12 h-12 -rotate-12" /></div>
-                <div className="absolute top-[48%] right-[6%] text-blue-500/12 animate-float-slow" style={{ animationDelay: '1.5s' }}><GraduationCap className="w-12 h-12 rotate-12" /></div>
-                <div className="absolute bottom-28 left-[11%] text-blue-500/10 animate-float-slow" style={{ animationDelay: '3s' }}><ClipboardList className="w-10 h-10 rotate-6" /></div>
-                <div className="absolute bottom-28 right-[11%] text-sky-500/12 animate-float-reverse" style={{ animationDelay: '2.5s' }}><Award className="w-10 h-10 -rotate-12" /></div>
-                <div className="absolute top-14 left-[28%] text-blue-400/10 animate-float-slow" style={{ animationDelay: '4s' }}><PenTool className="w-7 h-7 rotate-45" /></div>
-                <div className="absolute bottom-16 right-[28%] text-indigo-400/10 animate-float-reverse" style={{ animationDelay: '3.5s' }}><BookMarked className="w-8 h-8 -rotate-12" /></div>
-                <div className="absolute top-1/3 right-[23%] text-blue-400/12 animate-float-slow" style={{ animationDelay: '0.8s' }}><Sparkles className="w-6 h-6" /></div>
-            </div>
+            <FloatingOjtBackground />
 
             {/* Top Navigation Bar */}
             <header className="w-full bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">

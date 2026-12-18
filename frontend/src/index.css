@@ -162,34 +162,82 @@
   }
 }
 
-/* Background floating animations for Login / Auth pages */
+/* Background floating & drifting animations for Public / Auth pages */
 @keyframes floatSlow {
   0% {
     transform: translateY(0px) rotate(0deg) scale(1);
-    opacity: 0.15;
   }
   50% {
-    transform: translateY(-22px) rotate(8deg) scale(1.06);
-    opacity: 0.35;
+    transform: translateY(-22px) rotate(8deg) scale(1.05);
   }
   100% {
     transform: translateY(0px) rotate(0deg) scale(1);
-    opacity: 0.15;
   }
 }
 
 @keyframes floatReverse {
   0% {
     transform: translateY(0px) rotate(0deg) scale(1);
-    opacity: 0.12;
   }
   50% {
-    transform: translateY(24px) rotate(-10deg) scale(0.92);
-    opacity: 0.30;
+    transform: translateY(22px) rotate(-9deg) scale(0.96);
   }
   100% {
     transform: translateY(0px) rotate(0deg) scale(1);
-    opacity: 0.12;
+  }
+}
+
+@keyframes ojtDriftA {
+  0% {
+    transform: translate3d(0px, 0px, 0) rotate(-6deg);
+  }
+  33% {
+    transform: translate3d(18px, -20px, 0) rotate(6deg);
+  }
+  66% {
+    transform: translate3d(-12px, -32px, 0) rotate(-2deg);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(-6deg);
+  }
+}
+
+@keyframes ojtDriftB {
+  0% {
+    transform: translate3d(0px, 0px, 0) rotate(8deg);
+  }
+  33% {
+    transform: translate3d(-20px, 16px, 0) rotate(-5deg);
+  }
+  66% {
+    transform: translate3d(14px, 28px, 0) rotate(4deg);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(8deg);
+  }
+}
+
+@keyframes ojtDriftC {
+  0% {
+    transform: translate3d(0px, 0px, 0) rotate(4deg) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, 18px, 0) rotate(-8deg) scale(1.06);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(4deg) scale(1);
+  }
+}
+
+@keyframes ojtDriftD {
+  0% {
+    transform: translate3d(0px, 0px, 0) rotate(-8deg) scale(1);
+  }
+  50% {
+    transform: translate3d(-22px, -18px, 0) rotate(7deg) scale(0.95);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(-8deg) scale(1);
   }
 }
 
@@ -212,8 +260,35 @@
   animation: floatReverse 9s ease-in-out infinite;
 }
 
+.animate-ojt-drift-a {
+  animation: ojtDriftA 11s ease-in-out infinite;
+}
+
+.animate-ojt-drift-b {
+  animation: ojtDriftB 13s ease-in-out infinite;
+}
+
+.animate-ojt-drift-c {
+  animation: ojtDriftC 10s ease-in-out infinite;
+}
+
+.animate-ojt-drift-d {
+  animation: ojtDriftD 12s ease-in-out infinite;
+}
+
 .animate-pulse-glow {
   animation: pulseGlow 8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-ojt-drift-a,
+  .animate-ojt-drift-b,
+  .animate-ojt-drift-c,
+  .animate-ojt-drift-d {
+    animation: none;
+  }
 }
 
 /* Smooth selection */
