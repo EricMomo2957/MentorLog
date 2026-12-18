@@ -550,11 +550,11 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             </aside>
 
             {/* --- MAIN CONTENT WRAPPER --- */}
-            <div className="flex-1 flex flex-col min-w-0">
+            <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
                 {/* TOP NAVIGATION BAR (Executive Admin Desk Style) */}
-                <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-5 sm:px-8 lg:px-12 xl:px-16 flex items-center justify-between gap-4">
+                <header className="sticky top-0 z-40 h-15 sm:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 sm:px-6 lg:px-10 xl:px-14 flex items-center justify-between gap-2.5 sm:gap-4">
                     {/* Left: Mobile Menu + Admin Desk Pill + Breadcrumbs + Quick Search */}
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                         <button
                             type="button"
                             onClick={() => setIsMobileOpen(true)}
@@ -569,15 +569,15 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                             <span>Admin Desk</span>
                         </span>
 
-                        <div className="flex items-center gap-2 text-[13px] whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 sm:gap-2 text-[13px] min-w-0">
                             <Link
                                 to="/admin-dashboard"
-                                className="text-slate-400 hover:text-slate-700 transition-colors font-medium"
+                                className="hidden sm:inline text-slate-400 hover:text-slate-700 transition-colors font-medium shrink-0"
                             >
                                 {currentSectionLabel}
                             </Link>
-                            <span className="text-slate-300">/</span>
-                            <span className="font-semibold text-slate-900">{currentPageLabel}</span>
+                            <span className="hidden sm:inline text-slate-300 shrink-0">/</span>
+                            <span className="font-semibold text-slate-900 truncate">{currentPageLabel}</span>
                         </div>
 
                         {/* Global Search Trigger with Cmd+K */}
@@ -597,7 +597,16 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                     </div>
 
                     {/* Right Toolbar: Live Date + Live Sync + Utilities */}
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setIsQuickSearchOpen(true)}
+                            title="Quick Search (Cmd+K)"
+                            aria-label="Quick search"
+                            className="xl:hidden w-9 h-9 rounded-full border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0F766E] flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                            <Search className="w-4 h-4" />
+                        </button>
                         <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-[11.5px] font-semibold text-slate-700 tabular-nums">
                             <Calendar className="w-3.5 h-3.5 text-slate-400" />
                             <span>
@@ -648,7 +657,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                 </header>
 
                 {/* PAGE CONTENT ON UNIFIED #F6F8FB CANVAS */}
-                <main className="flex-1 bg-[#F6F8FB] py-6 lg:py-8 px-5 sm:px-8 lg:px-12 xl:px-16 min-w-0">
+                <main className="flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[max(1.75rem,env(safe-area-inset-bottom))] px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0">
                     <div key={location.pathname} className="w-full max-w-[1220px] mx-auto animate-in fade-in duration-200">
                         {children}
                     </div>
