@@ -1,7 +1,5 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Printer, Download, X, Loader2, PenTool } from 'lucide-react';
-// @ts-ignore
-import html2pdf from 'html2pdf.js';
 import DigitalSignatureModal from './DigitalSignatureModal';
 
 interface AttendanceRecord {
@@ -104,6 +102,9 @@ export const PrintableDTRModal = ({
         };
 
         try {
+            // @ts-ignore
+            const html2pdfModule = await import('html2pdf.js');
+            const html2pdf = html2pdfModule.default || html2pdfModule;
             await html2pdf().set(opt).from(element).save();
         } catch (error) {
             console.error('PDF generation error:', error);
