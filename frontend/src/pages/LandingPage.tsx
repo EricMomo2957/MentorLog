@@ -7,11 +7,14 @@ import {
     Star, Quote, CheckCircle2, Maximize2, X
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
-import slideSettings from '../assets/slide_settings.png';
-import slideProfile from '../assets/slide_profile.png';
-import slideRequests from '../assets/slide_requests.png';
-import slideAsk from '../assets/slide_ask.png';
-import slideTasks from '../assets/slide_tasks.png';
+import heroStudentDashboardImg from '../assets/hero_01_student_dashboard.jpg';
+import heroWeeklyJournalImg from '../assets/hero_02_weekly_journal.jpg';
+import heroDocumentVaultImg from '../assets/hero_03_document_vault.jpg';
+import heroTaskTrackerImg from '../assets/hero_04_task_tracker.svg';
+import heroInquiryDeskImg from '../assets/hero_05_inquiry_desk.jpg';
+import heroStudentProfileImg from '../assets/hero_06_student_profile.jpg';
+import heroAdminDashboardImg from '../assets/hero_07_admin_dashboard.jpg';
+import heroAdminAttendanceImg from '../assets/hero_08_admin_attendance.jpg';
 import featureDtrImg from '../assets/feature_dtr.jpg';
 import featureJournalImg from '../assets/feature_journal.jpg';
 import featureAnalyticsImg from '../assets/feature_analytics.jpg';
@@ -71,37 +74,55 @@ const LandingPage = () => {
 
     const [reviews, setReviews] = useState(defaultReviews);
 
-    // 5-Photo Hero Showcase Carousel Data
+    // 8-Photo Modern Ocean Teal Hero Showcase Carousel Data
     const heroSlides = [
         {
-            image: slideTasks,
-            title: 'My Assigned OJT Tasks & Directives',
-            subtitle: 'Track, view attachments, and update task progress in real-time.',
+            image: heroStudentDashboardImg,
+            title: 'Student Dashboard & Live Shift Clock-In',
+            subtitle: 'Track rendered OJT hours, daily shift timers, and live attendance charts in real time.',
+            badge: 'Student Dashboard',
+        },
+        {
+            image: heroWeeklyJournalImg,
+            title: 'Weekly Narrative Accomplishment Journal',
+            subtitle: 'Log weekly tasks, skills gained, and receive verified mentor ratings & sign-off.',
+            badge: 'Weekly Journal',
+        },
+        {
+            image: heroDocumentVaultImg,
+            title: 'Student Document Vault & Compliance Checklist',
+            subtitle: 'Upload MOA, Parent Waiver, and Medical certificates with live approval tracking.',
+            badge: 'Compliance Vault',
+        },
+        {
+            image: heroTaskTrackerImg,
+            title: 'My Assigned OJT Tasks & Deliverables',
+            subtitle: 'Manage assigned deliverables, upload proof of work, and monitor task completion.',
             badge: 'Task Management',
         },
         {
-            image: slideAsk,
-            title: 'Ask a Question & Inquiry Desk',
+            image: heroInquiryDeskImg,
+            title: 'Ask a Question & Coordinator Inquiry Desk',
             subtitle: '1-on-1 thread communication with assigned OJT coordinators & advisors.',
             badge: 'Inquiry Desk',
         },
         {
-            image: slideRequests,
-            title: 'Service Requests & Applications',
-            subtitle: 'Lodge document applications, schedule adjustments, or endorsement requests.',
-            badge: 'Service Requests',
-        },
-        {
-            image: slideProfile,
-            title: 'Verified Student Account Profile',
-            subtitle: 'Comprehensive identification, degree track, and IT specialization details.',
+            image: heroStudentProfileImg,
+            title: 'Verified Intern Profile & Login History',
+            subtitle: 'Comprehensive identification, supervisor directory, emergency contact, and session logs.',
             badge: 'Student Profile',
         },
         {
-            image: slideSettings,
-            title: 'Student Portal Configuration & Security',
-            subtitle: 'Manage profile preferences, contact info, and notification alerts.',
-            badge: 'Portal Settings',
+            image: heroAdminDashboardImg,
+            title: 'Admin Control Center & Live Telemetry',
+            subtitle: 'Executive KPIs, activity trends, hours bar charts, and early-warning intern oversight.',
+            badge: 'Admin Dashboard',
+        },
+        {
+            image: heroAdminAttendanceImg,
+            title: 'Attendance & Form 48 DTR Oversight',
+            subtitle: 'Review shift logs, inspect per-intern login history, and export Form 48 DTR sheets.',
+            badge: 'Attendance & DTR',
         },
     ];
 
@@ -360,7 +381,7 @@ const LandingPage = () => {
                             </span>
                         </div>
 
-                        <div className="relative rounded-2xl overflow-hidden aspect-16/9 sm:aspect-21/9 border border-slate-200/80 bg-[#F6F8FB]">
+                        <div className="relative rounded-2xl overflow-hidden aspect-16/9 border border-slate-200/80 bg-[#F6F8FB]">
                             {heroSlides.map((slide, idx) => (
                                 <div
                                     key={idx}
@@ -416,8 +437,8 @@ const LandingPage = () => {
                             </button>
                         </div>
 
-                        {/* Bottom Slide Indicator Tabs */}
-                        <div className="mt-3.5 flex items-center justify-center gap-2 overflow-x-auto py-1">
+                        {/* Bottom Slide Indicator Tabs (8 Modules) */}
+                        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 py-1">
                             {heroSlides.map((slide, idx) => (
                                 <button
                                     key={idx}
