@@ -4,7 +4,7 @@ import {
     Clock, ShieldCheck, FileText,
     ArrowRight, Sparkles, BarChart3, ChevronRight, ChevronLeft,
     UserCheck, Calendar, Award, Zap,
-    Star, Quote, CheckCircle2, Maximize2, X
+    Star, Quote, CheckCircle2, Maximize2, X, Menu
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import heroInternVisualImg from '../assets/hero_intern_visual.jpg';
@@ -129,6 +129,7 @@ const LandingPage = () => {
 
     const [currentSlide, setCurrentSlide] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [activePreview, setActivePreview] = useState<{
         image: string;
         title: string;
@@ -280,19 +281,19 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 1. STICKY CRISP WHITE NAVIGATION BAR                      */}
             {/* ========================================================= */}
-            <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-                <nav className="max-w-[1240px] mx-auto px-6 sm:px-10 lg:px-16 h-18 flex items-center justify-between">
+            <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+                <nav className="max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-16 h-16 sm:h-18 flex items-center justify-between gap-2">
                     {/* Brand Logo */}
-                    <Link to="/" className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shadow-2xs">
-                            <img src={mentorLogLogo} alt="MentorLog" className="w-5 h-5 object-contain" />
+                    <Link to="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shadow-2xs">
+                            <img src={mentorLogLogo} alt="MentorLog" className="w-4.5 h-4.5 sm:w-5 sm:h-5 object-contain" />
                         </div>
-                        <span className="text-xl font-black tracking-tight text-[#0F766E]">
+                        <span className="text-lg sm:text-xl font-black tracking-tight text-[#0F766E]">
                             MENTOR<span className="text-slate-900">LOG</span>
                         </span>
                     </Link>
 
-                    {/* Nav Links */}
+                    {/* Nav Links (Tablet/Desktop) */}
                     <div className="hidden md:flex items-center gap-7 text-[13px] font-semibold text-slate-500">
                         <a href="#features" className="hover:text-[#0F766E] transition-colors">Features</a>
                         <a href="#workflow" className="hover:text-[#0F766E] transition-colors">How It Works</a>
@@ -300,30 +301,91 @@ const LandingPage = () => {
                         <a href="#reviews" className="hover:text-[#0F766E] transition-colors">Reviews</a>
                     </div>
 
-                    {/* Action Buttons */}
-                    <div className="flex items-center gap-2.5">
+                    {/* Action Buttons + Mobile Menu Toggle */}
+                    <div className="flex items-center gap-2 sm:gap-2.5">
                         <Link
                             to="/portal"
-                            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-[#0F766E] bg-[#F6F8FB] hover:bg-[#F0FDFA] border border-slate-200/90 hover:border-teal-200 transition-all flex items-center gap-1.5"
+                            className="hidden sm:inline-flex px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-[#0F766E] bg-[#F6F8FB] hover:bg-[#F0FDFA] border border-slate-200/90 hover:border-teal-200 transition-all items-center gap-1.5"
                         >
                             <ShieldCheck className="w-3.5 h-3.5 text-[#0F766E]" />
                             <span>Portals</span>
                         </Link>
                         <Link
                             to="/register"
-                            className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#134E4A] transition-all shadow-xs shadow-teal-900/15 flex items-center gap-1 cursor-pointer"
+                            className="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#134E4A] transition-all shadow-xs shadow-teal-900/15 flex items-center gap-1 cursor-pointer"
                         >
                             <span>Get Started</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                         </Link>
+                        <button
+                            type="button"
+                            onClick={() => setMobileMenuOpen((prev) => !prev)}
+                            className="md:hidden w-9 h-9 rounded-xl border border-slate-200/90 bg-[#F6F8FB] hover:bg-slate-100 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                        >
+                            {mobileMenuOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
+                        </button>
                     </div>
                 </nav>
+
+                {/* Mobile Navigation Dropdown */}
+                {mobileMenuOpen && (
+                    <div className="md:hidden border-t border-slate-200/80 bg-white px-4 py-4 space-y-2 shadow-lg animate-in fade-in duration-150">
+                        <div className="grid grid-cols-2 gap-2">
+                            <a
+                                href="#features"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="px-3.5 py-2.5 rounded-xl bg-[#F6F8FB] hover:bg-[#F0FDFA] text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
+                            >
+                                Features
+                            </a>
+                            <a
+                                href="#workflow"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="px-3.5 py-2.5 rounded-xl bg-[#F6F8FB] hover:bg-[#F0FDFA] text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
+                            >
+                                How It Works
+                            </a>
+                            <a
+                                href="#metrics"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="px-3.5 py-2.5 rounded-xl bg-[#F6F8FB] hover:bg-[#F0FDFA] text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
+                            >
+                                Impact
+                            </a>
+                            <a
+                                href="#reviews"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="px-3.5 py-2.5 rounded-xl bg-[#F6F8FB] hover:bg-[#F0FDFA] text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
+                            >
+                                Reviews
+                            </a>
+                        </div>
+                        <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
+                            <Link
+                                to="/portal"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] border border-teal-200/80 flex items-center justify-center gap-1.5"
+                            >
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                                <span>Access Portals</span>
+                            </Link>
+                            <Link
+                                to="/login"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 flex items-center justify-center"
+                            >
+                                Sign In
+                            </Link>
+                        </div>
+                    </div>
+                )}
             </header>
 
             {/* ========================================================= */}
             {/* 2. SPLIT HERO SECTION (LEFT COPY + RIGHT HUMAN VISUAL)    */}
             {/* ========================================================= */}
-            <section className="relative z-10 pt-10 sm:pt-14 lg:pt-16 pb-16 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
+            <section className="relative z-10 pt-8 sm:pt-14 lg:pt-16 pb-16 px-4 sm:px-8 lg:px-16 max-w-[1280px] mx-auto">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center mb-20">
                     {/* Left Column: Pill Badge, Headline, Subtitle & CTAs */}
                     <div className="lg:col-span-5 text-center lg:text-left">
@@ -413,16 +475,16 @@ const LandingPage = () => {
                 >
                     <div className="rounded-3xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-[0_2px_8px_rgba(16,24,40,0.04),0_20px_50px_-16px_rgba(15,23,42,0.12)]">
                         {/* Subtle Browser Top Chrome */}
-                        <div className="flex items-center justify-between px-2 pb-3 mb-2 border-b border-slate-100">
-                            <div className="flex items-center gap-1.5">
+                        <div className="flex items-center justify-between gap-2 px-1.5 sm:px-2 pb-2.5 sm:pb-3 mb-2 border-b border-slate-100">
+                            <div className="flex items-center gap-1.5 shrink-0">
                                 <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
                                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
                                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
                             </div>
-                            <div className="px-3 py-1 rounded-lg bg-[#F6F8FB] border border-slate-200/70 text-[11px] font-medium text-slate-500">
+                            <div className="px-2.5 sm:px-3 py-1 rounded-lg bg-[#F6F8FB] border border-slate-200/70 text-[10.5px] sm:text-[11px] font-medium text-slate-500 truncate max-w-[170px] sm:max-w-none">
                                 mentorlog.app / {heroSlides[currentSlide].badge.toLowerCase().replace(/\s+/g, '-')}
                             </div>
-                            <span className="text-[11px] font-semibold text-[#0F766E] bg-[#F0FDFA] px-2.5 py-0.5 rounded-full tabular-nums">
+                            <span className="text-[10.5px] sm:text-[11px] font-semibold text-[#0F766E] bg-[#F0FDFA] px-2 sm:px-2.5 py-0.5 rounded-full tabular-nums shrink-0">
                                 {currentSlide + 1} / {heroSlides.length}
                             </span>
                         </div>
@@ -447,7 +509,7 @@ const LandingPage = () => {
                             ))}
 
                             {/* Top Left Module Pill */}
-                            <div className="absolute top-4 left-4 z-20 px-3.5 py-2 rounded-xl bg-white/95 border border-slate-200/80 backdrop-blur-md flex items-center gap-2.5 shadow-md">
+                            <div className="hidden sm:flex absolute top-4 left-4 z-20 px-3.5 py-2 rounded-xl bg-white/95 border border-slate-200/80 backdrop-blur-md items-center gap-2.5 shadow-md">
                                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                                 <div>
                                     <p className="text-[9px] uppercase font-bold tracking-wider text-slate-400">
@@ -468,19 +530,29 @@ const LandingPage = () => {
                             {/* Prev / Next Navigation Buttons */}
                             <button
                                 onClick={handlePrevSlide}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-white hover:bg-[#0F766E] hover:border-[#0F766E] flex items-center justify-center transition-all cursor-pointer shadow-md"
+                                className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-white hover:bg-[#0F766E] hover:border-[#0F766E] flex items-center justify-center transition-all cursor-pointer shadow-md"
                                 title="Previous Slide"
+                                aria-label="Previous Slide"
                             >
                                 <ChevronLeft className="w-4 h-4" />
                             </button>
 
                             <button
                                 onClick={handleNextSlide}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-white hover:bg-[#0F766E] hover:border-[#0F766E] flex items-center justify-center transition-all cursor-pointer shadow-md"
+                                className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-white hover:bg-[#0F766E] hover:border-[#0F766E] flex items-center justify-center transition-all cursor-pointer shadow-md"
                                 title="Next Slide"
+                                aria-label="Next Slide"
                             >
                                 <ChevronRight className="w-4 h-4" />
                             </button>
+                        </div>
+
+                        {/* Mobile-Only Slide Caption Below Image */}
+                        <div className="sm:hidden mt-2.5 px-2 text-left">
+                            <p className="text-xs font-bold text-slate-900">{heroSlides[currentSlide].title}</p>
+                            <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                                {heroSlides[currentSlide].subtitle}
+                            </p>
                         </div>
 
                         {/* Bottom Slide Indicator Tabs (8 Modules) */}
