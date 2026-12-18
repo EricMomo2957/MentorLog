@@ -261,6 +261,8 @@ const StudentCalendar = () => {
                 
                 {/* Calendar Main Grid */}
                 <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto touch-scroll-x">
+                    <div className="min-w-[580px]">
                     <div className="grid grid-cols-7 bg-slate-50/80 border-b border-slate-200 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
                         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
                             <div key={d} className="py-2.5 border-r border-slate-200/60 last:border-r-0">{d}</div>
@@ -305,6 +307,8 @@ const StudentCalendar = () => {
                                 </div>
                             );
                         })}
+                    </div>
+                    </div>
                     </div>
                 </div>
 
