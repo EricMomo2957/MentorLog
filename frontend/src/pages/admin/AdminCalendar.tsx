@@ -283,6 +283,8 @@ const AdminCalendar = () => {
 
             {/* Calendar Grid Container */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="overflow-x-auto touch-scroll-x">
+                <div className="min-w-[600px]">
                 <div className="grid grid-cols-7 bg-slate-50/80 border-b border-slate-200 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
                         <div key={day} className="py-2.5 border-r border-slate-200/60 last:border-r-0">{day}</div>
@@ -323,6 +325,8 @@ const AdminCalendar = () => {
                             </div>
                         );
                     })}
+                </div>
+                </div>
                 </div>
             </div>
 
