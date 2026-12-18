@@ -1,7 +1,5 @@
-﻿import { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Award, Download, X, ShieldCheck, Loader2 } from 'lucide-react';
-// @ts-ignore
-import html2pdf from 'html2pdf.js';
 
 interface CertificateProps {
     isOpen: boolean;
@@ -53,6 +51,9 @@ export const CertificateOfCompletionModal = ({
         };
 
         try {
+            // @ts-ignore
+            const html2pdfModule = await import('html2pdf.js');
+            const html2pdf = html2pdfModule.default || html2pdfModule;
             await html2pdf().set(opt).from(certificateRef.current).save();
         } catch (error) {
             console.error('Certificate PDF export error:', error);
