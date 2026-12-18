@@ -406,7 +406,7 @@ const ForgotPassword = () => {
                             </div>
 
                             <form onSubmit={handleStep2Verify} className="space-y-5">
-                                <div className="flex items-center justify-center gap-2 my-2">
+                                <div className="flex items-center justify-center gap-1.5 sm:gap-2 my-2">
                                     {otpDigits.map((digit, idx) => (
                                         <input
                                             key={idx}
@@ -420,7 +420,7 @@ const ForgotPassword = () => {
                                             onChange={(e) => handleOtpChange(idx, e.target.value)}
                                             onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                                             onPaste={handleOtpPaste}
-                                            className={`w-11 h-13 text-center text-xl font-mono font-bold rounded-xl bg-[#F6F8FB] border transition-all outline-none text-slate-900 ${
+                                            className={`w-10 h-12 sm:w-11 sm:h-13 text-center text-lg sm:text-xl font-mono font-bold rounded-xl bg-[#F6F8FB] border transition-all outline-none text-slate-900 ${
                                                 digit
                                                     ? 'bg-white border-[#0F766E] ring-2 ring-teal-500/15'
                                                     : 'border-slate-200 focus:bg-white focus:border-[#0F766E]'
