@@ -234,7 +234,7 @@ export const FloatingOjtBackground: React.FC = () => {
                     key={item.id}
                     className={`absolute ${item.position} ${item.size} ${item.tone} ${item.motion} ${
                         item.responsive || 'flex'
-                    } items-center justify-center rounded-2xl border shadow-[0_6px_20px_-6px_rgba(15,118,110,0.16)] backdrop-blur-[2px] opacity-75`}
+                    } items-center justify-center rounded-2xl border shadow-[0_6px_20px_-6px_rgba(15,118,110,0.16)] backdrop-blur-[2px] opacity-55 sm:opacity-75 scale-90 sm:scale-100`}
                     style={{ animationDelay: item.delay }}
                 >
                     {item.icon}
