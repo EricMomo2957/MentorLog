@@ -1,8 +1,6 @@
-﻿import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Download, X, FileSpreadsheet, Loader2 } from 'lucide-react';
 import api from '../services/api';
-// @ts-ignore
-import html2pdf from 'html2pdf.js';
 
 interface FinalGradeSheetProps {
     isOpen: boolean;
@@ -108,6 +106,9 @@ export const FinalGradeSheetModal = ({
         };
 
         try {
+            // @ts-ignore
+            const html2pdfModule = await import('html2pdf.js');
+            const html2pdf = html2pdfModule.default || html2pdfModule;
             await html2pdf().set(opt).from(sheetRef.current).save();
         } catch (error) {
             console.error('PDF export error:', error);
