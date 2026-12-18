@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     ShieldCheck,
@@ -9,6 +9,8 @@ import {
     UserPlus,
     HelpCircle
 } from 'lucide-react';
+import portalAdminImg from '../assets/portal_admin.jpg';
+import portalStudentImg from '../assets/portal_student.jpg';
 
 interface PortalCardSelectorProps {
     className?: string;
@@ -78,59 +80,95 @@ export const PortalCardSelector: React.FC<PortalCardSelectorProps> = ({
                 {/* 1. Admin / Staff Card */}
                 <div
                     onClick={() => handleCardClick('admin')}
-                    className="bg-white border border-slate-200/85 hover:border-indigo-300 rounded-2xl p-8 shadow-[0_1px_3px_rgba(16,24,40,0.04),0_8px_24px_-8px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_32px_-8px_rgba(79,70,229,0.14)] flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 group cursor-pointer"
+                    className="bg-white border border-slate-200/85 hover:border-indigo-300 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(16,24,40,0.04),0_8px_24px_-8px_rgba(15,23,42,0.06)] hover:shadow-[0_14px_34px_-10px_rgba(79,70,229,0.16)] flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 group cursor-pointer"
                 >
-                    <div className="w-16 h-16 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                        <ShieldCheck className="w-8 h-8 text-indigo-600" />
+                    {/* Virtual Admin Portal Preview */}
+                    <div className="relative w-full aspect-16/10 bg-[#F6F8FB] border-b border-slate-200/80 overflow-hidden">
+                        <img
+                            src={portalAdminImg}
+                            alt="MentorLog Admin / Staff Portal virtual interface preview"
+                            decoding="async"
+                            className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                        />
+                        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-indigo-200/80 text-indigo-700 text-[10px] font-bold shadow-xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                            <span>Admin Preview</span>
+                        </span>
                     </div>
 
-                    <span className="bg-indigo-50 text-indigo-700 text-[11px] font-semibold px-3.5 py-1 rounded-full mb-3 border border-indigo-200/70">
-                        Authorized Personnel Only
-                    </span>
+                    <div className="px-7 pb-7 pt-0 flex flex-col items-center flex-1 w-full">
+                        <div className="-mt-7 relative z-10 w-14 h-14 bg-white border border-indigo-100 rounded-2xl shadow-sm flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 bg-indigo-50 rounded-xl flex items-center justify-center">
+                                <ShieldCheck className="w-6 h-6 text-indigo-600" />
+                            </div>
+                        </div>
 
-                    <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-2">
-                        Admin / Staff Portal
-                    </h3>
-                    <p className="text-xs text-slate-500 leading-relaxed mb-7 max-w-xs">
-                        Manage student interns, approve attendance logs, sign off weekly journals, and review evaluations.
-                    </p>
+                        <span className="bg-indigo-50 text-indigo-700 text-[11px] font-semibold px-3.5 py-1 rounded-full mb-3 border border-indigo-200/70">
+                            Authorized Personnel Only
+                        </span>
 
-                    <button
-                        type="button"
-                        className="w-full bg-[#F6F8FB] group-hover:bg-indigo-600 border border-slate-200 group-hover:border-indigo-600 text-slate-800 group-hover:text-white font-semibold py-3 px-5 rounded-xl flex items-center justify-center gap-2 transition-all text-xs cursor-pointer pointer-events-none"
-                    >
-                        <span>Access Admin Portal</span>
-                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                    </button>
+                        <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-2">
+                            Admin / Staff Portal
+                        </h3>
+                        <p className="text-xs text-slate-500 leading-relaxed mb-6 max-w-xs flex-1">
+                            Manage student interns, approve attendance logs, sign off weekly journals, and review evaluations.
+                        </p>
+
+                        <button
+                            type="button"
+                            className="w-full bg-[#F6F8FB] group-hover:bg-indigo-600 border border-slate-200 group-hover:border-indigo-600 text-slate-800 group-hover:text-white font-semibold py-3 px-5 rounded-xl flex items-center justify-center gap-2 transition-all text-xs cursor-pointer pointer-events-none"
+                        >
+                            <span>Access Admin Portal</span>
+                            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* 2. Student Portal Card */}
                 <div
                     onClick={() => handleCardClick('student')}
-                    className="bg-white border border-slate-200/85 hover:border-teal-300 rounded-2xl p-8 shadow-[0_1px_3px_rgba(16,24,40,0.04),0_8px_24px_-8px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_32px_-8px_rgba(37,99,235,0.14)] flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 group cursor-pointer"
+                    className="bg-white border border-slate-200/85 hover:border-teal-300 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(16,24,40,0.04),0_8px_24px_-8px_rgba(15,23,42,0.06)] hover:shadow-[0_14px_34px_-10px_rgba(15,118,110,0.18)] flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 group cursor-pointer"
                 >
-                    <div className="w-16 h-16 bg-[#F0FDFA] border border-teal-100 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                        <GraduationCap className="w-8 h-8 text-[#0F766E]" />
+                    {/* Virtual Student Portal Preview */}
+                    <div className="relative w-full aspect-16/10 bg-[#F6F8FB] border-b border-slate-200/80 overflow-hidden">
+                        <img
+                            src={portalStudentImg}
+                            alt="MentorLog Student Intern Portal virtual interface preview"
+                            decoding="async"
+                            className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                        />
+                        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-teal-200/80 text-[#0F766E] text-[10px] font-bold shadow-xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E]" />
+                            <span>Intern Preview</span>
+                        </span>
                     </div>
 
-                    <span className="bg-[#F0FDFA] text-[#0F766E] text-[11px] font-semibold px-3.5 py-1 rounded-full mb-3 border border-teal-200/70">
-                        Open to All Students
-                    </span>
+                    <div className="px-7 pb-7 pt-0 flex flex-col items-center flex-1 w-full">
+                        <div className="-mt-7 relative z-10 w-14 h-14 bg-white border border-teal-100 rounded-2xl shadow-sm flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 bg-[#F0FDFA] rounded-xl flex items-center justify-center">
+                                <GraduationCap className="w-6 h-6 text-[#0F766E]" />
+                            </div>
+                        </div>
 
-                    <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-2">
-                        Student Intern Portal
-                    </h3>
-                    <p className="text-xs text-slate-500 leading-relaxed mb-7 max-w-xs">
-                        Clock in daily, track your required OJT hours, submit weekly journals, and manage compliance files.
-                    </p>
+                        <span className="bg-[#F0FDFA] text-[#0F766E] text-[11px] font-semibold px-3.5 py-1 rounded-full mb-3 border border-teal-200/70">
+                            Open to All Students
+                        </span>
 
-                    <button
-                        type="button"
-                        className="w-full bg-[#0F766E] group-hover:bg-[#134E4A] text-white font-semibold py-3 px-5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs shadow-teal-900/15 text-xs cursor-pointer pointer-events-none"
-                    >
-                        <span>Access Student Portal</span>
-                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                    </button>
+                        <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-2">
+                            Student Intern Portal
+                        </h3>
+                        <p className="text-xs text-slate-500 leading-relaxed mb-6 max-w-xs flex-1">
+                            Clock in daily, track your required OJT hours, submit weekly journals, and manage compliance files.
+                        </p>
+
+                        <button
+                            type="button"
+                            className="w-full bg-[#0F766E] group-hover:bg-[#134E4A] text-white font-semibold py-3 px-5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs shadow-teal-900/15 text-xs cursor-pointer pointer-events-none"
+                        >
+                            <span>Access Student Portal</span>
+                            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                        </button>
+                    </div>
                 </div>
             </div>
 
