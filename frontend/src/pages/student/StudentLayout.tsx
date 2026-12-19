@@ -597,12 +597,60 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                 )}
 
                 {/* PAGE CONTENT ON UNIFIED #F6F8FB CANVAS */}
-                <main className="flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[max(1.75rem,env(safe-area-inset-bottom))] px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0">
+                <main className="flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8 px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0">
                     <div key={location.pathname} className="w-full max-w-[1220px] mx-auto animate-in fade-in duration-200">
                         {children}
                     </div>
                 </main>
                 <ScrollToTopButton />
+
+                {/* Mobile Bottom Tab Bar (Native-App Feel on Phones & Small Tablets) */}
+                <nav
+                    aria-label="Student mobile quick navigation"
+                    className="mobile-bottom-nav lg:hidden print:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_-10px_rgba(15,23,42,0.12)]"
+                >
+                    <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto">
+                        {[
+                            { path: '/student-dashboard', label: 'Home', icon: LayoutDashboard },
+                            { path: '/tasks', label: 'Tasks', icon: CheckSquare },
+                            { path: '/weekly-journal', label: 'Journal', icon: BookOpen },
+                            { path: '/submissions', label: 'Vault', icon: FileText },
+                        ].map((tab) => {
+                            const active = location.pathname === tab.path;
+                            const IconComp = tab.icon;
+                            const count = badgeCounts[tab.path] || 0;
+                            return (
+                                <Link
+                                    key={tab.path}
+                                    to={tab.path}
+                                    className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-colors ${
+                                        active
+                                            ? 'text-[#0F766E] bg-teal-50/90'
+                                            : 'text-slate-500 hover:text-slate-800'
+                                    }`}
+                                >
+                                    <div className="relative">
+                                        <IconComp className="w-4.5 h-4.5" />
+                                        {count > 0 && (
+                                            <span className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#0F766E] text-white text-[9px] font-extrabold flex items-center justify-center tabular-nums">
+                                                {count > 99 ? '99+' : count}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <span className="truncate">{tab.label}</span>
+                                </Link>
+                            );
+                        })}
+                        <button
+                            type="button"
+                            onClick={() => setIsMobileOpen(true)}
+                            className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold text-slate-500 hover:text-[#0F766E] transition-colors cursor-pointer"
+                        >
+                            <Menu className="w-4.5 h-4.5" />
+                            <span>More</span>
+                        </button>
+                    </div>
+                </nav>
 
                 {/* FOOTER */}
                 <Footer />
