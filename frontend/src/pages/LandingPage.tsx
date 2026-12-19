@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import heroInternVisualImg from '../assets/hero_intern_visual.jpg';
+import heroInternVisualDarkImg from '../assets/hero_intern_visual_dark.jpg';
 import heroStudentDashboardImg from '../assets/hero_01_student_dashboard.jpg';
 import heroWeeklyJournalImg from '../assets/hero_02_weekly_journal.jpg';
 import heroDocumentVaultImg from '../assets/hero_03_document_vault.jpg';
@@ -28,10 +29,11 @@ import api from '../services/api';
 import Footer from '../components/Footer';
 import { LandingAssistantWidget } from '../components/LandingAssistantWidget';
 import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { ThemeToggle, useTheme } from '../components/ui/ThemeToggle';
 
 const LandingPage = () => {
     const navigate = useNavigate();
+    const { isDark } = useTheme();
     const [liveStats, setLiveStats] = useState<{
         activeInterns: string;
         dtrAccuracy: string;
@@ -444,14 +446,24 @@ const LandingPage = () => {
 
                     {/* Right Column: Human Intern + Floating MentorLog Analytics Visual */}
                     <div className="lg:col-span-7 relative flex items-center justify-center">
-                        <div className="relative w-full max-w-[660px] rounded-3xl overflow-hidden shadow-[0_18px_48px_-20px_rgba(15,118,110,0.18)] border border-white/80 bg-[#F6F8FB]">
+                        <div
+                            className={`relative w-full max-w-[660px] rounded-3xl overflow-hidden transition-all duration-300 ${
+                                isDark
+                                    ? 'bg-[#0B1220] border border-teal-500/20 shadow-[0_24px_60px_-20px_rgba(20,184,166,0.22)]'
+                                    : 'bg-[#F6F8FB] border border-white/80 shadow-[0_18px_48px_-20px_rgba(15,118,110,0.18)]'
+                            }`}
+                        >
                             <img
-                                src={heroInternVisualImg}
+                                src={isDark ? heroInternVisualDarkImg : heroInternVisualImg}
                                 alt="Smiling OJT student intern using MentorLog dashboard with floating attendance, OJT progress, and weekly hours analytics"
-                                className="w-full h-auto object-cover block"
+                                className="w-full h-auto object-cover block transition-opacity duration-300"
                             />
-                            {/* Soft edge fade into #F6F8FB canvas */}
-                            <div className="pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-slate-200/60" />
+                            {/* Soft edge ring matching active theme */}
+                            <div
+                                className={`pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ${
+                                    isDark ? 'ring-teal-400/15' : 'ring-slate-200/60'
+                                }`}
+                            />
                         </div>
                     </div>
                 </div>
