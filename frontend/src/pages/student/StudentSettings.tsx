@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import {
     User,
@@ -363,7 +363,7 @@ const StudentSettings: React.FC = () => {
                             placeholder="Search settings..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-9 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-blue-600 outline-none transition-all"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-9 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#0F766E] outline-none transition-all"
                         />
                         {searchQuery && (
                             <button
@@ -602,7 +602,7 @@ const StudentSettings: React.FC = () => {
                                         value={settings.currentPassword || ''}
                                         onChange={(e) => setSettings({ ...settings, currentPassword: e.target.value })}
                                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
-                                        placeholder="••••••••"
+                                        placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                                     />
                                 </div>
 
@@ -613,7 +613,7 @@ const StudentSettings: React.FC = () => {
                                         value={settings.newPassword || ''}
                                         onChange={(e) => setSettings({ ...settings, newPassword: e.target.value })}
                                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
-                                        placeholder="••••••••"
+                                        placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                                     />
                                 </div>
 
@@ -624,7 +624,7 @@ const StudentSettings: React.FC = () => {
                                         value={settings.confirmPassword || ''}
                                         onChange={(e) => setSettings({ ...settings, confirmPassword: e.target.value })}
                                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
-                                        placeholder="••••••••"
+                                        placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                                     />
                                 </div>
                             </div>

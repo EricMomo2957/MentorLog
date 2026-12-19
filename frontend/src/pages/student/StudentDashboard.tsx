@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+﻿import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../services/api';
 import { getAdminSettings } from '../admin/AdminSettings';
 import { PrintableDTRModal } from '../../components/PrintableDTRModal';
@@ -281,7 +281,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
         return {
             allowed: false,
             isWeekendRest: true,
-            reason: "It's weekend — spend your time with your family and get rest!"
+            reason: "It's weekend â€” spend your time with your family and get rest!"
         };
     }
 
@@ -349,7 +349,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                     const isLate = response.data.status === 'Late';
                     setToast({ 
                         message: isLate 
-                            ? `Shift started! (Marked as Late Arrival — Clocked in after 8:00 AM)` 
+                            ? `Shift started! (Marked as Late Arrival â€” Clocked in after 8:00 AM)` 
                             : "Shift started! (On-Time Present)", 
                         type: isLate ? 'warning' : 'success' 
                     });
@@ -558,7 +558,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                         ) : !isClockedIn && isWithinShiftHours(adminSettings.shiftStart, adminSettings.shiftEnd).isWeekendRest ? (
                             <>
                                 <Clock className="w-4 h-4 text-amber-500" />
-                                <span>It's weekend — spend your time with your family and get rest!</span>
+                                <span>It's weekend â€” spend your time with your family and get rest!</span>
                             </>
                         ) : !isClockedIn && !isWithinShiftHours(adminSettings.shiftStart, adminSettings.shiftEnd).allowed ? (
                             <>
@@ -603,15 +603,15 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                                 <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-white/90">
                                     {hasAcceptedExtension 
-                                        ? 'Extended Shift (Overtime — Max 6:30 PM)'
+                                        ? 'Extended Shift (Overtime â€” Max 6:30 PM)'
                                         : activeLogItem.status === 'Late' 
-                                            ? 'Active Shift (Marked as Late Arrival — Clocked in after 8:30 AM)' 
-                                            : 'Active Shift (On-Time Present — Grace period 7:30 AM - 8:30 AM)'
+                                            ? 'Active Shift (Marked as Late Arrival â€” Clocked in after 8:30 AM)' 
+                                            : 'Active Shift (On-Time Present â€” Grace period 7:30 AM - 8:30 AM)'
                                     }
                                 </span>
                             </div>
                             <h2 className="text-lg font-bold tracking-tight mt-0.5">
-                                Shift In Progress — Clocked In at {activeLogItem.clock_in}
+                                Shift In Progress â€” Clocked In at {activeLogItem.clock_in}
                             </h2>
                         </div>
                     </div>
@@ -736,14 +736,14 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                     title="Attendance Rate"
                     value={`${studentAttendanceRate}%`}
                     trendText={`${presentCount} present`}
-                    trendSubtext={`• ${lateCount} late • ${absentCount} absent`}
+                    trendSubtext={`â€¢ ${lateCount} late â€¢ ${absentCount} absent`}
                     trendTone="positive"
                 />
                 <KpiCard
                     title="Assigned Tasks"
                     value={allTasks.length}
                     trendText={`${completedTasksCount} done`}
-                    trendSubtext={`• ${pendingTasksCount} pending`}
+                    trendSubtext={`â€¢ ${pendingTasksCount} pending`}
                     trendTone="blue"
                 />
             </div>
@@ -758,7 +758,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                         </span>
                     </div>
                     <span className="text-xs font-medium text-slate-500 tabular-nums">
-                        {report.accumulated_hours.toFixed(1)} / {totalTargetHours} hrs •{' '}
+                        {report.accumulated_hours.toFixed(1)} / {totalTargetHours} hrs â€¢{' '}
                         <strong className="text-slate-800">
                             {remainingHours === 0 ? 'Target Reached!' : `${remainingHours.toFixed(1)} hrs left`}
                         </strong>
@@ -908,7 +908,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                             <select 
                                 value={dateRange}
                                 onChange={(e) => setDateRange(e.target.value)}
-                                className="appearance-none bg-white border border-slate-200 rounded-lg px-3 py-1.5 pr-8 text-xs font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
+                                className="appearance-none bg-white border border-slate-200 rounded-lg px-3 py-1.5 pr-8 text-xs font-medium text-slate-700 outline-none focus:border-[#0F766E] cursor-pointer"
                             >
                                 <option value="All">Date Range: All Time</option>
                                 <option value="Today">Today</option>
@@ -969,7 +969,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                                     <td className="py-3.5 px-4 font-mono font-bold text-slate-900">{formatDateString(row.date)}</td>
                                     <td className="py-3.5 px-4 font-mono text-emerald-700 font-semibold">{formatTimeString(row.clock_in)}</td>
                                     <td className="py-3.5 px-4 font-mono text-slate-600">
-                                        {row.clock_out ? formatTimeString(row.clock_out) : <span className="italic text-blue-600 font-semibold">Active...</span>}
+                                        {row.clock_out ? formatTimeString(row.clock_out) : <span className="italic text-[#0F766E] font-semibold">Active...</span>}
                                     </td>
                                     <td className="py-3.5 px-4 font-mono font-semibold text-slate-700">
                                         {row.total_hours ? (
@@ -1099,7 +1099,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                         <div className="bg-indigo-50 border border-indigo-200/80 rounded-xl p-3.5 text-xs text-indigo-900 space-y-1">
                             <div className="font-bold flex items-center gap-1.5">
                                 <HelpCircle className="w-4 h-4 text-indigo-600 shrink-0" />
-                                ⏱️ Company & Academic OJT Deduction Rule:
+                                â±ï¸ Company & Academic OJT Deduction Rule:
                             </div>
                             <p className="text-indigo-800 text-[11px] leading-relaxed">
                                 Shifts lasting <strong>5 hours or longer</strong> automatically deduct a standard <strong>1-hour unpaid lunch break</strong>. Requests enter the <em>Pending Review</em> queue and must be approved by your mentor before hours count toward your OJT total.

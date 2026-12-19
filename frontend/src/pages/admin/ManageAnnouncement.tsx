@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { 
     Image, Trash2, Edit3, 
@@ -207,7 +207,7 @@ const ManageAnnouncement = () => {
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             required
-                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                         />
                     </div>
 
@@ -219,7 +219,7 @@ const ManageAnnouncement = () => {
                             value={content}
                             onChange={(e) => setContent(e.target.value)}
                             required
-                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white resize-none"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white resize-none"
                         />
                     </div>
 
@@ -263,7 +263,7 @@ const ManageAnnouncement = () => {
                             placeholder="Search published bulletins..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 shadow-xs"
+                            className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-[#0F766E] shadow-xs"
                         />
                     </div>
 
@@ -280,7 +280,7 @@ const ManageAnnouncement = () => {
                                     )}
                                     <div className="p-5 flex-1 space-y-1.5">
                                         <div className="flex justify-between items-start">
-                                            <h3 className="font-bold text-sm text-slate-900 group-hover:text-blue-600 transition-colors">{ann.title}</h3>
+                                            <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#0F766E] transition-colors">{ann.title}</h3>
                                             <span className="text-[10px] text-slate-400 font-mono">{new Date(ann.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                                         </div>
                                         <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">{ann.content}</p>
@@ -290,7 +290,7 @@ const ManageAnnouncement = () => {
                                 <div className="bg-slate-50/80 px-5 py-2.5 flex justify-end gap-2 border-t border-slate-100">
                                     <button 
                                         onClick={() => handleEditInitiate(ann)}
-                                        className="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-200 rounded-md transition-all flex items-center gap-1.5 shadow-2xs"
+                                        className="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 text-slate-700 hover:text-[#0F766E] hover:border-blue-200 rounded-md transition-all flex items-center gap-1.5 shadow-2xs"
                                     >
                                         <Edit3 className="w-3.5 h-3.5" /> Edit
                                     </button>

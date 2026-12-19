@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { exportToCSV } from '../../utils/exportCsv';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
@@ -381,7 +381,7 @@ const StudentCalendar = () => {
                                 <label className="text-xs font-semibold text-slate-600">Event Title</label>
                                 <input 
                                     type="text"
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                     placeholder="Event Title" 
                                     value={formData.title}
                                     onChange={e => setFormData({...formData, title: e.target.value})}
@@ -392,7 +392,7 @@ const StudentCalendar = () => {
                             <div className="space-y-1">
                                 <label className="text-xs font-semibold text-slate-600">Description</label>
                                 <textarea 
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 h-20 outline-none focus:border-blue-500 focus:bg-white resize-none"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 h-20 outline-none focus:border-[#0F766E] focus:bg-white resize-none"
                                     placeholder="Description"
                                     value={formData.description}
                                     onChange={e => setFormData({...formData, description: e.target.value})}
@@ -403,7 +403,7 @@ const StudentCalendar = () => {
                                 <label className="text-xs font-semibold text-slate-600">Location</label>
                                 <input 
                                     type="text"
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                     placeholder="Location"
                                     value={formData.location}
                                     onChange={e => setFormData({...formData, location: e.target.value})}
@@ -415,7 +415,7 @@ const StudentCalendar = () => {
                                     <label className="text-xs font-semibold text-slate-600">Start Time</label>
                                     <input 
                                         type="datetime-local" 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={formData.start_time}
                                         onChange={e => setFormData({...formData, start_time: e.target.value})}
                                         required 
@@ -425,7 +425,7 @@ const StudentCalendar = () => {
                                     <label className="text-xs font-semibold text-slate-600">End Time</label>
                                     <input 
                                         type="datetime-local" 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={formData.end_time}
                                         onChange={e => setFormData({...formData, end_time: e.target.value})}
                                         required 

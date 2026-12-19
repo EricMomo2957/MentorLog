@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+﻿import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '../../services/api';
 import { exportToCSV } from '../../utils/exportCsv';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
@@ -136,7 +136,7 @@ const formatDateShort = (dateStr?: string) => {
 };
 
 const formatDateWithDay = (dateStr?: string) => {
-    if (!dateStr) return { main: '—', day: '' };
+    if (!dateStr) return { main: 'â€”', day: '' };
     const clean = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
     const d = new Date(clean + 'T00:00:00');
     if (isNaN(d.getTime())) return { main: dateStr, day: '' };
@@ -147,7 +147,7 @@ const formatDateWithDay = (dateStr?: string) => {
 };
 
 const formatTimeVal = (timeStr?: string | null) => {
-    if (!timeStr || timeStr === '---') return '—';
+    if (!timeStr || timeStr === '---') return 'â€”';
     try {
         if (timeStr.includes('T')) {
             const d = new Date(timeStr);
@@ -586,7 +586,7 @@ const StudentProfile = () => {
                         ? formatTimeVal(l.clock_out)
                         : l.clock_in && l.clock_in !== '---'
                         ? 'Active Shift'
-                        : '—',
+                        : 'â€”',
                 'Hours Rendered': l.total_hours ? Number(l.total_hours).toFixed(2) : '0.00',
                 Status: l.status || 'Recorded',
                 Approval: l.approval_status || 'Approved',
@@ -1089,7 +1089,7 @@ const StudentProfile = () => {
                                     Password Credential
                                 </p>
                                 <p className="font-mono font-bold text-slate-700 tracking-widest">
-                                    ••••••••••••
+                                    â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢
                                 </p>
                             </div>
                         </div>
@@ -1099,7 +1099,7 @@ const StudentProfile = () => {
                                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">
                                     System Account ID
                                 </p>
-                                <p className="font-mono font-bold text-slate-800">#{profile?.id || '—'}</p>
+                                <p className="font-mono font-bold text-slate-800">#{profile?.id || 'â€”'}</p>
                             </div>
 
                             <div className="p-3 bg-[#F6F8FB] border border-slate-200/60 rounded-xl">
@@ -1131,7 +1131,7 @@ const StudentProfile = () => {
                             {(profile?.supervisor_designation || profile?.supervisor_department) && (
                                 <p className="text-[11px] text-indigo-800 font-medium">
                                     {profile.supervisor_designation}
-                                    {profile.supervisor_department ? ` • ${profile.supervisor_department}` : ''}
+                                    {profile.supervisor_department ? ` â€¢ ${profile.supervisor_department}` : ''}
                                 </p>
                             )}
                         </div>
@@ -1355,7 +1355,7 @@ const StudentProfile = () => {
                                                             {formatTimeVal(log.clock_in)}
                                                         </span>
                                                     ) : (
-                                                        <span className="text-slate-400">—</span>
+                                                        <span className="text-slate-400">â€”</span>
                                                     )}
                                                 </td>
                                                 <td className="tabular-nums">
@@ -1369,7 +1369,7 @@ const StudentProfile = () => {
                                                             Active Shift
                                                         </span>
                                                     ) : (
-                                                        <span className="text-slate-400">—</span>
+                                                        <span className="text-slate-400">â€”</span>
                                                     )}
                                                 </td>
                                                 <td className="tabular-nums">
@@ -1400,7 +1400,7 @@ const StudentProfile = () => {
                                                                 className="text-[11px] text-slate-400 italic truncate max-w-[150px]"
                                                                 title={log.admin_remarks}
                                                             >
-                                                                · {log.admin_remarks}
+                                                                Â· {log.admin_remarks}
                                                             </span>
                                                         )}
                                                     </div>
@@ -1704,7 +1704,7 @@ const StudentProfile = () => {
                                             name="member_title"
                                             value={formData.member_title}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         >
                                             <option value="Mr.">Mr.</option>
                                             <option value="Ms.">Ms.</option>
@@ -1724,7 +1724,7 @@ const StudentProfile = () => {
                                             name="id_number"
                                             value={formData.id_number}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="000-000-000-000 or Student ID"
                                         />
                                     </div>
@@ -1736,7 +1736,7 @@ const StudentProfile = () => {
                                             name="first_name"
                                             value={formData.first_name}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         />
                                     </div>
 
@@ -1747,7 +1747,7 @@ const StudentProfile = () => {
                                             name="middle_name"
                                             value={formData.middle_name}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         />
                                     </div>
 
@@ -1758,7 +1758,7 @@ const StudentProfile = () => {
                                             name="last_name"
                                             value={formData.last_name}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         />
                                     </div>
                                 </div>
@@ -1779,7 +1779,7 @@ const StudentProfile = () => {
                                             value={formData.email}
                                             onChange={handleFormChange}
                                             required
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         />
                                     </div>
 
@@ -1790,7 +1790,7 @@ const StudentProfile = () => {
                                             name="phone"
                                             value={formData.phone}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="+63 900 000 0000"
                                         />
                                     </div>
@@ -1802,7 +1802,7 @@ const StudentProfile = () => {
                                             name="date_of_birth"
                                             value={formData.date_of_birth}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         />
                                     </div>
 
@@ -1812,7 +1812,7 @@ const StudentProfile = () => {
                                             name="gender"
                                             value={formData.gender}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         >
                                             <option value="Male">Male</option>
                                             <option value="Female">Female</option>
@@ -1826,7 +1826,7 @@ const StudentProfile = () => {
                                             name="civil_status"
                                             value={formData.civil_status}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         >
                                             <option value="Single">Single</option>
                                             <option value="Married">Married</option>
@@ -1845,7 +1845,7 @@ const StudentProfile = () => {
                                             name="address"
                                             value={formData.address}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         />
                                     </div>
                                 </div>
@@ -1867,7 +1867,7 @@ const StudentProfile = () => {
                                             name="school_name"
                                             value={formData.school_name}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="University of Cebu / CIT-U"
                                         />
                                     </div>
@@ -1881,7 +1881,7 @@ const StudentProfile = () => {
                                             name="course"
                                             value={formData.course}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         />
                                     </div>
 
@@ -1894,7 +1894,7 @@ const StudentProfile = () => {
                                             name="year_level"
                                             value={formData.year_level}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         />
                                     </div>
 
@@ -1906,7 +1906,7 @@ const StudentProfile = () => {
                                             name="it_position"
                                             value={formData.it_position}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                         >
                                             {IT_POSITIONS.map((pos, idx) => (
                                                 <option key={idx} value={pos}>
@@ -1934,7 +1934,7 @@ const StudentProfile = () => {
                                             name="supervisor_name"
                                             value={formData.supervisor_name}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="e.g. John Doe, Senior Tech Lead"
                                         />
                                     </div>
@@ -1948,7 +1948,7 @@ const StudentProfile = () => {
                                             name="supervisor_designation"
                                             value={formData.supervisor_designation}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="e.g. Engineering Lead / Head of IT"
                                         />
                                     </div>
@@ -1962,7 +1962,7 @@ const StudentProfile = () => {
                                             name="supervisor_email"
                                             value={formData.supervisor_email}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="supervisor@company.com"
                                         />
                                     </div>
@@ -1976,7 +1976,7 @@ const StudentProfile = () => {
                                             name="supervisor_phone"
                                             value={formData.supervisor_phone}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="+63 900 000 0000"
                                         />
                                     </div>
@@ -1990,7 +1990,7 @@ const StudentProfile = () => {
                                             name="supervisor_department"
                                             value={formData.supervisor_department}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="e.g. Core Platform Engineering / Enterprise Applications"
                                         />
                                     </div>
@@ -2013,7 +2013,7 @@ const StudentProfile = () => {
                                             name="emergency_contact_name"
                                             value={formData.emergency_contact_name}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="e.g. Maria Santos"
                                         />
                                     </div>
@@ -2025,7 +2025,7 @@ const StudentProfile = () => {
                                             name="emergency_contact_relationship"
                                             value={formData.emergency_contact_relationship}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="e.g. Parent / Guardian / Sibling"
                                         />
                                     </div>
@@ -2039,7 +2039,7 @@ const StudentProfile = () => {
                                             name="emergency_contact_phone"
                                             value={formData.emergency_contact_phone}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="+63 900 000 0000"
                                         />
                                     </div>
@@ -2053,7 +2053,7 @@ const StudentProfile = () => {
                                             name="emergency_contact_address"
                                             value={formData.emergency_contact_address}
                                             onChange={handleFormChange}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-600"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
                                             placeholder="Home Address"
                                         />
                                     </div>

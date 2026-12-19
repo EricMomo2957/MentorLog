@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
@@ -155,7 +155,7 @@ const StudentFeedback = () => {
 
     const getCategoryIcon = (catName: string) => {
         switch (catName) {
-            case 'Facility': return <Building2 className="w-4 h-4 text-blue-600" />;
+            case 'Facility': return <Building2 className="w-4 h-4 text-[#0F766E]" />;
             case 'Teaching': return <GraduationCap className="w-4 h-4 text-indigo-600" />;
             case 'System': return <Laptop className="w-4 h-4 text-purple-600" />;
             default: return <HelpCircle className="w-4 h-4 text-amber-600" />;
@@ -313,7 +313,7 @@ const StudentFeedback = () => {
                             value={content}
                             onChange={(e) => setContent(e.target.value)}
                             placeholder="Enter detailed feedback or suggestions for improvement..."
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white resize-none"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white resize-none"
                         />
                     </div>
 

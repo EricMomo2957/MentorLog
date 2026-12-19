@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
+﻿import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Users, CheckSquare, Clock,
@@ -418,7 +418,7 @@ const AdminDashboard = () => {
                                     <Icon className="w-3.5 h-3.5" />
                                 </div>
                                 <div className="min-w-0">
-                                    <p className="text-[10px] font-medium text-slate-400 group-hover:text-blue-600 truncate">
+                                    <p className="text-[10px] font-medium text-slate-400 group-hover:text-[#0F766E] truncate">
                                         {item.label}
                                     </p>
                                     <p className="text-sm font-bold text-slate-900 tabular-nums leading-tight">
@@ -547,15 +547,15 @@ const AdminDashboard = () => {
                                     </div>
                                     <h4 className="text-xs font-bold text-slate-900 truncate">{student.student_name}</h4>
                                     <p className="text-[11px] text-slate-500 truncate">
-                                        {student.course || 'BSIT'} • {student.company_name || 'Host Company'}
+                                        {student.course || 'BSIT'} â€¢ {student.company_name || 'Host Company'}
                                     </p>
                                 </div>
 
                                 <div className="bg-white p-2.5 rounded-lg border border-rose-100 text-[11px] space-y-0.5">
                                     <p className="font-semibold text-rose-700 leading-tight">{student.risk_reason}</p>
                                     <p className="text-slate-500 text-[10px] tabular-nums">
-                                        Pace: <strong className="text-slate-700">{student.weekly_velocity} hrs/wk</strong> • Absences:{' '}
-                                        <strong className="text-slate-700">{student.absent_count}</strong> • Last: {student.days_since_last_log}
+                                        Pace: <strong className="text-slate-700">{student.weekly_velocity} hrs/wk</strong> â€¢ Absences:{' '}
+                                        <strong className="text-slate-700">{student.absent_count}</strong> â€¢ Last: {student.days_since_last_log}
                                     </p>
                                 </div>
                             </div>
@@ -639,7 +639,7 @@ const AdminDashboard = () => {
                                                             {user.full_name}
                                                         </p>
                                                         <p className="text-[11px] text-slate-400">
-                                                            {user.course || 'OJT Intern'} • {user.student_id || `#${user.id}`}
+                                                            {user.course || 'OJT Intern'} â€¢ {user.student_id || `#${user.id}`}
                                                         </p>
                                                     </div>
                                                 </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import api from '../../services/api';
 import {
     Camera, Upload, Download, ShieldCheck, Mail, Phone, Building2, X,
@@ -284,7 +284,7 @@ const AdminProfile = () => {
                                 {profile?.full_name}
                             </h1>
                             <p className="text-slate-500 font-medium text-xs">
-                                {profile?.role_title} • {profile?.department}
+                                {profile?.role_title} â€¢ {profile?.department}
                             </p>
                             <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1.5">
                                 <span className="px-3 py-1 bg-[#F6F8FB] border border-slate-200/80 rounded-lg text-xs font-mono text-slate-600">
@@ -578,7 +578,7 @@ const AdminProfile = () => {
                                     <input
                                         type="text"
                                         required
-                                        className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-blue-500 outline-none"
+                                        className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-[#0F766E] outline-none"
                                         value={formData.full_name}
                                         onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                                     />
@@ -588,7 +588,7 @@ const AdminProfile = () => {
                                         <label className="text-xs font-semibold text-slate-600">Employee ID</label>
                                         <input
                                             type="text"
-                                            className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-blue-500 outline-none font-mono"
+                                            className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-[#0F766E] outline-none font-mono"
                                             value={formData.employee_id}
                                             onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
                                         />
@@ -597,7 +597,7 @@ const AdminProfile = () => {
                                         <label className="text-xs font-semibold text-slate-600">Department</label>
                                         <input
                                             type="text"
-                                            className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-blue-500 outline-none"
+                                            className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-[#0F766E] outline-none"
                                             value={formData.department}
                                             onChange={(e) => setFormData({ ...formData, department: e.target.value })}
                                         />
@@ -608,7 +608,7 @@ const AdminProfile = () => {
                                     <input
                                         type="email"
                                         required
-                                        className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-blue-500 outline-none"
+                                        className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-[#0F766E] outline-none"
                                         value={formData.email}
                                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                     />
@@ -617,7 +617,7 @@ const AdminProfile = () => {
                                     <label className="text-xs font-semibold text-slate-600">Phone Extension</label>
                                     <input
                                         type="text"
-                                        className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-blue-500 outline-none"
+                                        className="w-full bg-[#F6F8FB] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-[#0F766E] outline-none"
                                         value={formData.phone}
                                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                                     />

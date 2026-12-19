@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+﻿import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../services/api';
 import { 
     MessageSquare, Send, Trash2, Edit3, Search, Download, CheckCircle2, AlertCircle
@@ -279,7 +279,7 @@ const ManageAskQuestion = () => {
                                 placeholder="Search inquiry..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-2.5 py-1 text-[11px] text-slate-800 outline-none focus:border-blue-500"
+                                className="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-2.5 py-1 text-[11px] text-slate-800 outline-none focus:border-[#0F766E]"
                             />
                         </div>
                     </div>
@@ -367,7 +367,7 @@ const ManageAskQuestion = () => {
                                     <div>
                                         <div className="flex items-center gap-2">
                                             <span className="text-xs font-extrabold text-slate-900">{selectedQuestion.student_name}</span>
-                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">• Inquiry Thread</span>
+                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">â€¢ Inquiry Thread</span>
                                         </div>
                                         <h2 className="text-sm font-bold text-slate-700 mt-0.5">{selectedQuestion.subject}</h2>
                                     </div>
@@ -420,7 +420,7 @@ const ManageAskQuestion = () => {
                                                     className="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0 shadow-xs mt-0.5" 
                                                 />
                                             ) : isAdmin ? (
-                                                <div className="w-7 h-7 rounded-full bg-blue-600 border border-blue-700 text-white font-bold text-[10px] flex items-center justify-center shrink-0 shadow-xs mt-0.5">
+                                                <div className="w-7 h-7 rounded-full bg-[#0F766E] border border-blue-700 text-white font-bold text-[10px] flex items-center justify-center shrink-0 shadow-xs mt-0.5">
                                                     AD
                                                 </div>
                                             ) : (
@@ -431,12 +431,12 @@ const ManageAskQuestion = () => {
 
                                             <div className={`max-w-[80%] p-3.5 rounded-xl border space-y-1.5 shadow-2xs ${
                                                 isAdmin 
-                                                ? 'bg-blue-600 text-white border-blue-700' 
+                                                ? 'bg-[#0F766E] text-white border-blue-700' 
                                                 : 'bg-white border-slate-200 text-slate-800'
                                             }`}>
                                                 <div className="flex items-center justify-between gap-4">
                                                     <div className="flex items-center gap-2">
-                                                        <span className={`text-[10px] font-bold uppercase ${isAdmin ? 'text-blue-100' : 'text-blue-600'}`}>
+                                                        <span className={`text-[10px] font-bold uppercase ${isAdmin ? 'text-blue-100' : 'text-[#0F766E]'}`}>
                                                             {senderDisplayName}
                                                         </span>
                                                         <span className={`text-[10px] font-mono ${isAdmin ? 'text-blue-200' : 'text-slate-400'}`}>
@@ -495,11 +495,11 @@ const ManageAskQuestion = () => {
                                         onChange={(e) => setReplyText(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && handleReply()}
                                         placeholder={editingReplyId ? "Modify your response..." : "Type response to student..."}
-                                        className="flex-1 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white transition-all"
+                                        className="flex-1 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white transition-all"
                                     />
                                     <button 
                                         onClick={handleReply} 
-                                        className={`${editingReplyId ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-semibold text-xs px-4 py-2 rounded-lg transition-all shadow-xs flex items-center gap-1.5`}
+                                        className={`${editingReplyId ? 'bg-amber-600 hover:bg-amber-700' : 'bg-[#0F766E] hover:bg-[#134E4A]'} text-white font-semibold text-xs px-4 py-2 rounded-lg transition-all shadow-xs flex items-center gap-1.5`}
                                     >
                                         <span>{editingReplyId ? 'Update' : 'Send'}</span>
                                         <Send className="w-3.5 h-3.5" />

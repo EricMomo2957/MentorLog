@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     MessageSquare, Send, ArrowLeft, Download, Plus, 
@@ -188,7 +188,7 @@ const StudentAskQuestion = () => {
                                 onChange={(e) => setSubject(e.target.value)}
                                 placeholder="e.g. Attendance Hours Discrepancy"
                                 required
-                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                             />
                         </div>
 
@@ -200,7 +200,7 @@ const StudentAskQuestion = () => {
                                 onChange={(e) => setMessage(e.target.value)}
                                 placeholder="Describe your concern or inquiry..."
                                 required
-                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white resize-none"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white resize-none"
                             />
                         </div>
 

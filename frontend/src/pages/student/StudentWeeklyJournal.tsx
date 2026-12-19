@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     BookOpen, Calendar, Clock, CheckCircle2, AlertCircle, 
@@ -157,12 +157,12 @@ const StudentWeeklyJournal = () => {
                 .sec h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: #0F766E; }
                 .sec p { margin: 0; font-size: 13px; white-space: pre-wrap; }
             </style></head><body>
-            <h1>MentorLog Weekly Accomplishment Journal — Week #${j.week_number}</h1>
-            <div class="meta">Period: ${formatDate(j.start_date)} to ${formatDate(j.end_date)} • Rendered: ${j.total_hours_rendered} hrs • Status: ${j.status}${j.mentor_rating ? ` • Rating: ${j.mentor_rating}/5` : ''}</div>
-            <div class="sec"><h3>1. Detailed Tasks &amp; Activities Completed</h3><p>${j.tasks_completed || '—'}</p></div>
-            <div class="sec"><h3>2. Technical Skills &amp; Tools Acquired</h3><p>${j.skills_acquired || '—'}</p></div>
-            <div class="sec"><h3>3. Challenges &amp; Solutions</h3><p>${j.challenges_and_solutions || '—'}</p></div>
-            <div class="sec"><h3>4. Plan for Next Week</h3><p>${j.plan_next_week || '—'}</p></div>
+            <h1>MentorLog Weekly Accomplishment Journal â€” Week #${j.week_number}</h1>
+            <div class="meta">Period: ${formatDate(j.start_date)} to ${formatDate(j.end_date)} â€¢ Rendered: ${j.total_hours_rendered} hrs â€¢ Status: ${j.status}${j.mentor_rating ? ` â€¢ Rating: ${j.mentor_rating}/5` : ''}</div>
+            <div class="sec"><h3>1. Detailed Tasks &amp; Activities Completed</h3><p>${j.tasks_completed || 'â€”'}</p></div>
+            <div class="sec"><h3>2. Technical Skills &amp; Tools Acquired</h3><p>${j.skills_acquired || 'â€”'}</p></div>
+            <div class="sec"><h3>3. Challenges &amp; Solutions</h3><p>${j.challenges_and_solutions || 'â€”'}</p></div>
+            <div class="sec"><h3>4. Plan for Next Week</h3><p>${j.plan_next_week || 'â€”'}</p></div>
             ${j.mentor_feedback ? `<div class="sec"><h3>Mentor Sign-Off Remarks</h3><p>${j.mentor_feedback}</p></div>` : ''}
             </body></html>
         `);
@@ -251,7 +251,7 @@ const StudentWeeklyJournal = () => {
                                 <select
                                     value={weekNumber}
                                     onChange={(e) => setWeekNumber(Number(e.target.value))}
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-[#0F766E]"
                                 >
                                     {Array.from({ length: 24 }, (_, i) => i + 1).map((w) => (
                                         <option key={w} value={w}>Week #{w}</option>
@@ -270,7 +270,7 @@ const StudentWeeklyJournal = () => {
                                         value={startDate}
                                         onChange={(e) => setStartDate(e.target.value)}
                                         required
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#0F766E]"
                                     />
                                 </div>
                             </div>
@@ -286,7 +286,7 @@ const StudentWeeklyJournal = () => {
                                         value={endDate}
                                         onChange={(e) => setEndDate(e.target.value)}
                                         required
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#0F766E]"
                                     />
                                 </div>
                             </div>
@@ -306,7 +306,7 @@ const StudentWeeklyJournal = () => {
                                     step="0.5"
                                     value={hoursRendered}
                                     onChange={(e) => setHoursRendered(Number(e.target.value))}
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#0F766E]"
                                     placeholder="e.g. 40.0"
                                 />
                             </div>
@@ -316,7 +316,7 @@ const StudentWeeklyJournal = () => {
                         <div>
                             <div className="flex justify-between items-center mb-1">
                                 <label className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
-                                    <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                                    <span className="w-2 h-2 rounded-full bg-[#0F766E]"></span>
                                     1. Detailed Tasks & Activities Completed <span className="text-rose-500">*</span>
                                 </label>
                                 <span className="text-[10px] text-slate-400 font-mono">{tasksCompleted.length} chars</span>
@@ -327,7 +327,7 @@ const StudentWeeklyJournal = () => {
                                 onChange={(e) => setTasksCompleted(e.target.value)}
                                 required
                                 placeholder="Describe daily duties, modules developed, support tickets resolved, reports drafted, or client meetings attended..."
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500 leading-relaxed"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-[#0F766E] leading-relaxed"
                             />
                         </div>
 
@@ -345,7 +345,7 @@ const StudentWeeklyJournal = () => {
                                 value={skillsAcquired}
                                 onChange={(e) => setSkillsAcquired(e.target.value)}
                                 placeholder="e.g. React.js Hooks, MySQL query indexing, Git rebase workflows, Linux server management..."
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500 leading-relaxed"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-[#0F766E] leading-relaxed"
                             />
                         </div>
 
@@ -363,7 +363,7 @@ const StudentWeeklyJournal = () => {
                                 value={challengesSolutions}
                                 onChange={(e) => setChallengesSolutions(e.target.value)}
                                 placeholder="e.g. Encountered CORS issues on API endpoint; solved by configuring proxy and verifying JWT tokens..."
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500 leading-relaxed"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-[#0F766E] leading-relaxed"
                             />
                         </div>
 
@@ -381,7 +381,7 @@ const StudentWeeklyJournal = () => {
                                 value={planNextWeek}
                                 onChange={(e) => setPlanNextWeek(e.target.value)}
                                 placeholder="e.g. Complete User Profile modal, conduct integration tests, and shadow senior database admin..."
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500 leading-relaxed"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-[#0F766E] leading-relaxed"
                             />
                         </div>
 
@@ -498,7 +498,7 @@ const StudentWeeklyJournal = () => {
                                         {journal.mentor_feedback && (
                                             <div className="mt-3 bg-white p-3 rounded-lg border border-slate-200/80 shadow-2xs space-y-1">
                                                 <div className="flex items-center gap-1.5 text-[10px] font-bold text-blue-900 uppercase">
-                                                    <MessageSquare className="w-3 h-3 text-blue-600" />
+                                                    <MessageSquare className="w-3 h-3 text-[#0F766E]" />
                                                     Mentor Evaluation Remarks:
                                                 </div>
                                                 <p className="text-xs text-slate-700 italic leading-relaxed">

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     BarChart3, BookOpen, Star, CheckCircle2, AlertTriangle, 
@@ -253,11 +253,11 @@ const WeeklyReports = () => {
 
     const getRatingLabel = (rating: number) => {
         switch (rating) {
-            case 5: return '⭐⭐⭐⭐⭐ Outstanding Performance';
-            case 4: return '⭐⭐⭐⭐ Very Good Execution';
-            case 3: return '⭐⭐⭐ Satisfactory / Met Expectations';
-            case 2: return '⭐⭐ Needs Minor Improvement';
-            case 1: return '⭐ Unsatisfactory';
+            case 5: return 'â­â­â­â­â­ Outstanding Performance';
+            case 4: return 'â­â­â­â­ Very Good Execution';
+            case 3: return 'â­â­â­ Satisfactory / Met Expectations';
+            case 2: return 'â­â­ Needs Minor Improvement';
+            case 1: return 'â­ Unsatisfactory';
             default: return '';
         }
     };
@@ -430,7 +430,7 @@ const WeeklyReports = () => {
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search by intern name, course, or week..."
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-500 transition-all font-medium"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#0F766E] transition-all font-medium"
                             />
                         </div>
 
@@ -479,12 +479,12 @@ const WeeklyReports = () => {
                     {/* Journals Grid */}
                     {loadingJournals ? (
                         <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-3 bg-white rounded-2xl border border-slate-200/90 shadow-xs">
-                            <RefreshCw className="w-6 h-6 animate-spin text-blue-600" />
+                            <RefreshCw className="w-6 h-6 animate-spin text-[#0F766E]" />
                             <span className="text-xs font-semibold text-slate-600">Loading student accomplishment journals...</span>
                         </div>
                     ) : filteredJournals.length === 0 ? (
                         <div className="bg-white p-16 rounded-2xl border border-slate-200/90 shadow-xs text-center space-y-3">
-                            <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 mx-auto flex items-center justify-center">
+                            <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#0F766E] mx-auto flex items-center justify-center">
                                 <BookOpen className="w-6 h-6" />
                             </div>
                             <h3 className="text-sm font-bold text-slate-800">No Weekly Journals Found</h3>
@@ -517,7 +517,7 @@ const WeeklyReports = () => {
                                                         </div>
                                                     )}
                                                     <div>
-                                                        <h3 className="text-sm font-bold text-slate-900 leading-tight group-hover:text-blue-600 transition-colors">
+                                                        <h3 className="text-sm font-bold text-slate-900 leading-tight group-hover:text-[#0F766E] transition-colors">
                                                             {journal.student_name}
                                                         </h3>
                                                         <div className="flex items-center gap-2 mt-0.5">
@@ -526,7 +526,7 @@ const WeeklyReports = () => {
                                                             </span>
                                                             {journal.student_number && (
                                                                 <>
-                                                                    <span className="text-slate-300">•</span>
+                                                                    <span className="text-slate-300">â€¢</span>
                                                                     <span className="text-[11px] font-mono text-slate-400">
                                                                         {journal.student_number}
                                                                     </span>
@@ -560,7 +560,7 @@ const WeeklyReports = () => {
                                             <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded-xl px-3.5 py-2 border border-slate-100 font-medium">
                                                 <div className="flex items-center gap-1.5 text-slate-600">
                                                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                                    <span>{formatDate(journal.start_date)} — {formatDate(journal.end_date)}</span>
+                                                    <span>{formatDate(journal.start_date)} â€” {formatDate(journal.end_date)}</span>
                                                 </div>
                                                 <div className="flex items-center gap-1 font-bold text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded-md text-[11px]">
                                                     <Clock className="w-3 h-3" />
@@ -667,7 +667,7 @@ const WeeklyReports = () => {
                                         <div className="space-y-4">
                                             <div className="flex justify-between items-start">
                                                 <div>
-                                                    <h3 className="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{report.student_name}</h3>
+                                                    <h3 className="text-base font-bold text-slate-900 group-hover:text-[#0F766E] transition-colors">{report.student_name}</h3>
                                                     <p className="text-slate-400 text-xs font-medium mt-0.5">{report.total_days} Days Active This Week</p>
                                                 </div>
                                                 <div className="text-right bg-blue-50 px-3 py-1 rounded-xl border border-blue-100">
@@ -682,7 +682,7 @@ const WeeklyReports = () => {
                                             <div className="space-y-1.5">
                                                 <div className="flex justify-between text-xs font-bold">
                                                     <span className="text-slate-500 text-[11px]">Weekly Goal (40h)</span>
-                                                    <span className={`font-mono text-xs ${percentage >= 100 ? 'text-emerald-600' : 'text-blue-600'}`}>
+                                                    <span className={`font-mono text-xs ${percentage >= 100 ? 'text-emerald-600' : 'text-[#0F766E]'}`}>
                                                         {percentage}%
                                                     </span>
                                                 </div>
@@ -705,7 +705,7 @@ const WeeklyReports = () => {
                                                 <span className={`w-2 h-2 rounded-full ${report.late_count > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`}></span>
                                                 <span className="text-slate-500 font-medium">{report.late_count} Late Clock-Ins</span>
                                             </div>
-                                            <span className="text-blue-600 font-bold text-[11px] hover:underline cursor-pointer flex items-center gap-0.5">
+                                            <span className="text-[#0F766E] font-bold text-[11px] hover:underline cursor-pointer flex items-center gap-0.5">
                                                 View Attendance <ChevronRight className="w-3 h-3" />
                                             </span>
                                         </div>
@@ -729,7 +729,7 @@ const WeeklyReports = () => {
                         {/* Modal Header */}
                         <div className="flex items-start justify-between pb-4 border-b border-slate-100">
                             <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center font-black">
+                                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-[#0F766E] flex items-center justify-center font-black">
                                     <Award className="w-6 h-6" />
                                 </div>
                                 <div>
@@ -737,7 +737,7 @@ const WeeklyReports = () => {
                                         Review Week #{selectedJournal.week_number} Accomplishment Journal
                                     </h3>
                                     <p className="text-xs text-slate-500 mt-0.5">
-                                        Intern: <strong className="text-slate-800">{selectedJournal.student_name}</strong> • {selectedJournal.course || 'BS Information Technology'}
+                                        Intern: <strong className="text-slate-800">{selectedJournal.student_name}</strong> â€¢ {selectedJournal.course || 'BS Information Technology'}
                                     </p>
                                 </div>
                             </div>
@@ -754,7 +754,7 @@ const WeeklyReports = () => {
                             <div className="flex items-center justify-between text-xs text-slate-500 pb-2 border-b border-slate-200/60 font-medium">
                                 <span className="flex items-center gap-1.5">
                                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                    Period: <strong>{formatDate(selectedJournal.start_date)} — {formatDate(selectedJournal.end_date)}</strong>
+                                    Period: <strong>{formatDate(selectedJournal.start_date)} â€” {formatDate(selectedJournal.end_date)}</strong>
                                 </span>
                                 <span className="text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded-md font-bold text-[11px]">
                                     {selectedJournal.total_hours_rendered} Hours Rendered
@@ -875,7 +875,7 @@ const WeeklyReports = () => {
                                 </div>
                                 <div className="flex flex-wrap gap-1.5 mb-2">
                                     {[
-                                        "Excellent work and initiative this week! 👏",
+                                        "Excellent work and initiative this week! ðŸ‘",
                                         "Great problem-solving on the assigned tasks.",
                                         "Solid attendance and task output. Keep it up!",
                                         "Please elaborate more on specific obstacles encountered.",
@@ -884,7 +884,7 @@ const WeeklyReports = () => {
                                             key={i}
                                             type="button"
                                             onClick={() => setMentorFeedback(canned)}
-                                            className="text-[10px] bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-2.5 py-1 rounded-lg border border-slate-200/60 transition-colors cursor-pointer"
+                                            className="text-[10px] bg-slate-100 hover:bg-blue-50 hover:text-[#134E4A] text-slate-600 px-2.5 py-1 rounded-lg border border-slate-200/60 transition-colors cursor-pointer"
                                         >
                                             {canned}
                                         </button>
@@ -895,7 +895,7 @@ const WeeklyReports = () => {
                                     value={mentorFeedback}
                                     onChange={(e) => setMentorFeedback(e.target.value)}
                                     placeholder="Provide constructive feedback, commend accomplishments, or outline required journal revisions..."
-                                    className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-all leading-relaxed"
+                                    className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0F766E] transition-all leading-relaxed"
                                 />
                             </div>
                         </div>
@@ -913,7 +913,7 @@ const WeeklyReports = () => {
                                 type="button"
                                 onClick={handleSaveReview}
                                 disabled={submittingReview}
-                                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-2 cursor-pointer"
+                                className="px-6 py-2.5 bg-[#0F766E] hover:bg-[#134E4A] disabled:bg-blue-400 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-teal-900/15 flex items-center gap-2 cursor-pointer"
                             >
                                 {submittingReview ? (
                                     <>

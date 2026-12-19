@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
 import { exportToCSV } from '../../utils/exportCsv';
@@ -276,7 +276,7 @@ const AdminCalendar = () => {
                         placeholder="Search events..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 outline-none focus:bg-white focus:border-blue-500 transition-all"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 outline-none focus:bg-white focus:border-[#0F766E] transition-all"
                     />
                 </div>
             </div>
@@ -393,7 +393,7 @@ const AdminCalendar = () => {
                                         
                                         <td className="py-3.5 px-4 font-mono text-slate-700">
                                             <div className="flex items-center gap-1.5">
-                                                <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                                                <Clock className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
                                                 <div>
                                                     <p className="font-bold text-slate-800">{format(new Date(event.start_time), 'MMM dd, yyyy')}</p>
                                                     <p className="text-[10px] text-slate-400">{format(new Date(event.start_time), 'hh:mm a')} - {format(new Date(event.end_time), 'hh:mm a')}</p>
@@ -412,7 +412,7 @@ const AdminCalendar = () => {
                                             <div className="flex items-center justify-end gap-1">
                                                 <button 
                                                     onClick={() => { setIsEditing(true); setEditId(event.id || null); setEventData({...event, start_time: formatForInput(event.start_time), end_time: formatForInput(event.end_time)}); setShowModal(true); }}
-                                                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-md transition-all"
+                                                    className="p-1.5 text-slate-400 hover:text-[#0F766E] hover:bg-slate-100 rounded-md transition-all"
                                                     title="Edit Event"
                                                 >
                                                     <Edit2 className="w-3.5 h-3.5" />
@@ -487,7 +487,7 @@ const AdminCalendar = () => {
                                     value={eventData.title} 
                                     onChange={(e) => setEventData({...eventData, title: e.target.value})} 
                                     placeholder="e.g. Weekly Intern Sync" 
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white" 
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white" 
                                 />
                             </div>
 
@@ -498,7 +498,7 @@ const AdminCalendar = () => {
                                     value={eventData.location} 
                                     onChange={(e) => setEventData({...eventData, location: e.target.value})} 
                                     placeholder="e.g. Conference Room B / Zoom" 
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white" 
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white" 
                                 />
                             </div>
 
@@ -510,7 +510,7 @@ const AdminCalendar = () => {
                                         required 
                                         value={eventData.start_time} 
                                         onChange={(e) => setEventData({...eventData, start_time: e.target.value})} 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white" 
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white" 
                                     />
                                 </div>
                                 <div className="space-y-1">
@@ -520,7 +520,7 @@ const AdminCalendar = () => {
                                         required 
                                         value={eventData.end_time} 
                                         onChange={(e) => setEventData({...eventData, end_time: e.target.value})} 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white" 
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white" 
                                     />
                                 </div>
                             </div>
@@ -531,7 +531,7 @@ const AdminCalendar = () => {
                                     value={eventData.description} 
                                     onChange={(e) => setEventData({...eventData, description: e.target.value})} 
                                     placeholder="Enter event details..." 
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 h-20 outline-none focus:border-blue-500 focus:bg-white resize-none" 
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 h-20 outline-none focus:border-[#0F766E] focus:bg-white resize-none" 
                                 />
                             </div>
 
@@ -545,7 +545,7 @@ const AdminCalendar = () => {
                                 </button>
                                 <button 
                                     type="submit" 
-                                    className="px-4 py-2 bg-blue-600 rounded-lg text-white font-semibold text-xs hover:bg-blue-700 transition-all shadow-xs"
+                                    className="px-4 py-2 bg-[#0F766E] rounded-lg text-white font-semibold text-xs hover:bg-[#134E4A] transition-all shadow-xs"
                                 >
                                     Save Event
                                 </button>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import {
     Settings,
@@ -330,7 +330,7 @@ const AdminSettings: React.FC = () => {
                             placeholder="Search settings..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-9 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-blue-600 outline-none transition-all"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-9 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#0F766E] outline-none transition-all"
                         />
                         {searchQuery && (
                             <button
@@ -346,7 +346,7 @@ const AdminSettings: React.FC = () => {
                     {/* Live System Status Badges */}
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
                         <span className="flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-700 rounded-lg font-medium">
-                            <Activity className="w-3.5 h-3.5 text-blue-600" />
+                            <Activity className="w-3.5 h-3.5 text-[#0F766E]" />
                             Status: <strong className={settings.maintenanceMode ? "text-red-600" : "text-emerald-600"}>
                                 {settings.maintenanceMode ? "Maintenance Active" : "Operational"}
                             </strong>
@@ -415,7 +415,7 @@ const AdminSettings: React.FC = () => {
                 {(activeTab === 'attendance' || searchQuery) && (
                     <div className="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                            <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
+                            <div className="p-2.5 rounded-xl bg-blue-50 text-[#0F766E]">
                                 <Clock className="w-5 h-5" />
                             </div>
                             <div>
@@ -426,7 +426,7 @@ const AdminSettings: React.FC = () => {
 
                         {/* Informative Status Banner for Attendance */}
                         <div className="flex items-center gap-2 p-3.5 bg-blue-50/80 border border-blue-100 rounded-xl text-xs text-blue-800">
-                            <Info className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                            <Info className="w-4 h-4 text-[#0F766E] flex-shrink-0" />
                             <span>
                                 <strong>Active Shift Rule:</strong> Shift runs from <strong>{settings.shiftStart}</strong> to <strong>{settings.shiftEnd}</strong>. Clock-ins after <strong>{getLateThresholdTime()}</strong> (+{settings.gracePeriod}m grace) will be tagged as <span className="underline font-bold">"Late"</span>.
                             </span>
@@ -436,7 +436,7 @@ const AdminSettings: React.FC = () => {
                             {/* Shift Start & End */}
                             <div className="space-y-4 bg-slate-50/60 p-5 rounded-2xl border border-slate-200/80">
                                 <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                                    <Calendar className="w-4 h-4 text-blue-600" />
+                                    <Calendar className="w-4 h-4 text-[#0F766E]" />
                                     <span>Working Hours</span>
                                 </div>
 
@@ -447,7 +447,7 @@ const AdminSettings: React.FC = () => {
                                             type="time"
                                             value={settings.shiftStart}
                                             onChange={(e) => setSettings({ ...settings, shiftStart: e.target.value })}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-blue-600 outline-none"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
                                         />
                                     </div>
 
@@ -457,7 +457,7 @@ const AdminSettings: React.FC = () => {
                                             type="time"
                                             value={settings.shiftEnd}
                                             onChange={(e) => setSettings({ ...settings, shiftEnd: e.target.value })}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-blue-600 outline-none"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
                                         />
                                     </div>
                                 </div>
@@ -470,7 +470,7 @@ const AdminSettings: React.FC = () => {
                                         max={120}
                                         value={settings.gracePeriod}
                                         onChange={(e) => setSettings({ ...settings, gracePeriod: parseInt(e.target.value) || 0 })}
-                                        className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-blue-600 outline-none"
+                                        className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
                                     />
                                     <p className="text-[11px] text-slate-500 mt-1">
                                         Students clocking in after this limit will be marked as "Late".
@@ -493,7 +493,7 @@ const AdminSettings: React.FC = () => {
                                         max={2000}
                                         value={settings.requiredOjtHours}
                                         onChange={(e) => setSettings({ ...settings, requiredOjtHours: parseInt(e.target.value) || 0 })}
-                                        className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-blue-600 outline-none"
+                                        className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
                                     />
                                 </div>
 
@@ -585,7 +585,7 @@ const AdminSettings: React.FC = () => {
                                         max={72}
                                         value={settings.inactivityTimeoutHours}
                                         onChange={(e) => setSettings({ ...settings, inactivityTimeoutHours: parseInt(e.target.value) || 12 })}
-                                        className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-blue-600 outline-none"
+                                        className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
                                     />
                                 </div>
                             </div>
@@ -627,7 +627,7 @@ const AdminSettings: React.FC = () => {
                                         <select
                                             value={settings.weeklyReportDeadlineDay}
                                             onChange={(e) => setSettings({ ...settings, weeklyReportDeadlineDay: e.target.value })}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:border-blue-600 outline-none"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
                                         >
                                             {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
                                                 <option key={day} value={day}>{day}</option>
@@ -641,7 +641,7 @@ const AdminSettings: React.FC = () => {
                                             type="time"
                                             value={settings.weeklyReportDeadlineTime}
                                             onChange={(e) => setSettings({ ...settings, weeklyReportDeadlineTime: e.target.value })}
-                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:border-blue-600 outline-none"
+                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
                                         />
                                     </div>
                                 </div>
@@ -668,7 +668,7 @@ const AdminSettings: React.FC = () => {
                                         max={100}
                                         value={settings.maxAttachmentSizeBytes}
                                         onChange={(e) => setSettings({ ...settings, maxAttachmentSizeBytes: parseInt(e.target.value) || 5 })}
-                                        className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-blue-600 outline-none"
+                                        className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
                                     />
                                 </div>
 
@@ -755,7 +755,7 @@ const AdminSettings: React.FC = () => {
                                         rows={2}
                                         value={settings.maintenanceNotice}
                                         onChange={(e) => setSettings({ ...settings, maintenanceNotice: e.target.value })}
-                                        className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs text-slate-800 focus:border-blue-600 outline-none resize-none"
+                                        className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs text-slate-800 focus:border-[#0F766E] outline-none resize-none"
                                     />
                                 </div>
                             </div>

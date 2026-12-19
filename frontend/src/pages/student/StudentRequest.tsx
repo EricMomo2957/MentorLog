@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { getAdminSettings } from '../admin/AdminSettings';
 import { 
@@ -186,7 +186,7 @@ const StudentRequest = () => {
                                 type="text" 
                                 value={subject}
                                 onChange={(e) => setSubject(e.target.value)}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                 placeholder="e.g. Endorsement Letter Copy"
                                 required
                             />
@@ -197,7 +197,7 @@ const StudentRequest = () => {
                             <select 
                                 value={urgency}
                                 onChange={(e) => setUrgency(e.target.value)}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white cursor-pointer"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white cursor-pointer"
                             >
                                 <option value="Normal">Normal</option>
                                 <option value="Urgent">Urgent</option>
@@ -211,7 +211,7 @@ const StudentRequest = () => {
                                 rows={4}
                                 value={message}
                                 onChange={(e) => setMessage(e.target.value)}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white resize-none"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white resize-none"
                                 placeholder="Describe reason for request..."
                                 required
                             />

@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useCallback } from 'react';
+﻿import { Fragment, useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     Award, Star, User, Save, RefreshCw, 
@@ -205,7 +205,7 @@ const ManageEvaluations = () => {
                 .remarks { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-top: 16px; font-size: 13px; }
             </style></head><body>
             <h1>MentorLog OJT ${ev.evaluation_type} Evaluation Scorecard</h1>
-            <div class="sub">Intern: <strong>${ev.student_name}</strong> (${ev.course || 'OJT Intern'}) • Evaluated by ${ev.evaluator_name || 'Supervisor'} on ${new Date(ev.created_at).toLocaleDateString()}</div>
+            <div class="sub">Intern: <strong>${ev.student_name}</strong> (${ev.course || 'OJT Intern'}) â€¢ Evaluated by ${ev.evaluator_name || 'Supervisor'} on ${new Date(ev.created_at).toLocaleDateString()}</div>
             <div class="grid">
                 <div class="card"><div class="label">Professionalism</div><div class="val">${ev.professionalism} / 5.0</div></div>
                 <div class="card"><div class="label">Technical Skills</div><div class="val">${ev.technical_skills} / 5.0</div></div>
@@ -423,18 +423,18 @@ const ManageEvaluations = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1">
                             <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                <User className="w-3.5 h-3.5 text-blue-600" />
+                                <User className="w-3.5 h-3.5 text-[#0F766E]" />
                                 Select Student Intern
                             </label>
                             <select
                                 value={selectedStudentId}
                                 onChange={(e) => setSelectedStudentId(Number(e.target.value))}
-                                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:bg-white focus:border-blue-600 outline-none cursor-pointer"
+                                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:bg-white focus:border-[#0F766E] outline-none cursor-pointer"
                             >
                                 <option value="" disabled>-- Choose Intern --</option>
                                 {students.map((st) => (
                                     <option key={st.id} value={st.id}>
-                                        {st.full_name} {st.student_id ? `(${st.student_id})` : ''} - {st.course || 'Intern'}{!evaluatedStudentIds.has(Number(st.id)) ? ' • [Not Evaluated]' : ''}
+                                        {st.full_name} {st.student_id ? `(${st.student_id})` : ''} - {st.course || 'Intern'}{!evaluatedStudentIds.has(Number(st.id)) ? ' â€¢ [Not Evaluated]' : ''}
                                     </option>
                                 ))}
                             </select>
@@ -451,7 +451,7 @@ const ManageEvaluations = () => {
                                     onClick={() => setEvaluationType('Midterm')}
                                     className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                                         evaluationType === 'Midterm'
-                                        ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                                        ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs'
                                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                                     }`}
                                 >
@@ -515,7 +515,7 @@ const ManageEvaluations = () => {
                             value={comments}
                             onChange={(e) => setComments(e.target.value)}
                             placeholder="Enter qualitative comments, strengths, or areas for improvement..."
-                            className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:border-blue-600 outline-none resize-none"
+                            className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-xs text-slate-800 focus:bg-white focus:border-[#0F766E] outline-none resize-none"
                         />
                     </div>
 
@@ -541,10 +541,10 @@ const ManageEvaluations = () => {
                             Evaluations update student academic scorecards instantly. Midterm ratings assess early adaptation, while Final ratings grade overall internship completion.
                         </p>
                         <div className="p-3 bg-white/90 border border-indigo-200 rounded-xl space-y-1 text-xs text-indigo-950 font-medium">
-                            <p>⭐ <strong>5.0 - Excellent</strong>: Exceeds all expectations</p>
-                            <p>⭐ <strong>4.0 - Very Good</strong>: Meets and occasionally exceeds</p>
-                            <p>⭐ <strong>3.0 - Satisfactory</strong>: Meets standard requirements</p>
-                            <p>⭐ <strong>2.0 - Needs Work</strong>: Below expected standards</p>
+                            <p>â­ <strong>5.0 - Excellent</strong>: Exceeds all expectations</p>
+                            <p>â­ <strong>4.0 - Very Good</strong>: Meets and occasionally exceeds</p>
+                            <p>â­ <strong>3.0 - Satisfactory</strong>: Meets standard requirements</p>
+                            <p>â­ <strong>2.0 - Needs Work</strong>: Below expected standards</p>
                         </div>
                         {unevaluatedCount > 0 && (
                             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 font-semibold flex items-center gap-2">
@@ -632,8 +632,8 @@ const ManageEvaluations = () => {
                                         {Number(ev.overall_score).toFixed(2)} / 5.0
                                     </td>
                                     <td className="py-3.5 px-4 text-[11px] space-y-0.5 font-mono">
-                                        <p>Prof: {ev.professionalism}★ | Tech: {ev.technical_skills}★</p>
-                                        <p>Punct: {ev.punctuality}★ | Comm: {ev.communication}★</p>
+                                        <p>Prof: {ev.professionalism}â˜… | Tech: {ev.technical_skills}â˜…</p>
+                                        <p>Punct: {ev.punctuality}â˜… | Comm: {ev.communication}â˜…</p>
                                     </td>
                                     <td className="py-3.5 px-4 font-medium text-slate-600">{ev.evaluator_name || 'Admin'}</td>
                                     <td className="py-3.5 px-4 font-mono text-slate-500">
