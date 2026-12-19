@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { PwaInstallBanner } from './components/ui/PwaInstallBanner';
 import { ThemeProvider } from './components/ui/ThemeToggle';
+import { ToastProvider } from './components/ui/ToastProvider';
 import logoPhoto from './assets/mentorlogOption.png';
 
 // Public Pages
@@ -114,6 +115,7 @@ const PageLoader = () => (
 function App() {
   return (
     <ThemeProvider>
+    <ToastProvider>
     <ConfirmProvider>
       <Router>
         <RouteMetaSync />
@@ -198,6 +200,7 @@ function App() {
       <PwaInstallBanner />
     </Router>
     </ConfirmProvider>
+    </ToastProvider>
     </ThemeProvider>
   );
 }

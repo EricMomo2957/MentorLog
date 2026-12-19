@@ -1,26 +1,36 @@
-import React from 'react'; // Add this line
+import React, { useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
+import { notifyToast } from './ui/ToastProvider';
 
 interface ProtectedRouteProps {
-    children: React.ReactNode; // Use React.ReactNode for better compatibility
+    children: React.ReactNode;
     requiredRole?: 'admin' | 'student';
 }
 
 const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     const token = localStorage.getItem('token');
     const userRole = localStorage.getItem('role');
+    const isUnauthorized = Boolean(token && requiredRole && userRole !== requiredRole);
+
+    useEffect(() => {
+        if (isUnauthorized) {
+            notifyToast({
+                type: 'error',
+                title: 'Access Denied',
+                message: 'You do not have permission to view that portal page.',
+            });
+        }
+    }, [isUnauthorized]);
 
     if (!token) {
         return <Navigate to="/login" replace />;
     }
 
-    if (requiredRole && userRole !== requiredRole) {
-        alert("Access Denied: You do not have permission to view this page.");
-        return <Navigate to="/" replace />;
+    if (isUnauthorized) {
+        return <Navigate to={userRole === 'admin' ? '/admin-dashboard' : userRole === 'student' ? '/student-dashboard' : '/'} replace />;
     }
 
-    // Wrap in a fragment to ensure it returns a valid React Element
-    return <>{children}</>; 
+    return <>{children}</>;
 };
 
 export default ProtectedRoute;
