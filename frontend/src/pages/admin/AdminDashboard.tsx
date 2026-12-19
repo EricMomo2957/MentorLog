@@ -1,4 +1,4 @@
-﻿import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
+import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Users, CheckSquare, Clock,
@@ -19,6 +19,7 @@ import {
     StudentHistoryExpandableRow,
 } from '../../components/admin/StudentLoginHistoryPanel';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
+import { DashboardActionableSuite } from '../../components/admin/DashboardActionableSuite';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
@@ -131,6 +132,7 @@ const AdminDashboard = () => {
     const [users, setUsers] = useState<User[]>([]);
     const [logs, setLogs] = useState<AttendanceLog[]>([]);
     const [tasks, setTasks] = useState<TaskLog[]>([]);
+    const [documents, setDocuments] = useState<Array<{ id: number; status?: string; document_type?: string }>>([]);
     const [analyticsStats, setAnalyticsStats] = useState<SystemStats | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [chartRange, setChartRange] = useState<'7D' | '30D' | 'ALL'>('ALL');
@@ -140,11 +142,12 @@ const AdminDashboard = () => {
     const fetchAllData = useCallback(async () => {
         setIsLoading(true);
         try {
-            const [userRes, attRes, taskRes, analyticsRes] = await Promise.allSettled([
+            const [userRes, attRes, taskRes, analyticsRes, docsRes] = await Promise.allSettled([
                 api.get('/admin/users/all'),
                 api.get('/attendance/all'),
                 api.get('/tasks/all'),
                 api.get('/analytics/stats'),
+                api.get('/documents/all'),
             ]);
 
             if (userRes.status === 'fulfilled' && userRes.value.data?.success) {
@@ -168,6 +171,10 @@ const AdminDashboard = () => {
             }
             if (analyticsRes.status === 'fulfilled' && analyticsRes.value.data?.success) {
                 setAnalyticsStats(analyticsRes.value.data.data);
+            }
+            if (docsRes.status === 'fulfilled') {
+                const rawDocs = docsRes.value.data;
+                setDocuments(Array.isArray(rawDocs) ? rawDocs : rawDocs?.data || []);
             }
         } catch (err) {
             console.error('Fetch Error:', err);
@@ -412,9 +419,9 @@ const AdminDashboard = () => {
                             <button
                                 key={item.label}
                                 onClick={() => navigate(item.path)}
-                                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#F6F8FB] hover:bg-[#EBF3FF] border border-transparent hover:border-blue-200/80 transition-all text-left group cursor-pointer"
+                                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#F6F8FB] hover:bg-teal-50/80 border border-transparent hover:border-teal-200/80 transition-all text-left group cursor-pointer"
                             >
-                                <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/70 group-hover:border-blue-200 flex items-center justify-center text-slate-500 group-hover:text-[#2563EB] shrink-0">
+                                <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/70 group-hover:border-teal-200 flex items-center justify-center text-slate-500 group-hover:text-[#0F766E] shrink-0">
                                     <Icon className="w-3.5 h-3.5" />
                                 </div>
                                 <div className="min-w-0">
@@ -490,6 +497,21 @@ const AdminDashboard = () => {
                 />
             </div>
 
+            {/* Actionable MentorLog Report Suite: Multi-Color Pie Charts, Program Performance Table, Attention Bars, Alerts & Recent Shift Table */}
+            <DashboardActionableSuite
+                students={studentUsers}
+                logs={logs}
+                documents={documents}
+                pendingTasksCount={
+                    (analyticsStats?.taskDetails?.pending ?? tasks.filter((t) => t.status === 'Pending').length) +
+                    (analyticsStats?.taskDetails?.inProcess ?? tasks.filter((t) => t.status === 'In-Progress').length)
+                }
+                pendingRequestsCount={analyticsStats?.requestDetails?.pending || 0}
+                atRiskCount={analyticsStats?.atRiskStudents?.length || 0}
+                lateCount={lateTotal}
+                absentCount={absentTotal}
+            />
+
             {/* Early Warning System: At-Risk & Behind-Pace Interns */}
             {analyticsStats?.atRiskStudents && analyticsStats.atRiskStudents.length > 0 && (
                 <div className="bg-white border border-rose-200/80 rounded-2xl p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-4">
@@ -547,15 +569,15 @@ const AdminDashboard = () => {
                                     </div>
                                     <h4 className="text-xs font-bold text-slate-900 truncate">{student.student_name}</h4>
                                     <p className="text-[11px] text-slate-500 truncate">
-                                        {student.course || 'BSIT'} â€¢ {student.company_name || 'Host Company'}
+                                        {student.course || 'BSIT'} • {student.company_name || 'Host Company'}
                                     </p>
                                 </div>
 
                                 <div className="bg-white p-2.5 rounded-lg border border-rose-100 text-[11px] space-y-0.5">
                                     <p className="font-semibold text-rose-700 leading-tight">{student.risk_reason}</p>
                                     <p className="text-slate-500 text-[10px] tabular-nums">
-                                        Pace: <strong className="text-slate-700">{student.weekly_velocity} hrs/wk</strong> â€¢ Absences:{' '}
-                                        <strong className="text-slate-700">{student.absent_count}</strong> â€¢ Last: {student.days_since_last_log}
+                                        Pace: <strong className="text-slate-700">{student.weekly_velocity} hrs/wk</strong> • Absences:{' '}
+                                        <strong className="text-slate-700">{student.absent_count}</strong> • Last: {student.days_since_last_log}
                                     </p>
                                 </div>
                             </div>
@@ -639,7 +661,7 @@ const AdminDashboard = () => {
                                                             {user.full_name}
                                                         </p>
                                                         <p className="text-[11px] text-slate-400">
-                                                            {user.course || 'OJT Intern'} â€¢ {user.student_id || `#${user.id}`}
+                                                            {user.course || 'OJT Intern'} • {user.student_id || `#${user.id}`}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -674,7 +696,7 @@ const AdminDashboard = () => {
                                                                 progressPct >= 90
                                                                     ? 'text-emerald-600'
                                                                     : progressPct >= 50
-                                                                    ? 'text-[#2563EB]'
+                                                                    ? 'text-[#0F766E]'
                                                                     : 'text-slate-500'
                                                             }`}
                                                         >
@@ -695,7 +717,7 @@ const AdminDashboard = () => {
                                                                 progressPct >= 90
                                                                     ? 'bg-emerald-500'
                                                                     : progressPct >= 50
-                                                                    ? 'bg-[#2563EB]'
+                                                                    ? 'bg-[#0F766E]'
                                                                     : 'bg-sky-400'
                                                             }`}
                                                             style={{ width: `${progressPct}%` }}
