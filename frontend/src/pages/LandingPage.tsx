@@ -28,6 +28,7 @@ import api from '../services/api';
 import Footer from '../components/Footer';
 import { LandingAssistantWidget } from '../components/LandingAssistantWidget';
 import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 const LandingPage = () => {
     const navigate = useNavigate();
@@ -301,8 +302,9 @@ const LandingPage = () => {
                         <a href="#reviews" className="hover:text-[#0F766E] transition-colors">Reviews</a>
                     </div>
 
-                    {/* Action Buttons + Mobile Menu Toggle */}
+                    {/* Action Buttons + Theme Switch + Mobile Menu Toggle */}
                     <div className="flex items-center gap-2 sm:gap-2.5">
+                        <ThemeToggle variant="switch" />
                         <Link
                             to="/portal"
                             className="hidden sm:inline-flex px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-[#0F766E] bg-[#F6F8FB] hover:bg-[#F0FDFA] border border-slate-200/90 hover:border-teal-200 transition-all items-center gap-1.5"

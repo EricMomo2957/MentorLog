@@ -341,12 +341,24 @@ body {
 }
 
 /* =========================================================================
-   OPTIONAL COMFORT DARK MODE (Toggled via Topbar Moon/Sun Switch)
+   UNIVERSAL LIGHT / DARK MODE (Controlled via Global ThemeToggle Switch)
    Light #F6F8FB remains the default unless html.dark is active.
    ========================================================================= */
 html.dark body {
   background-color: #0b1220;
   color: #e2e8f0;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }
 
 html.dark .bg-\[\#F6F8FB\],
@@ -355,13 +367,21 @@ html.dark main.bg-\[\#F6F8FB\] {
 }
 
 html.dark .bg-white,
-html.dark .bg-white\/95,
+html.dark .saas-card,
 html.dark .exec-header-bar,
 html.dark .exec-table-card,
 html.dark .exec-table-toolbar,
 html.dark .exec-table-footer,
 html.dark .exec-kpi-card {
   background-color: #111b2e !important;
+  border-color: #1e293b !important;
+}
+
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80 {
+  background-color: rgba(17, 27, 46, 0.92) !important;
   border-color: #1e293b !important;
 }
 
@@ -374,12 +394,94 @@ html.dark .bg-slate-100\/90 {
   background-color: #162238 !important;
 }
 
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-100\/90:hover {
+  background-color: #1d2c47 !important;
+}
+
+html.dark .bg-\[\#F0FDFA\],
+html.dark .bg-teal-50,
+html.dark .bg-teal-50\/90,
+html.dark .bg-teal-50\/80,
+html.dark .bg-teal-50\/60 {
+  background-color: rgba(15, 118, 110, 0.2) !important;
+}
+
+html.dark .bg-sky-50,
+html.dark .bg-sky-50\/90,
+html.dark .bg-sky-50\/85,
+html.dark .bg-blue-50 {
+  background-color: rgba(14, 165, 233, 0.16) !important;
+}
+
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-50\/90,
+html.dark .bg-indigo-50\/85 {
+  background-color: rgba(99, 102, 241, 0.18) !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/90,
+html.dark .bg-emerald-50\/85,
+html.dark .bg-emerald-50\/50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/90,
+html.dark .bg-amber-50\/85 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/90 {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+}
+
 html.dark .border-slate-100,
 html.dark .border-slate-200,
+html.dark .border-slate-200\/60,
+html.dark .border-slate-200\/70,
+html.dark .border-slate-200\/75,
 html.dark .border-slate-200\/80,
 html.dark .border-slate-200\/85,
-html.dark .border-slate-200\/90 {
+html.dark .border-slate-200\/90,
+html.dark .border-white\/80 {
   border-color: #1e293b !important;
+}
+
+html.dark .border-teal-100,
+html.dark .border-teal-200,
+html.dark .border-teal-200\/70,
+html.dark .border-teal-200\/80,
+html.dark .border-teal-200\/90 {
+  border-color: rgba(45, 212, 191, 0.28) !important;
+}
+
+html.dark .border-sky-200\/80,
+html.dark .border-sky-200\/75 {
+  border-color: rgba(56, 189, 248, 0.28) !important;
+}
+
+html.dark .border-indigo-100,
+html.dark .border-indigo-200\/70,
+html.dark .border-indigo-200\/80,
+html.dark .border-indigo-200\/75 {
+  border-color: rgba(129, 140, 248, 0.3) !important;
+}
+
+html.dark .border-emerald-200,
+html.dark .border-emerald-200\/70,
+html.dark .border-emerald-200\/80,
+html.dark .border-emerald-200\/75 {
+  border-color: rgba(52, 211, 153, 0.28) !important;
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-200\/80,
+html.dark .border-amber-200\/75 {
+  border-color: rgba(251, 191, 36, 0.3) !important;
 }
 
 html.dark .text-slate-900,
@@ -397,12 +499,58 @@ html.dark .text-slate-400 {
   color: #94a3b8 !important;
 }
 
+html.dark .text-\[\#0F766E\],
+html.dark .text-\[\#134E4A\] {
+  color: #2dd4bf !important;
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-900 {
+  color: #6ee7b7 !important;
+}
+
+html.dark .text-indigo-700,
+html.dark .text-indigo-600 {
+  color: #a5b4fc !important;
+}
+
+html.dark .text-amber-700 {
+  color: #fcd34d !important;
+}
+
+html.dark .text-rose-700 {
+  color: #fda4af !important;
+}
+
+html.dark .exec-filter-pill {
+  background-color: #162238 !important;
+  color: #cbd5e1 !important;
+  border-color: #263449 !important;
+}
+
+html.dark .exec-filter-pill:hover {
+  background-color: rgba(15, 118, 110, 0.22) !important;
+  border-color: rgba(45, 212, 191, 0.45) !important;
+  color: #5eead4 !important;
+}
+
+html.dark .exec-filter-pill-active {
+  background-color: #0f766e !important;
+  color: #ffffff !important;
+  border-color: #0f766e !important;
+}
+
 html.dark .exec-table tbody tr {
   border-bottom-color: #1e293b !important;
 }
 
 html.dark .exec-table tbody tr:hover {
-  background-color: rgba(15, 118, 110, 0.14) !important;
+  background-color: rgba(15, 118, 110, 0.16) !important;
+}
+
+html.dark .exec-table tbody tr.exec-expand-row,
+html.dark .exec-table tbody tr.exec-expand-row:hover {
+  background-color: #0f1a2d !important;
 }
 
 html.dark input,
@@ -411,4 +559,30 @@ html.dark textarea {
   background-color: #0f172a !important;
   color: #f1f5f9 !important;
   border-color: #334155 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Recharts crisp contrast in dark mode */
+html.dark .recharts-cartesian-grid line {
+  stroke: #1e293b !important;
+}
+
+html.dark .recharts-cartesian-axis-tick text,
+html.dark .recharts-legend-item-text {
+  fill: #94a3b8 !important;
+  color: #94a3b8 !important;
+}
+
+/* Preserve crisp white paper inside printable Form 48 DTR sheets */
+html.dark #dtr-print-area,
+html.dark #dtr-print-area * {
+  color: #0f172a !important;
+}
+
+html.dark #dtr-print-area {
+  background-color: #ffffff !important;
 }

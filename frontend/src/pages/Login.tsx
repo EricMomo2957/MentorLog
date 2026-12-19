@@ -13,6 +13,7 @@ import mentorLogLogo from '../assets/mentorlogOption.png';
 import api from '../services/api';
 import Footer from '../components/Footer';
 import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 const Login = () => {
     const [formData, setFormData] = useState({ email: '', password: '' });
@@ -68,12 +69,15 @@ const Login = () => {
                         <span>Back to Home</span>
                     </button>
 
-                    <Link
-                        to="/portal"
-                        className="text-xs font-semibold text-[#0F766E] hover:text-[#134E4A] transition-colors"
-                    >
-                        Switch Portal →
-                    </Link>
+                    <div className="flex items-center gap-2.5 sm:gap-3">
+                        <ThemeToggle variant="switch" />
+                        <Link
+                            to="/portal"
+                            className="text-xs font-semibold text-[#0F766E] hover:text-[#134E4A] transition-colors"
+                        >
+                            Switch Portal →
+                        </Link>
+                    </div>
                 </div>
             </header>
 

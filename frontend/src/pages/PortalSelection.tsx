@@ -6,6 +6,7 @@ import mentorLogLogo from '../assets/mentorlogOption.png';
 import PortalCardSelector from '../components/PortalCardSelector';
 import Footer from '../components/Footer';
 import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 const PortalSelection: React.FC = () => {
     const navigate = useNavigate();
@@ -25,12 +26,15 @@ const PortalSelection: React.FC = () => {
                         <span>Back to Home</span>
                     </button>
 
-                    <Link
-                        to="/login"
-                        className="text-xs font-semibold text-[#0F766E] hover:text-[#134E4A] transition-colors"
-                    >
-                        Direct Sign In →
-                    </Link>
+                    <div className="flex items-center gap-2.5 sm:gap-3">
+                        <ThemeToggle variant="switch" showLabel />
+                        <Link
+                            to="/login"
+                            className="text-xs font-semibold text-[#0F766E] hover:text-[#134E4A] transition-colors"
+                        >
+                            Direct Sign In →
+                        </Link>
+                    </div>
                 </div>
             </header>
 

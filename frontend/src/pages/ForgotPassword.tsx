@@ -18,6 +18,7 @@ import mentorLogLogo from '../assets/mentorlogOption.png';
 import api from '../services/api';
 import Footer from '../components/Footer';
 import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 const ForgotPassword = () => {
     // Multi-Step State (1: Request Email, 2: Verify OTP, 3: New Password, 4: Complete)
@@ -249,9 +250,12 @@ const ForgotPassword = () => {
                         <span>Back to Login</span>
                     </button>
 
-                    <Link to="/" className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors">
-                        Home
-                    </Link>
+                    <div className="flex items-center gap-2.5 sm:gap-3">
+                        <ThemeToggle variant="switch" />
+                        <Link to="/" className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors">
+                            Home
+                        </Link>
+                    </div>
                 </div>
             </header>
 

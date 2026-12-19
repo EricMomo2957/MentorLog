@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import ProtectedRoute from './components/ProtectedRoute';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { PwaInstallBanner } from './components/ui/PwaInstallBanner';
+import { ThemeProvider } from './components/ui/ThemeToggle';
 import logoPhoto from './assets/mentorlogOption.png';
 
 // Public Pages
@@ -93,10 +94,6 @@ const RouteMetaSync = () => {
   useEffect(() => {
     document.title = ROUTE_TITLES[pathname] || 'MentorLog — OJT Portal';
   }, [pathname]);
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('mentorlog_theme');
-    document.documentElement.classList.toggle('dark', savedTheme === 'dark');
-  }, []);
   return null;
 };
 
@@ -116,6 +113,7 @@ const PageLoader = () => (
 
 function App() {
   return (
+    <ThemeProvider>
     <ConfirmProvider>
       <Router>
         <RouteMetaSync />
@@ -200,6 +198,7 @@ function App() {
       <PwaInstallBanner />
     </Router>
     </ConfirmProvider>
+    </ThemeProvider>
   );
 }
 

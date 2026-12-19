@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Compass, Home } from 'lucide-react';
 import logoPhoto from '../assets/mentorlogOption.png';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 const NotFoundPage = () => {
     const navigate = useNavigate();
@@ -14,7 +15,10 @@ const NotFoundPage = () => {
     const homeLabel = token ? 'Back to Dashboard' : 'Back to Home';
 
     return (
-        <div className="min-h-screen bg-[#F6F8FB] flex items-center justify-center p-6 font-sans">
+        <div className="min-h-screen bg-[#F6F8FB] flex items-center justify-center p-6 font-sans relative">
+            <div className="fixed top-4 right-4 z-30">
+                <ThemeToggle variant="switch" showLabel />
+            </div>
             <div className="bg-white border border-slate-200/90 rounded-3xl shadow-xl max-w-md w-full p-8 text-center space-y-5">
                 <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 border border-teal-200/80 flex items-center justify-center shadow-xs">
                     <img src={logoPhoto} alt="MentorLog" className="w-9 h-9 object-contain" />

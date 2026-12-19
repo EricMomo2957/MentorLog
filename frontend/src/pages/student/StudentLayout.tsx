@@ -7,12 +7,12 @@ import Footer from '../../components/Footer';
 import {
     LayoutDashboard, CheckSquare, Calendar, MessageSquare,
     Inbox, Megaphone, User, HelpCircle, FileText, Settings, LogOut, Search, AlertTriangle,
-    PanelLeftClose, PanelLeftOpen, Award, ChevronRight, BookOpen, X, Menu, GraduationCap,
-    Moon, Sun
+    PanelLeftClose, PanelLeftOpen, Award, ChevronRight, BookOpen, X, Menu, GraduationCap
 } from 'lucide-react';
 import { getAdminSettings, syncAdminSettingsFromServer } from '../admin/AdminSettings';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { ScrollToTopButton } from '../../components/ui/UiFeedback';
+import { ThemeToggle } from '../../components/ui/ThemeToggle';
 
 interface NavItem {
     path: string;
@@ -41,17 +41,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
     const [quickQuery, setQuickQuery] = useState('');
     const [activeCmdIdx, setActiveCmdIdx] = useState(0);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
-    const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('mentorlog_theme') === 'dark');
     const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
-
-    const toggleDarkMode = () => {
-        setIsDark((prev) => {
-            const next = !prev;
-            localStorage.setItem('mentorlog_theme', next ? 'dark' : 'light');
-            document.documentElement.classList.toggle('dark', next);
-            return next;
-        });
-    };
 
     const fetchStudentBadges = useCallback(async () => {
         try {
@@ -556,15 +546,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                         >
                             <Search className="w-4 h-4" />
                         </button>
-                        <button
-                            type="button"
-                            onClick={toggleDarkMode}
-                            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                            aria-label="Toggle theme"
-                            className="w-9 h-9 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0F766E] flex items-center justify-center transition-colors cursor-pointer"
-                        >
-                            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
-                        </button>
+                        <ThemeToggle variant="switch" />
 
                         <Link
                             to="/StudentAsk"

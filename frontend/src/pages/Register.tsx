@@ -26,6 +26,7 @@ import mentorLogLogo from '../assets/mentorlogOption.png';
 import api from '../services/api';
 import Footer from '../components/Footer';
 import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 const IT_POSITIONS = [
     'Software Engineer / Developer',
@@ -317,9 +318,12 @@ const Register = () => {
                         <span>Back to Home</span>
                     </button>
 
-                    <Link to="/login" className="text-xs font-semibold text-[#0F766E] hover:text-[#134E4A] transition-colors">
-                        Already have an account? Sign In →
-                    </Link>
+                    <div className="flex items-center gap-2.5 sm:gap-3">
+                        <ThemeToggle variant="switch" />
+                        <Link to="/login" className="text-xs font-semibold text-[#0F766E] hover:text-[#134E4A] transition-colors">
+                            <span className="hidden sm:inline">Already have an account? </span>Sign In →
+                        </Link>
+                    </div>
                 </div>
             </header>
 
