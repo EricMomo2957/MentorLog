@@ -11,7 +11,7 @@ import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
-import { TableSkeleton } from '../../components/ui/UiFeedback';
+import { TableSkeleton, EmptyState } from '../../components/ui/UiFeedback';
 import { KpiCard, ModernBarChartCard, SmoothLineChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
     HistoryToggleButton,
@@ -557,9 +557,10 @@ const ManageTasks = () => {
                         searchPlaceholder="Search tasks or interns..."
                     >
                         {filteredTasks.length === 0 ? (
-                            <div className="py-16 text-center text-slate-500 text-xs font-medium">
-                                No task directives found.
-                            </div>
+                            <EmptyState
+                                title="No task directives found"
+                                description="Assigned OJT deliverables and proofs of work matching your filter will appear here."
+                            />
                         ) : (
                         <table className="exec-table text-left">
                             <thead>
@@ -644,9 +645,9 @@ const ManageTasks = () => {
                                                             className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-all shadow-2xs group"
                                                         >
                                                             {isImageFile(task.attachment_name || task.attachment_url) ? (
-                                                                <ImageIcon className="w-3 h-3 text-blue-600" />
+                                                                <ImageIcon className="w-3 h-3 text-[#0F766E]" />
                                                             ) : (
-                                                                <FileText className="w-3 h-3 text-blue-600" />
+                                                                <FileText className="w-3 h-3 text-[#0F766E]" />
                                                             )}
                                                             <span className="truncate max-w-[160px]">Mentor Resource</span>
                                                             <ExternalLink className="w-2.5 h-2.5 text-blue-400 group-hover:translate-x-0.5 transition-transform" />
@@ -728,13 +729,13 @@ const ManageTasks = () => {
                                                             title="Toggle mentor verification for student deliverable"
                                                         >
                                                             <CheckCircle2 className="w-3 h-3" />
-                                                            <span>{task.verified_by_mentor ? 'Verified ✓' : 'Verify Output'}</span>
+                                                            <span>{task.verified_by_mentor ? 'Verified âœ“' : 'Verify Output'}</span>
                                                         </button>
                                                     )}
 
                                                     <button 
                                                         onClick={() => openModal(task)}
-                                                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-md transition-all cursor-pointer"
+                                                        className="p-1.5 text-slate-400 hover:text-[#0F766E] hover:bg-slate-100 rounded-md transition-all cursor-pointer"
                                                         title="Edit Task & Resource Attachments"
                                                     >
                                                         <Edit2 className="w-3.5 h-3.5" />
@@ -812,7 +813,7 @@ const ManageTasks = () => {
                                     <label className="text-xs font-semibold text-slate-600">Assignee</label>
                                     <select 
                                         required 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={formData.user_id}
                                         onChange={(e) => setFormData({...formData, user_id: e.target.value})}
                                     >
@@ -825,7 +826,7 @@ const ManageTasks = () => {
                                     <input 
                                         type="date" 
                                         required 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={formData.due_date}
                                         onChange={(e) => setFormData({...formData, due_date: e.target.value})}
                                     />
@@ -836,7 +837,7 @@ const ManageTasks = () => {
                                 <label className="text-xs font-semibold text-slate-600">Task Title</label>
                                 <input 
                                     required 
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs outline-none focus:border-blue-500 focus:bg-white"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs outline-none focus:border-[#0F766E] focus:bg-white"
                                     value={formData.title}
                                     onChange={(e) => setFormData({...formData, title: e.target.value})}
                                     placeholder="e.g. Update API Integration"
@@ -846,7 +847,7 @@ const ManageTasks = () => {
                             <div className="space-y-1">
                                 <label className="text-xs font-semibold text-slate-600">Description / Guidelines</label>
                                 <textarea 
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs h-24 outline-none focus:border-blue-500 focus:bg-white resize-none"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs h-24 outline-none focus:border-[#0F766E] focus:bg-white resize-none"
                                     value={formData.task_description}
                                     onChange={(e) => setFormData({...formData, task_description: e.target.value})}
                                     placeholder="Enter detailed instructions for student..."
@@ -877,7 +878,7 @@ const ManageTasks = () => {
                                 <div className="space-y-1">
                                     <label className="text-xs font-semibold text-slate-600">Task Status</label>
                                     <select 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={formData.status}
                                         onChange={(e) => setFormData({...formData, status: e.target.value as Task['status']})}
                                     >
@@ -898,7 +899,7 @@ const ManageTasks = () => {
                                 </button>
                                 <button 
                                     type="submit" 
-                                    className="px-4 py-2 bg-blue-600 rounded-lg text-white font-semibold text-xs hover:bg-blue-700 transition-all shadow-xs"
+                                    className="px-4 py-2 bg-[#0F766E] rounded-lg text-white font-semibold text-xs hover:bg-[#134E4A] transition-all shadow-xs"
                                 >
                                     Save Task Directive
                                 </button>

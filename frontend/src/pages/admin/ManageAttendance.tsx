@@ -20,7 +20,7 @@ import {
     StudentHistoryExpandableRow,
 } from '../../components/admin/StudentLoginHistoryPanel';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
-import { TableSkeleton } from '../../components/ui/UiFeedback';
+import { TableSkeleton, EmptyState } from '../../components/ui/UiFeedback';
 
 interface AttendanceRecord {
     id: number;
@@ -629,9 +629,10 @@ const ManageAttendance = () => {
                 {loading ? (
                     <TableSkeleton rows={6} cols={6} />
                 ) : filteredRecords.length === 0 ? (
-                    <div className="py-16 text-center text-slate-400 text-xs font-medium">
-                        No attendance records found matching your filters.
-                    </div>
+                    <EmptyState
+                        title="No attendance records found"
+                        description="No shift logs match your active date or status filters. Try clearing filters or log a manual entry."
+                    />
                 ) : (
                     <ZoomableTable
                         toolbarLeft={

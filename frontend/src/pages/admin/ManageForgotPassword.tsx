@@ -14,7 +14,7 @@ import { exportToCSV } from '../../utils/exportCsv';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
-import { TableSkeleton } from '../../components/ui/UiFeedback';
+import { TableSkeleton, EmptyState } from '../../components/ui/UiFeedback';
 
 interface ForgotPasswordRequest {
     id: number;
@@ -345,9 +345,10 @@ const ManageForgotPassword = () => {
                         searchPlaceholder="Search student or email..."
                     >
                         {filteredRequests.length === 0 ? (
-                            <div className="py-16 text-center text-slate-500 text-xs font-medium">
-                                No password reset tickets found.
-                            </div>
+                            <EmptyState
+                                title="No password reset tickets found"
+                                description="Pending and resolved account recovery requests from students will show up here."
+                            />
                         ) : (
                         <table className="exec-table text-left">
                             <thead>

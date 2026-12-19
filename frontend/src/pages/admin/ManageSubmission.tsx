@@ -15,7 +15,7 @@ import {
 } from '../../components/admin/StudentLoginHistoryPanel';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
-import { TableSkeleton } from '../../components/ui/UiFeedback';
+import { TableSkeleton, EmptyState } from '../../components/ui/UiFeedback';
 
 interface Submission {
     id: number;
@@ -233,7 +233,7 @@ const ManageSubmission = () => {
     const docTypeCounts: Record<string, number> = {};
     submissions.forEach(s => {
         const key = (s.document_type || 'Other').trim();
-        const shortKey = key.length > 16 ? key.slice(0, 16) + '…' : key;
+        const shortKey = key.length > 16 ? key.slice(0, 16) + 'â€¦' : key;
         docTypeCounts[shortKey] = (docTypeCounts[shortKey] || 0) + 1;
     });
     const docTypeBarData = Object.entries(docTypeCounts)
@@ -434,9 +434,10 @@ const ManageSubmission = () => {
                         searchPlaceholder="Search student or file..."
                     >
                         {filteredSubmissions.length === 0 ? (
-                            <div className="py-16 text-center text-slate-500 text-xs font-medium">
-                                No submission records found.
-                            </div>
+                            <EmptyState
+                                title="No submission records found"
+                                description="Student MOA, Waiver, Medical, and compliance files will appear here once uploaded or when filters match."
+                            />
                         ) : (
                         <table className="exec-table text-left">
                             <thead>
@@ -499,7 +500,7 @@ const ManageSubmission = () => {
                                             {/* Document Type */}
                                             <td className="py-3.5 px-4 font-semibold text-slate-900">
                                                 <div className="flex items-center gap-2">
-                                                    <FileText className="w-4 h-4 text-blue-600 shrink-0" />
+                                                    <FileText className="w-4 h-4 text-[#0F766E] shrink-0" />
                                                     <span>{sub.document_type}</span>
                                                 </div>
                                             </td>
@@ -525,7 +526,7 @@ const ManageSubmission = () => {
                                                     />
                                                     <button 
                                                         onClick={() => window.open(getFileUrl(sub.file_path), '_blank')}
-                                                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-md transition-all"
+                                                        className="p-1.5 text-slate-400 hover:text-[#0F766E] hover:bg-slate-100 rounded-md transition-all"
                                                         title="View File"
                                                     >
                                                         <ExternalLink className="w-3.5 h-3.5" />
@@ -536,7 +537,7 @@ const ManageSubmission = () => {
                                                             setReviewingSub(sub);
                                                             setReviewFeedback(sub.feedback || '');
                                                         }}
-                                                        className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-all font-bold text-[11px] inline-flex items-center gap-1"
+                                                        className="p-1.5 text-[#0F766E] hover:bg-blue-50 rounded-md transition-all font-bold text-[11px] inline-flex items-center gap-1"
                                                         title="Review Document & Leave Feedback"
                                                     >
                                                         <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
@@ -545,7 +546,7 @@ const ManageSubmission = () => {
 
                                                     <button 
                                                         onClick={() => setEditingSub(sub)}
-                                                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-md transition-all"
+                                                        className="p-1.5 text-slate-400 hover:text-[#0F766E] hover:bg-slate-100 rounded-md transition-all"
                                                         title="Edit Category"
                                                     >
                                                         <Edit2 className="w-3.5 h-3.5" />
@@ -644,7 +645,7 @@ const ManageSubmission = () => {
                                         />
                                     ) : (
                                         <div className="p-4 text-center text-[11px] text-slate-500">
-                                            Inline preview unavailable for this file format — click <strong>Open Full Tab</strong> to view.
+                                            Inline preview unavailable for this file format â€” click <strong>Open Full Tab</strong> to view.
                                         </div>
                                     )}
                                 </div>
@@ -725,7 +726,7 @@ const ManageSubmission = () => {
                                     required 
                                     id="edit_doc_type"
                                     defaultValue={editingSub.document_type}
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                 />
                             </div>
 
@@ -739,7 +740,7 @@ const ManageSubmission = () => {
                                 </button>
                                 <button 
                                     type="submit" 
-                                    className="px-4 py-2 bg-blue-600 rounded-lg text-white font-semibold text-xs hover:bg-blue-700 transition-all shadow-xs"
+                                    className="px-4 py-2 bg-[#0F766E] rounded-lg text-white font-semibold text-xs hover:bg-[#134E4A] transition-all shadow-xs"
                                 >
                                     Save Changes
                                 </button>

@@ -8,7 +8,7 @@ import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
-import { TableSkeleton } from '../../components/ui/UiFeedback';
+import { TableSkeleton, EmptyState } from '../../components/ui/UiFeedback';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
     HistoryToggleButton,
@@ -352,9 +352,10 @@ const ManageFeedback = () => {
                         searchPlaceholder="Search feedback or student..."
                     >
                         {filteredFeedbacks.length === 0 ? (
-                            <div className="py-16 text-center text-slate-500 text-xs font-medium">
-                                No feedback records found.
-                            </div>
+                            <EmptyState
+                                title="No feedback records found"
+                                description="Student intern reviews and ratings will appear here once submitted."
+                            />
                         ) : (
                         <table className="exec-table text-left">
                             <thead>

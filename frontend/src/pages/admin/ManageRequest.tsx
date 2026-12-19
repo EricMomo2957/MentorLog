@@ -14,7 +14,7 @@ import {
     StudentHistoryExpandableRow,
 } from '../../components/admin/StudentLoginHistoryPanel';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
-import { TableSkeleton } from '../../components/ui/UiFeedback';
+import { TableSkeleton, EmptyState } from '../../components/ui/UiFeedback';
 
 type RequestStatus = 'Pending' | 'Processing' | 'Accepted' | 'Rejected';
 type UrgencyLevel = 'Normal' | 'Urgent' | 'Immediate Attention';
@@ -406,9 +406,10 @@ const ManageRequest = () => {
                         searchPlaceholder="Search requester or subject..."
                     >
                         {filteredRequests.length === 0 ? (
-                            <div className="py-16 text-center text-slate-500 text-xs font-medium">
-                                No service requests found.
-                            </div>
+                            <EmptyState
+                                title="No service requests found"
+                                description="Student endorsement, schedule adjustment, and document requests will appear here."
+                            />
                         ) : (
                         <table className="exec-table text-left">
                             <thead>
@@ -537,7 +538,7 @@ const ManageRequest = () => {
                                                     {req.status !== 'Processing' && (
                                                         <button 
                                                             onClick={() => handleUpdateStatus(req.id, 'Processing')}
-                                                            className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 hover:border-blue-600 rounded-md text-[11px] font-semibold transition-all shadow-xs"
+                                                            className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 hover:bg-[#0F766E] text-blue-700 hover:text-white border border-blue-200 hover:border-[#0F766E] rounded-md text-[11px] font-semibold transition-all shadow-xs"
                                                             title="Mark Processing"
                                                         >
                                                             <Clock className="w-3 h-3" />

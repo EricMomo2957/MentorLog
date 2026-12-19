@@ -11,7 +11,7 @@ import { exportToCSV } from '../../utils/exportCsv';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
-import { TableSkeleton } from '../../components/ui/UiFeedback';
+import { TableSkeleton, EmptyState } from '../../components/ui/UiFeedback';
 
 interface AdminCode {
     id: number;
@@ -351,9 +351,10 @@ const AdminCode = () => {
                         searchPlaceholder="Search code or creator..."
                     >
                         {filteredCodes.length === 0 ? (
-                            <div className="py-16 text-center text-slate-500 text-xs font-medium">
-                                No reference codes found.
-                            </div>
+                            <EmptyState
+                                title="No reference codes found"
+                                description="Generate single or batch Admin Reference Codes above to onboard new coordinators."
+                            />
                         ) : (
                         <table className="exec-table text-left">
                             <thead>
@@ -401,13 +402,13 @@ const AdminCode = () => {
                                             {/* Code & Copy Button */}
                                             <td className="py-3.5 px-4">
                                                 <div className="flex items-center gap-2">
-                                                    <Hash className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                                                    <Hash className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
                                                     <span className="font-mono font-bold text-slate-900 tracking-wider text-sm">
                                                         {item.code}
                                                     </span>
                                                     <button 
                                                         onClick={() => copyToClipboard(item.code, item.id)}
-                                                        className={`p-1 rounded transition-all ${copiedId === item.id ? 'bg-emerald-50 text-emerald-600 font-bold' : 'text-slate-400 hover:text-blue-600 hover:bg-slate-100'}`}
+                                                        className={`p-1 rounded transition-all ${copiedId === item.id ? 'bg-emerald-50 text-emerald-600 font-bold' : 'text-slate-400 hover:text-[#0F766E] hover:bg-slate-100'}`}
                                                         title="Copy Code"
                                                     >
                                                         {copiedId === item.id ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}

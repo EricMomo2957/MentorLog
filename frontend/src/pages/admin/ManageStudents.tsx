@@ -12,7 +12,7 @@ import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
-import { TableSkeleton } from '../../components/ui/UiFeedback';
+import { TableSkeleton, EmptyState } from '../../components/ui/UiFeedback';
 import CertificateOfCompletionModal from '../../components/CertificateOfCompletionModal';
 import FinalGradeSheetModal from '../../components/FinalGradeSheetModal';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
@@ -327,7 +327,7 @@ const ManageStudents = () => {
     const courseCountsMap: Record<string, number> = {};
     students.forEach(s => {
         const key = (s.course || 'Unspecified').trim();
-        const shortKey = key.length > 18 ? key.slice(0, 18) + '…' : key;
+        const shortKey = key.length > 18 ? key.slice(0, 18) + 'â€¦' : key;
         courseCountsMap[shortKey] = (courseCountsMap[shortKey] || 0) + 1;
     });
     const courseBarData = Object.entries(courseCountsMap)
@@ -522,9 +522,10 @@ const ManageStudents = () => {
                         searchPlaceholder="Search student, school, ID..."
                     >
                         {filteredStudents.length === 0 ? (
-                            <div className="py-16 text-center text-slate-500 text-xs font-medium">
-                                No student records found.
-                            </div>
+                            <EmptyState
+                                title="No student records found"
+                                description="No interns match your search or filter criteria. Try clearing filters or enroll a new intern."
+                            />
                         ) : (
                         <table className="exec-table text-left">
                             <thead>
@@ -607,7 +608,7 @@ const ManageStudents = () => {
                                             {/* School & Course */}
                                             <td className="py-3.5 px-4">
                                                 <p className="font-bold text-slate-800 leading-tight">{student.school_name || 'School Unspecified'}</p>
-                                                <p className="text-[11px] text-slate-500">{student.course || 'IT Track'} — {student.year_level || 'N/A'}</p>
+                                                <p className="text-[11px] text-slate-500">{student.course || 'IT Track'} â€” {student.year_level || 'N/A'}</p>
                                             </td>
 
                                             {/* IT Specialization & Supervisor */}
@@ -695,7 +696,7 @@ const ManageStudents = () => {
 
                                                     <button 
                                                         onClick={() => setEditingStudent(student)}
-                                                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
+                                                        className="p-1.5 text-slate-400 hover:text-[#0F766E] hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
                                                         title="Edit Student Record"
                                                     >
                                                         <Edit2 className="w-4 h-4" />
@@ -1167,7 +1168,7 @@ const ManageStudents = () => {
                                     setEditingStudent(viewingStudent);
                                     setViewingStudent(null);
                                 }} 
-                                className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                                className="px-5 py-2.5 rounded-xl bg-[#0F766E] text-white font-bold text-xs hover:bg-[#134E4A] transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
                             >
                                 <Edit2 className="w-3.5 h-3.5" />
                                 <span>Edit This Record</span>
@@ -1198,7 +1199,7 @@ const ManageStudents = () => {
                                 <div>
                                     <label className="font-bold text-slate-700 mb-1 block">Member Title</label>
                                     <select 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={editingStudent.member_title || 'Mr.'} 
                                         onChange={(e) => setEditingStudent({...editingStudent, member_title: e.target.value})}
                                     >
@@ -1216,7 +1217,7 @@ const ManageStudents = () => {
                                     <input 
                                         type="text" 
                                         required 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={editingStudent.full_name} 
                                         onChange={(e) => setEditingStudent({...editingStudent, full_name: e.target.value})}
                                     />
@@ -1228,7 +1229,7 @@ const ManageStudents = () => {
                                     <label className="font-bold text-slate-700 mb-1 block">I.D Number / Student ID</label>
                                     <input 
                                         type="text" 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white font-mono"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white font-mono"
                                         value={editingStudent.id_number || editingStudent.student_id || ''} 
                                         onChange={(e) => setEditingStudent({...editingStudent, id_number: e.target.value, student_id: e.target.value})}
                                     />
@@ -1238,7 +1239,7 @@ const ManageStudents = () => {
                                     <label className="font-bold text-slate-700 mb-1 block">Required OJT Hours</label>
                                     <input 
                                         type="number" 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white font-mono"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white font-mono"
                                         value={editingStudent.ojt_hours_required} 
                                         onChange={(e) => setEditingStudent({...editingStudent, ojt_hours_required: Number(e.target.value)})}
                                     />
@@ -1251,7 +1252,7 @@ const ManageStudents = () => {
                                     <label className="font-bold text-slate-700 mb-1 block">Email Address</label>
                                     <input 
                                         type="email" 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={editingStudent.email} 
                                         onChange={(e) => setEditingStudent({...editingStudent, email: e.target.value})}
                                     />
@@ -1260,7 +1261,7 @@ const ManageStudents = () => {
                                     <label className="font-bold text-slate-700 mb-1 block">Phone Number</label>
                                     <input 
                                         type="text" 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={editingStudent.phone || ''} 
                                         onChange={(e) => setEditingStudent({...editingStudent, phone: e.target.value})}
                                     />
@@ -1271,7 +1272,7 @@ const ManageStudents = () => {
                                 <label className="font-bold text-slate-700 mb-1 block">Residential Address</label>
                                 <input 
                                     type="text" 
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                     value={editingStudent.address || ''} 
                                     onChange={(e) => setEditingStudent({...editingStudent, address: e.target.value})}
                                 />
@@ -1282,7 +1283,7 @@ const ManageStudents = () => {
                                 <label className="font-bold text-slate-700 mb-1 block">Name of School / University</label>
                                 <input 
                                     type="text" 
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                     value={editingStudent.school_name || ''} 
                                     onChange={(e) => setEditingStudent({...editingStudent, school_name: e.target.value})}
                                 />
@@ -1293,7 +1294,7 @@ const ManageStudents = () => {
                                     <label className="font-bold text-slate-700 mb-1 block">Course / Degree Program</label>
                                     <input 
                                         type="text" 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={editingStudent.course || ''} 
                                         onChange={(e) => setEditingStudent({...editingStudent, course: e.target.value})}
                                     />
@@ -1302,7 +1303,7 @@ const ManageStudents = () => {
                                     <label className="font-bold text-slate-700 mb-1 block">Year Level / Batch</label>
                                     <input 
                                         type="text" 
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                         value={editingStudent.year_level || ''} 
                                         onChange={(e) => setEditingStudent({...editingStudent, year_level: e.target.value})}
                                     />
@@ -1312,7 +1313,7 @@ const ManageStudents = () => {
                             <div>
                                 <label className="font-bold text-slate-700 mb-1 block">IT Track Specialization</label>
                                 <select 
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                     value={editingStudent.it_position || 'Software Engineer / Developer'} 
                                     onChange={(e) => setEditingStudent({...editingStudent, it_position: e.target.value})}
                                 >
@@ -1332,7 +1333,7 @@ const ManageStudents = () => {
                                         <label className="font-bold text-slate-700 mb-1 block">Supervisor Full Name</label>
                                         <input 
                                             type="text" 
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                             value={editingStudent.supervisor_name || ''} 
                                             onChange={(e) => setEditingStudent({...editingStudent, supervisor_name: e.target.value})}
                                             placeholder="John Doe"
@@ -1342,7 +1343,7 @@ const ManageStudents = () => {
                                         <label className="font-bold text-slate-700 mb-1 block">Designation / Role</label>
                                         <input 
                                             type="text" 
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                             value={editingStudent.supervisor_designation || ''} 
                                             onChange={(e) => setEditingStudent({...editingStudent, supervisor_designation: e.target.value})}
                                             placeholder="Senior Lead Engineer"
@@ -1352,7 +1353,7 @@ const ManageStudents = () => {
                                         <label className="font-bold text-slate-700 mb-1 block">Corporate Email</label>
                                         <input 
                                             type="email" 
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                             value={editingStudent.supervisor_email || ''} 
                                             onChange={(e) => setEditingStudent({...editingStudent, supervisor_email: e.target.value})}
                                             placeholder="supervisor@company.com"
@@ -1362,7 +1363,7 @@ const ManageStudents = () => {
                                         <label className="font-bold text-slate-700 mb-1 block">Contact Number</label>
                                         <input 
                                             type="text" 
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                             value={editingStudent.supervisor_phone || ''} 
                                             onChange={(e) => setEditingStudent({...editingStudent, supervisor_phone: e.target.value})}
                                             placeholder="+63 900 000 0000"
@@ -1381,7 +1382,7 @@ const ManageStudents = () => {
                                         <label className="font-bold text-slate-700 mb-1 block">Emergency Contact Name</label>
                                         <input 
                                             type="text" 
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                             value={editingStudent.emergency_contact_name || ''} 
                                             onChange={(e) => setEditingStudent({...editingStudent, emergency_contact_name: e.target.value})}
                                             placeholder="Maria Santos"
@@ -1391,7 +1392,7 @@ const ManageStudents = () => {
                                         <label className="font-bold text-slate-700 mb-1 block">Relationship</label>
                                         <input 
                                             type="text" 
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                             value={editingStudent.emergency_contact_relationship || ''} 
                                             onChange={(e) => setEditingStudent({...editingStudent, emergency_contact_relationship: e.target.value})}
                                             placeholder="Parent / Guardian"
@@ -1401,7 +1402,7 @@ const ManageStudents = () => {
                                         <label className="font-bold text-slate-700 mb-1 block">Emergency Phone</label>
                                         <input 
                                             type="text" 
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                             value={editingStudent.emergency_contact_phone || ''} 
                                             onChange={(e) => setEditingStudent({...editingStudent, emergency_contact_phone: e.target.value})}
                                             placeholder="+63 900 000 0000"
@@ -1411,7 +1412,7 @@ const ManageStudents = () => {
                                         <label className="font-bold text-slate-700 mb-1 block">Address</label>
                                         <input 
                                             type="text" 
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E] focus:bg-white"
                                             value={editingStudent.emergency_contact_address || ''} 
                                             onChange={(e) => setEditingStudent({...editingStudent, emergency_contact_address: e.target.value})}
                                             placeholder="Address"
@@ -1430,7 +1431,7 @@ const ManageStudents = () => {
                                 </button>
                                 <button 
                                     type="submit" 
-                                    className="px-5 py-2 bg-blue-600 rounded-xl text-white font-semibold text-xs hover:bg-blue-700 transition-all shadow-xs cursor-pointer"
+                                    className="px-5 py-2 bg-[#0F766E] rounded-xl text-white font-semibold text-xs hover:bg-[#134E4A] transition-all shadow-xs cursor-pointer"
                                 >
                                     Save Student Changes
                                 </button>

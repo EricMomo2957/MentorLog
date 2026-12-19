@@ -10,7 +10,7 @@ import { ZoomableTable } from '../../components/admin/ZoomableTable';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter, BulkActionBar } from '../../components/admin/TablePaginationFooter';
-import { TableSkeleton } from '../../components/ui/UiFeedback';
+import { TableSkeleton, EmptyState } from '../../components/ui/UiFeedback';
 
 interface AuditLog {
     id: number;
@@ -365,9 +365,10 @@ const ManageAuditLog = () => {
                         searchPlaceholder="Search admin, action, details..."
                     >
                         {filteredLogs.length === 0 ? (
-                            <div className="py-16 text-center text-slate-500 text-xs font-medium">
-                                No audit log entries found.
-                            </div>
+                            <EmptyState
+                                title="No audit log entries found"
+                                description="System security actions, approvals, and administrative updates matching your filter will appear here."
+                            />
                         ) : (
                         <table className="exec-table text-left">
                             <thead>
