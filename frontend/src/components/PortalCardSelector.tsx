@@ -83,7 +83,7 @@ export const PortalCardSelector: React.FC<PortalCardSelectorProps> = ({
                     className="bg-white border border-slate-200/85 hover:border-indigo-300 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(16,24,40,0.04),0_8px_24px_-8px_rgba(15,23,42,0.06)] hover:shadow-[0_14px_34px_-10px_rgba(79,70,229,0.16)] flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 group cursor-pointer"
                 >
                     {/* Virtual Admin Portal Preview */}
-                    <div className="relative w-full aspect-16/10 bg-[#F6F8FB] border-b border-slate-200/80 overflow-hidden">
+                    <div className="dark-preview-frame relative w-full aspect-16/10 bg-[#F6F8FB] border-b border-slate-200/80 overflow-hidden">
                         <img
                             src={portalAdminImg}
                             alt="MentorLog Admin / Staff Portal virtual interface preview"
@@ -130,7 +130,7 @@ export const PortalCardSelector: React.FC<PortalCardSelectorProps> = ({
                     className="bg-white border border-slate-200/85 hover:border-teal-300 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(16,24,40,0.04),0_8px_24px_-8px_rgba(15,23,42,0.06)] hover:shadow-[0_14px_34px_-10px_rgba(15,118,110,0.18)] flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 group cursor-pointer"
                 >
                     {/* Virtual Student Portal Preview */}
-                    <div className="relative w-full aspect-16/10 bg-[#F6F8FB] border-b border-slate-200/80 overflow-hidden">
+                    <div className="dark-preview-frame relative w-full aspect-16/10 bg-[#F6F8FB] border-b border-slate-200/80 overflow-hidden">
                         <img
                             src={portalStudentImg}
                             alt="MentorLog Student Intern Portal virtual interface preview"

@@ -1,10 +1,39 @@
 @import "tailwindcss";
 
 /* Global Mobile, Tablet & Desktop Comfort Baseline */
+:root {
+  --chart-tooltip-bg: rgba(255, 255, 255, 0.96);
+  --chart-tooltip-border: #99f6e4;
+  --chart-tooltip-text: #0f172a;
+  --chart-tooltip-shadow: 0 12px 28px -6px rgba(15, 118, 110, 0.16), 0 4px 10px -3px rgba(15, 23, 42, 0.06);
+}
+
+html.dark {
+  --chart-tooltip-bg: rgba(15, 23, 42, 0.96);
+  --chart-tooltip-border: rgba(45, 212, 191, 0.35);
+  --chart-tooltip-text: #f1f5f9;
+  --chart-tooltip-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.55), 0 4px 12px -2px rgba(20, 184, 166, 0.15);
+}
+
 html,
 body {
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgba(15, 118, 110, 0.55);
+  outline-offset: 2px;
 }
 
 .touch-scroll-x {
@@ -585,4 +614,37 @@ html.dark #dtr-print-area * {
 
 html.dark #dtr-print-area {
   background-color: #ffffff !important;
+}
+
+/* Soft glare reduction for bright light-mode marketing thumbnails in Dark Mode */
+html.dark .dark-preview-frame img {
+  filter: brightness(0.92) contrast(1.03);
+}
+
+/* Global Print Stylesheet: clean white paper, hide navigation chrome */
+@media print {
+  html,
+  body,
+  html.dark,
+  html.dark body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  aside,
+  header,
+  nav,
+  footer,
+  .mobile-bottom-nav,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
 }

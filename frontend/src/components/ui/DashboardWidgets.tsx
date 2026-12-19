@@ -19,12 +19,12 @@ const harmonizeColor = (color: string) =>
     color?.toUpperCase() === '#2563EB' ? '#0F766E' : color;
 
 export const CHART_TOOLTIP_STYLE: React.CSSProperties = {
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    backdropFilter: 'blur(8px)',
+    backgroundColor: 'var(--chart-tooltip-bg, rgba(255, 255, 255, 0.96))',
+    backdropFilter: 'blur(10px)',
     borderRadius: '14px',
-    border: '1px solid #99f6e4',
-    boxShadow: '0 12px 28px -6px rgba(15, 118, 110, 0.16), 0 4px 10px -3px rgba(15, 23, 42, 0.06)',
-    color: '#0f172a',
+    border: '1px solid var(--chart-tooltip-border, #99f6e4)',
+    boxShadow: 'var(--chart-tooltip-shadow, 0 12px 28px -6px rgba(15, 118, 110, 0.16), 0 4px 10px -3px rgba(15, 23, 42, 0.06))',
+    color: 'var(--chart-tooltip-text, #0f172a)',
     fontSize: '12px',
     fontWeight: 600,
     padding: '9px 13px',

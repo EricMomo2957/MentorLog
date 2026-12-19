@@ -647,7 +647,7 @@ const LandingPage = () => {
                                         desc: f.desc,
                                     })
                                 }
-                                className="relative aspect-16/10 w-full bg-[#F6F8FB] border-b border-slate-200/75 overflow-hidden text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+                                className="dark-preview-frame relative aspect-16/10 w-full bg-[#F6F8FB] border-b border-slate-200/75 overflow-hidden text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
                                 aria-label={`Inspect ${f.title} virtual preview`}
                             >
                                 <img
@@ -715,7 +715,7 @@ const LandingPage = () => {
                                             desc: w.desc,
                                         })
                                     }
-                                    className="relative aspect-16/10 w-full bg-white border-b border-slate-200/80 overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+                                    className="dark-preview-frame relative aspect-16/10 w-full bg-white border-b border-slate-200/80 overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
                                     aria-label={`Inspect Step ${w.step} ${w.title} preview`}
                                 >
                                     <img
