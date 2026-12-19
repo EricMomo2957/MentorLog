@@ -209,10 +209,6 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
         },
     ];
 
-    const currentPath = location.pathname;
-    let currentSectionLabel = 'Overview';
-    let currentPageLabel = 'Dashboard';
-
     const allNavItems: Array<NavItem & { section: string }> = [
         ...navGroups.flatMap((g) =>
             g.items.map((item) => ({
@@ -222,13 +218,6 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
         ),
         { path: '/admin-profile', label: 'My Profile', icon: Settings, section: 'Account' },
     ];
-
-    allNavItems.forEach((item) => {
-        if (item.path === currentPath) {
-            currentPageLabel = item.label;
-            currentSectionLabel = item.section;
-        }
-    });
 
     const filteredQuickLinks = allNavItems.filter(
         (item) =>
@@ -544,7 +533,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
                 {/* TOP NAVIGATION BAR (Executive Admin Desk Style) */}
                 <header className="sticky top-0 z-40 h-15 sm:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 sm:px-6 lg:px-10 xl:px-14 flex items-center justify-between gap-2.5 sm:gap-4">
-                    {/* Left: Mobile Menu + Admin Desk Pill + Breadcrumbs + Quick Search */}
+                    {/* Left: Mobile Menu + Admin Desk Pill */}
                     <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                         <button
                             type="button"
@@ -555,49 +544,14 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                             <Menu className="w-4.5 h-4.5" />
                         </button>
 
-                        <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10.5px] font-extrabold uppercase tracking-wider shrink-0">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[10.5px] font-extrabold uppercase tracking-wider shrink-0">
                             <Shield className="w-3 h-3" />
                             <span>Admin Desk</span>
                         </span>
-
-                        <div className="flex items-center gap-1.5 sm:gap-2 text-[13px] min-w-0">
-                            <Link
-                                to="/admin-dashboard"
-                                className="hidden sm:inline text-slate-400 hover:text-slate-700 transition-colors font-medium shrink-0"
-                            >
-                                {currentSectionLabel}
-                            </Link>
-                            <span className="hidden sm:inline text-slate-300 shrink-0">/</span>
-                            <span className="font-semibold text-slate-900 truncate">{currentPageLabel}</span>
-                        </div>
-
-                        {/* Global Search Trigger with Cmd+K */}
-                        <button
-                            type="button"
-                            onClick={() => setIsQuickSearchOpen(true)}
-                            className="hidden xl:flex items-center justify-between gap-4 bg-[#F6F8FB] hover:bg-slate-100/90 border border-slate-200/80 rounded-full px-3.5 py-1.5 text-xs text-slate-400 transition-all w-64 cursor-pointer"
-                        >
-                            <span className="flex items-center gap-2 truncate">
-                                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                <span className="truncate">Search interns, pages...</span>
-                            </span>
-                            <kbd className="px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 rounded-md shadow-2xs shrink-0">
-                                ⌘ K
-                            </kbd>
-                        </button>
                     </div>
 
                     {/* Right Toolbar: Live Date + Live Sync + Utilities */}
                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                        <button
-                            type="button"
-                            onClick={() => setIsQuickSearchOpen(true)}
-                            title="Quick Search (Cmd+K)"
-                            aria-label="Quick search"
-                            className="xl:hidden w-9 h-9 rounded-full border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0F766E] flex items-center justify-center transition-colors cursor-pointer"
-                        >
-                            <Search className="w-4 h-4" />
-                        </button>
                         <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-[11.5px] font-semibold text-slate-700 tabular-nums">
                             <Calendar className="w-3.5 h-3.5 text-slate-400" />
                             <span>
