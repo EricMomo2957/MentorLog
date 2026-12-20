@@ -248,6 +248,16 @@ export const runSchemaMigrations = async (): Promise<void> => {
                     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     reviewed_at TIMESTAMP DEFAULT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS stored_files (
+                    id SERIAL PRIMARY KEY,
+                    storage_key VARCHAR(255) UNIQUE NOT NULL,
+                    original_name VARCHAR(255) DEFAULT NULL,
+                    mime_type VARCHAR(150) NOT NULL,
+                    size_bytes INT DEFAULT 0,
+                    data_base64 TEXT NOT NULL,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
             `);
         } else if (mysqlPool) {
             // MySQL column additions (safe alter with try/catch)
@@ -341,6 +351,17 @@ export const runSchemaMigrations = async (): Promise<void> => {
                         reviewed_at TIMESTAMP NULL DEFAULT NULL,
                         INDEX (student_id, leave_date),
                         CONSTRAINT fk_leave_requests_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                `);
+                await mysqlPool!.query(`
+                    CREATE TABLE IF NOT EXISTS stored_files (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        storage_key VARCHAR(255) UNIQUE NOT NULL,
+                        original_name VARCHAR(255) DEFAULT NULL,
+                        mime_type VARCHAR(150) NOT NULL,
+                        size_bytes INT DEFAULT 0,
+                        data_base64 LONGTEXT NOT NULL,
+                        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
                 `);
             } catch (err) {
