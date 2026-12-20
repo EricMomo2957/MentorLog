@@ -1,7 +1,5 @@
 import express from 'express';
-import multer from 'multer';
 import path from 'path';
-import fs from 'fs';
 import { 
     login, 
     register, 
@@ -23,28 +21,19 @@ import {
     getForgotPasswordRequests, 
     resolvePasswordRequest 
 } from '../controllers/forgotPasswordController';
-import { protect } from '../middleware/authMiddleware';
+import { protect, adminOnly } from '../middleware/authMiddleware';
+import { createPersistentUpload } from '../utils/fileStorage';
 
 const router = express.Router();
 
-// Ensure profile uploads directory exists
-const uploadsDir = path.resolve(__dirname, '../../uploads/profiles');
-if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-const profileStorage = multer.diskStorage({
-    destination: (_req, _file, cb) => {
-        cb(null, uploadsDir);
+const uploadProfile = createPersistentUpload({
+    subFolder: 'profiles',
+    fileFilter: (_req, file, cb) => {
+        const extOk = /jpeg|jpg|png|webp/.test(path.extname(file.originalname || '').toLowerCase());
+        const mimeOk = file.mimetype.startsWith('image/');
+        if (extOk && mimeOk) return cb(null, true);
+        cb(new Error('Only JPG, PNG, or WEBP image files are allowed for profile photos.'));
     },
-    filename: (_req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, uniqueSuffix + path.extname(file.originalname));
-    }
-});
-
-const uploadProfile = multer({ 
-    storage: profileStorage,
     limits: { fileSize: 5 * 1024 * 1024 }
 });
 
@@ -74,7 +63,7 @@ router.get('/login-history', protect, getMyLoginHistory);
 // ADMIN MANAGEMENT ROUTES
 // ==========================================
 
-router.get('/forgot-password-requests', getForgotPasswordRequests);
-router.put('/resolve-password/:id', resolvePasswordRequest);
+router.get('/forgot-password-requests', protect, adminOnly, getForgotPasswordRequests);
+router.put('/resolve-password/:id', protect, adminOnly, resolvePasswordRequest);
 
 export default router;
