@@ -20,6 +20,7 @@ import {
 } from '../../components/admin/StudentLoginHistoryPanel';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
 import { DashboardActionableSuite } from '../../components/admin/DashboardActionableSuite';
+import { AdminDailyOpsPanel } from '../../components/admin/AdminDailyOpsPanel';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
@@ -496,6 +497,9 @@ const AdminDashboard = () => {
                     height={175}
                 />
             </div>
+
+            {/* Live Daily Operations: Morning Roll-Call Board + 1-Click Nudge, Intern Standup Feed & Leave Approvals */}
+            <AdminDailyOpsPanel onDataChanged={fetchAllData} />
 
             {/* Actionable MentorLog Report Suite: Multi-Color Pie Charts, Program Performance Table, Attention Bars, Alerts & Recent Shift Table */}
             <DashboardActionableSuite
