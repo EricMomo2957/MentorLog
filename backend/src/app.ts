@@ -83,11 +83,12 @@ app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 app.use('/api/', globalApiLimiter);
 
-// Serve static files for uploads (OCR Schedules, User Avatars, etc.)
-// Using path.resolve ensures it works regardless of where you start the process
-app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
-
 import { checkDbConnection } from './config/db';
+import { servePersistentUploads } from './utils/fileStorage';
+
+// Serve static files for uploads — checks local cache first, then automatically
+// streams from PostgreSQL `stored_files` so uploads persist across Render restarts.
+app.use('/uploads', servePersistentUploads, express.static(path.resolve(__dirname, '../uploads')));
 
 // Health Check Endpoint
 app.get('/api/health', async (_req, res) => {
