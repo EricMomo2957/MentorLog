@@ -1,9 +1,17 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     BookOpen, Calendar, Clock, CheckCircle2, AlertCircle, 
-    Star, Send, RefreshCw, FileText, ChevronRight, Award, MessageSquare, AlertTriangle, Printer
+    Star, Send, RefreshCw, FileText, ChevronRight, Award, MessageSquare, AlertTriangle, Printer, Sparkles
 } from 'lucide-react';
+
+interface DailyNoteItem {
+    id: number;
+    log_date: string;
+    summary: string;
+    mood?: string;
+    blockers?: string | null;
+}
 
 interface JournalEntry {
     id: number;
@@ -49,18 +57,25 @@ const StudentWeeklyJournal = () => {
     const [challengesSolutions, setChallengesSolutions] = useState<string>('');
     const [planNextWeek, setPlanNextWeek] = useState<string>('');
     const [statusFilter, setStatusFilter] = useState<'All' | 'Submitted' | 'Approved' | 'Needs Revision'>('All');
+    const [dailyNotes, setDailyNotes] = useState<DailyNoteItem[]>([]);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null);
 
     const fetchJournals = useCallback(async () => {
         try {
             setLoading(true);
-            const res = await api.get('/journals/my-journals');
-            if (res.data?.success && Array.isArray(res.data.data)) {
-                setJournals(res.data.data);
-                if (res.data.data.length > 0) {
-                    const nextWeek = Math.max(...res.data.data.map((j: JournalEntry) => Number(j.week_number))) + 1;
+            const [res, notesRes] = await Promise.allSettled([
+                api.get('/journals/my-journals'),
+                api.get('/daily/work-logs/mine'),
+            ]);
+            if (res.status === 'fulfilled' && res.value.data?.success && Array.isArray(res.value.data.data)) {
+                setJournals(res.value.data.data);
+                if (res.value.data.data.length > 0) {
+                    const nextWeek = Math.max(...res.value.data.data.map((j: JournalEntry) => Number(j.week_number))) + 1;
                     setWeekNumber(nextWeek <= 24 ? nextWeek : 24);
                 }
+            }
+            if (notesRes.status === 'fulfilled' && notesRes.value.data?.success) {
+                setDailyNotes(notesRes.value.data.data || []);
             }
         } catch (err) {
             console.error("Failed to fetch journals", err);
@@ -68,6 +83,49 @@ const StudentWeeklyJournal = () => {
             setLoading(false);
         }
     }, []);
+
+    const handleAutoFillFromDailyNotes = () => {
+        if (dailyNotes.length === 0) {
+            setToast({
+                message: 'No Daily Work Logs found yet. Save quick daily notes on your Student Dashboard first!',
+                type: 'warning',
+            });
+            return;
+        }
+
+        const inRange = dailyNotes
+            .filter((n) => n.log_date >= startDate && n.log_date <= endDate)
+            .sort((a, b) => a.log_date.localeCompare(b.log_date));
+
+        const chosen = inRange.length > 0
+            ? inRange
+            : [...dailyNotes].slice(0, 5).sort((a, b) => a.log_date.localeCompare(b.log_date));
+
+        const compiledTasks = chosen
+            .map((n) => {
+                const d = new Date(n.log_date + 'T00:00:00');
+                const dayLabel = isNaN(d.getTime())
+                    ? n.log_date
+                    : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                return `[${dayLabel}]\n${n.summary.trim()}`;
+            })
+            .join('\n\n');
+
+        const compiledBlockers = chosen
+            .filter((n) => n.blockers && n.blockers.trim())
+            .map((n) => `• (${n.log_date}) ${n.blockers!.trim()}`)
+            .join('\n');
+
+        setTasksCompleted((prev) => (prev.trim() ? `${prev.trim()}\n\n${compiledTasks}` : compiledTasks));
+        if (compiledBlockers) {
+            setChallengesSolutions((prev) => (prev.trim() ? `${prev.trim()}\n${compiledBlockers}` : compiledBlockers));
+        }
+
+        setToast({
+            message: `Auto-filled from ${chosen.length} daily work note${chosen.length === 1 ? '' : 's'}! Review and submit when ready.`,
+            type: 'success',
+        });
+    };
 
     useEffect(() => {
         fetchJournals();
@@ -157,12 +215,12 @@ const StudentWeeklyJournal = () => {
                 .sec h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: #0F766E; }
                 .sec p { margin: 0; font-size: 13px; white-space: pre-wrap; }
             </style></head><body>
-            <h1>MentorLog Weekly Accomplishment Journal â€” Week #${j.week_number}</h1>
-            <div class="meta">Period: ${formatDate(j.start_date)} to ${formatDate(j.end_date)} â€¢ Rendered: ${j.total_hours_rendered} hrs â€¢ Status: ${j.status}${j.mentor_rating ? ` â€¢ Rating: ${j.mentor_rating}/5` : ''}</div>
-            <div class="sec"><h3>1. Detailed Tasks &amp; Activities Completed</h3><p>${j.tasks_completed || 'â€”'}</p></div>
-            <div class="sec"><h3>2. Technical Skills &amp; Tools Acquired</h3><p>${j.skills_acquired || 'â€”'}</p></div>
-            <div class="sec"><h3>3. Challenges &amp; Solutions</h3><p>${j.challenges_and_solutions || 'â€”'}</p></div>
-            <div class="sec"><h3>4. Plan for Next Week</h3><p>${j.plan_next_week || 'â€”'}</p></div>
+            <h1>MentorLog Weekly Accomplishment Journal — Week #${j.week_number}</h1>
+            <div class="meta">Period: ${formatDate(j.start_date)} to ${formatDate(j.end_date)} • Rendered: ${j.total_hours_rendered} hrs • Status: ${j.status}${j.mentor_rating ? ` • Rating: ${j.mentor_rating}/5` : ''}</div>
+            <div class="sec"><h3>1. Detailed Tasks &amp; Activities Completed</h3><p>${j.tasks_completed || '—'}</p></div>
+            <div class="sec"><h3>2. Technical Skills &amp; Tools Acquired</h3><p>${j.skills_acquired || '—'}</p></div>
+            <div class="sec"><h3>3. Challenges &amp; Solutions</h3><p>${j.challenges_and_solutions || '—'}</p></div>
+            <div class="sec"><h3>4. Plan for Next Week</h3><p>${j.plan_next_week || '—'}</p></div>
             ${j.mentor_feedback ? `<div class="sec"><h3>Mentor Sign-Off Remarks</h3><p>${j.mentor_feedback}</p></div>` : ''}
             </body></html>
         `);
@@ -222,7 +280,7 @@ const StudentWeeklyJournal = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* Left Form: Draft / Submit Journal (7 cols) */}
                 <div className="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                         <div>
                             <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                                 <FileText className="w-4 h-4 text-[#0F766E]" />
@@ -230,15 +288,26 @@ const StudentWeeklyJournal = () => {
                             </h2>
                             <p className="text-[11px] text-slate-500">Record your weekly achievements and progress for OJT faculty review.</p>
                         </div>
-                        {selectedJournal && (
+                        <div className="flex items-center gap-2">
                             <button
                                 type="button"
-                                onClick={handleResetForm}
-                                className="text-xs text-[#0F766E] hover:text-[#134E4A] font-semibold underline cursor-pointer"
+                                onClick={handleAutoFillFromDailyNotes}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 hover:bg-[#0F766E] text-[#0F766E] hover:text-white border border-teal-200 hover:border-[#0F766E] text-[11px] font-bold transition-all cursor-pointer shadow-2xs"
+                                title="Compile your Mon–Fri Daily Work Logs into this weekly journal"
                             >
-                                Clear Selection
+                                <Sparkles className="w-3.5 h-3.5" />
+                                <span>Auto-Fill Daily Notes ({dailyNotes.length})</span>
                             </button>
-                        )}
+                            {selectedJournal && (
+                                <button
+                                    type="button"
+                                    onClick={handleResetForm}
+                                    className="text-xs text-[#0F766E] hover:text-[#134E4A] font-semibold underline cursor-pointer"
+                                >
+                                    Clear Selection
+                                </button>
+                            )}
+                        </div>
                     </div>
 
                     <form onSubmit={handleSubmitJournal} className="space-y-4">
