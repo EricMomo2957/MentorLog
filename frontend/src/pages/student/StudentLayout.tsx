@@ -13,6 +13,7 @@ import { getAdminSettings, syncAdminSettingsFromServer } from '../admin/AdminSet
 import { getAssetUrl } from '../../utils/assetUrl';
 import { ScrollToTopButton } from '../../components/ui/UiFeedback';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import { useInactivityLogout } from '../../utils/useInactivityLogout';
 
 interface NavItem {
     path: string;
@@ -30,6 +31,7 @@ const getFullPicUrl = (path?: string) => getAssetUrl(path);
 const StudentLayout = ({ children }: { children: React.ReactNode }) => {
     const navigate = useNavigate();
     const location = useLocation();
+    useInactivityLogout();
 
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
     const [userName, setUserName] = useState<string>(localStorage.getItem('userName') || 'Student Intern');
