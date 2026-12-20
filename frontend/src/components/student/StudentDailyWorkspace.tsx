@@ -1,0 +1,843 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import api from '../../services/api';
+import { useToast } from '../ui/ToastProvider';
+import {
+    AlertTriangle,
+    BookOpen,
+    CalendarCheck,
+    CalendarOff,
+    CheckCircle2,
+    Clock,
+    Coffee,
+    Flame,
+    Play,
+    Save,
+    Sparkles,
+    Upload,
+    X,
+    ArrowRight,
+    CheckSquare,
+} from 'lucide-react';
+
+interface AttendanceItem {
+    id: number;
+    date: string;
+    clock_in: string;
+    clock_out: string | null;
+    status: string;
+    total_hours: number;
+    on_break?: boolean | number;
+    break_start?: string | null;
+    break_minutes?: number;
+}
+
+interface PendingTaskItem {
+    id: number;
+    title: string;
+    due_date: string;
+    status: string;
+}
+
+interface DailyWorkLog {
+    id: number;
+    log_date: string;
+    summary: string;
+    mood: string;
+    blockers?: string | null;
+}
+
+interface LeaveItem {
+    id: number;
+    leave_date: string;
+    leave_type: string;
+    reason: string;
+    status: 'Pending' | 'Approved' | 'Rejected';
+    admin_remarks?: string | null;
+}
+
+interface UnclosedShift {
+    id: number;
+    date: string;
+    clock_in: string;
+    status: string;
+}
+
+interface StudentDailyWorkspaceProps {
+    logs: AttendanceItem[];
+    pendingTasks: PendingTaskItem[];
+    renderedHours: number;
+    requiredHours: number;
+    isClockedIn: boolean;
+    activeLogItem: AttendanceItem | null;
+    currentTime: Date;
+    onRefreshDashboard: () => void;
+    onEndShiftClick: () => void;
+}
+
+const MOODS = ['Productive', 'Great', 'Focused', 'Challenging'] as const;
+const LEAVE_TYPES = ['Sick Leave', 'Academic / School', 'Half-Day', 'Emergency'] as const;
+
+const addWeekdays = (startDate: Date, weekdaysToAdd: number): Date => {
+    const result = new Date(startDate);
+    let added = 0;
+    while (added < weekdaysToAdd) {
+        result.setDate(result.getDate() + 1);
+        const day = result.getDay();
+        if (day !== 0 && day !== 6) added += 1;
+    }
+    return result;
+};
+
+export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
+    logs,
+    pendingTasks,
+    renderedHours,
+    requiredHours,
+    isClockedIn,
+    activeLogItem,
+    currentTime,
+    onRefreshDashboard,
+    onEndShiftClick,
+}) => {
+    const navigate = useNavigate();
+    const { toast } = useToast();
+
+    // 1. Daily Micro-Log state
+    const [workLogs, setWorkLogs] = useState<DailyWorkLog[]>([]);
+    const [summary, setSummary] = useState('');
+    const [mood, setMood] = useState<string>('Productive');
+    const [blockers, setBlockers] = useState('');
+    const [savingLog, setSavingLog] = useState(false);
+    const [savedToday, setSavedToday] = useState(false);
+
+    // 3. Leave & Excuse Slip state
+    const [leaves, setLeaves] = useState<LeaveItem[]>([]);
+    const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
+    const [leaveDate, setLeaveDate] = useState(new Date().toISOString().split('T')[0]);
+    const [leaveType, setLeaveType] = useState<string>('Sick Leave');
+    const [leaveReason, setLeaveReason] = useState('');
+    const [leaveFile, setLeaveFile] = useState<File | null>(null);
+    const [submittingLeave, setSubmittingLeave] = useState(false);
+
+    // 4. Break Timer state
+    const [onBreak, setOnBreak] = useState<boolean>(Boolean(activeLogItem?.on_break));
+    const [breakStartIso, setBreakStartIso] = useState<string | null>(activeLogItem?.break_start || null);
+    const [breakMinutesToday, setBreakMinutesToday] = useState<number>(Number(activeLogItem?.break_minutes) || 0);
+    const [togglingBreak, setTogglingBreak] = useState(false);
+
+    // 6. Missed Clock-Out Guard state
+    const [unclosedShifts, setUnclosedShifts] = useState<UnclosedShift[]>([]);
+    const [fixingShift, setFixingShift] = useState<UnclosedShift | null>(null);
+    const [fixClockOutTime, setFixClockOutTime] = useState('17:00');
+    const [fixReason, setFixReason] = useState('Forgot to click End Shift before leaving');
+    const [submittingFix, setSubmittingFix] = useState(false);
+
+    useEffect(() => {
+        setOnBreak(Boolean(activeLogItem?.on_break));
+        setBreakStartIso(activeLogItem?.break_start || null);
+        setBreakMinutesToday(Number(activeLogItem?.break_minutes) || 0);
+    }, [activeLogItem]);
+
+    const loadDailyData = useCallback(async () => {
+        try {
+            const [workRes, leavesRes, unclosedRes] = await Promise.allSettled([
+                api.get('/daily/work-logs/mine'),
+                api.get('/daily/leaves/mine'),
+                api.get('/daily/unclosed-shifts'),
+            ]);
+
+            if (workRes.status === 'fulfilled' && workRes.value.data?.success) {
+                const list: DailyWorkLog[] = workRes.value.data.data || [];
+                setWorkLogs(list);
+                const todayEntry: DailyWorkLog | null = workRes.value.data.todayLog || null;
+                if (todayEntry) {
+                    setSummary(todayEntry.summary || '');
+                    setMood(todayEntry.mood || 'Productive');
+                    setBlockers(todayEntry.blockers || '');
+                    setSavedToday(true);
+                }
+            }
+
+            if (leavesRes.status === 'fulfilled' && leavesRes.value.data?.success) {
+                setLeaves(leavesRes.value.data.data || []);
+            }
+
+            if (unclosedRes.status === 'fulfilled' && unclosedRes.value.data?.success) {
+                setUnclosedShifts(unclosedRes.value.data.data || []);
+            }
+        } catch (err) {
+            console.error('loadDailyData error:', err);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadDailyData();
+    }, [loadDailyData]);
+
+    // 5. Projected OJT Completion Date & On-Time Streak calculations
+    const projection = useMemo(() => {
+        const remaining = Math.max(0, requiredHours - renderedHours);
+        if (remaining <= 0) {
+            return { completed: true, weekdaysLeft: 0, finishLabel: 'Completed!' };
+        }
+        const weekdaysLeft = Math.ceil(remaining / 8);
+        const estDate = addWeekdays(new Date(), weekdaysLeft);
+        const finishLabel = estDate.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+        });
+        return { completed: false, weekdaysLeft, finishLabel };
+    }, [renderedHours, requiredHours]);
+
+    const onTimeStreak = useMemo(() => {
+        const sorted = [...logs]
+            .filter((l) => l.status !== 'Excused')
+            .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        let streak = 0;
+        for (const row of sorted) {
+            if (row.status === 'Present') streak += 1;
+            else break;
+        }
+        return streak;
+    }, [logs]);
+
+    // Live Break elapsed MM:SS
+    const breakElapsedLabel = useMemo(() => {
+        if (!onBreak || !breakStartIso) return '00:00';
+        const diffSec = Math.max(0, Math.floor((currentTime.getTime() - new Date(breakStartIso).getTime()) / 1000));
+        const mins = Math.floor(diffSec / 60);
+        const secs = diffSec % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }, [onBreak, breakStartIso, currentTime]);
+
+    // 5:00 PM shift-end reminder trigger
+    const showShiftEndReminder = isClockedIn && currentTime.getHours() >= 17;
+
+    // Handlers
+    const handleSaveDailyLog = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!summary.trim()) {
+            toast({ type: 'warning', message: 'Write a quick note about what you worked on today.' });
+            return;
+        }
+        setSavingLog(true);
+        try {
+            const res = await api.post('/daily/work-logs', {
+                summary: summary.trim(),
+                mood,
+                blockers: blockers.trim(),
+            });
+            if (res.data?.success) {
+                setSavedToday(true);
+                toast({ type: 'success', title: 'Daily Work Log Saved', message: 'You can auto-fill your Weekly Journal from this note on Friday.' });
+                loadDailyData();
+            }
+        } catch (err: any) {
+            toast({ type: 'error', message: err.response?.data?.message || 'Failed to save daily log.' });
+        } finally {
+            setSavingLog(false);
+        }
+    };
+
+    const handleToggleBreak = async () => {
+        setTogglingBreak(true);
+        try {
+            const res = await api.post('/daily/break/toggle');
+            if (res.data?.success) {
+                setOnBreak(Boolean(res.data.on_break));
+                setBreakStartIso(res.data.break_start || null);
+                setBreakMinutesToday(Number(res.data.break_minutes) || 0);
+                toast({ type: 'info', message: res.data.message });
+                onRefreshDashboard();
+            }
+        } catch (err: any) {
+            toast({ type: 'error', message: err.response?.data?.message || 'Could not update break status.' });
+        } finally {
+            setTogglingBreak(false);
+        }
+    };
+
+    const handleSubmitLeave = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!leaveReason.trim()) {
+            toast({ type: 'warning', message: 'Please enter a brief reason for your leave/excuse slip.' });
+            return;
+        }
+        setSubmittingLeave(true);
+        try {
+            const formData = new FormData();
+            formData.append('leave_date', leaveDate);
+            formData.append('leave_type', leaveType);
+            formData.append('reason', leaveReason.trim());
+            if (leaveFile) formData.append('attachment', leaveFile);
+
+            const res = await api.post('/daily/leaves', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            if (res.data?.success) {
+                toast({ type: 'success', title: 'Leave Notice Filed', message: res.data.message });
+                setIsLeaveModalOpen(false);
+                setLeaveReason('');
+                setLeaveFile(null);
+                loadDailyData();
+            }
+        } catch (err: any) {
+            toast({ type: 'error', message: err.response?.data?.message || 'Failed to file leave notice.' });
+        } finally {
+            setSubmittingLeave(false);
+        }
+    };
+
+    const handleResolveUnclosed = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!fixingShift) return;
+        setSubmittingFix(true);
+        try {
+            const res = await api.post(`/daily/unclosed-shifts/${fixingShift.id}/resolve`, {
+                clock_out_time: fixClockOutTime,
+                reason: fixReason,
+            });
+            if (res.data?.success) {
+                toast({ type: 'success', title: 'Shift Closed', message: res.data.message });
+                setFixingShift(null);
+                loadDailyData();
+                onRefreshDashboard();
+            }
+        } catch (err: any) {
+            toast({ type: 'error', message: err.response?.data?.message || 'Failed to close shift.' });
+        } finally {
+            setSubmittingFix(false);
+        }
+    };
+
+    return (
+        <div className="space-y-4">
+            {/* 6A. MISSED CLOCK-OUT GUARD BANNER */}
+            {unclosedShifts.length > 0 && (
+                <div className="bg-amber-50 border border-amber-300/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                    <div className="flex items-start sm:items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                            <AlertTriangle className="w-4.5 h-4.5" />
+                        </div>
+                        <div>
+                            <p className="text-xs font-extrabold text-amber-900">
+                                Forgot to Clock Out? ({unclosedShifts.length} Unclosed Previous Shift{unclosedShifts.length > 1 ? 's' : ''})
+                            </p>
+                            <p className="text-[11.5px] text-amber-800/90 mt-0.5">
+                                Your shift on <strong>{unclosedShifts[0].date}</strong> (clocked in at {unclosedShifts[0].clock_in}) is still open. Close it so your DTR hours stay accurate.
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setFixingShift(unclosedShifts[0])}
+                        className="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer shrink-0 self-start sm:self-center"
+                    >
+                        Fix Unclosed Shift
+                    </button>
+                </div>
+            )}
+
+            {/* 6B. 5:00 PM SHIFT-END REMINDER BANNER */}
+            {showShiftEndReminder && (
+                <div className="bg-teal-50 border border-teal-300/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                    <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center shrink-0">
+                            <Clock className="w-4.5 h-4.5" />
+                        </div>
+                        <div>
+                            <p className="text-xs font-extrabold text-[#134E4A]">
+                                5:00 PM Shift-End Reminder
+                            </p>
+                            <p className="text-[11.5px] text-slate-600 mt-0.5">
+                                Standard shift hours have ended. Save your Daily Work Log below and click <strong>End Shift</strong> when you wrap up!
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onEndShiftClick}
+                        className="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer shrink-0 self-start sm:self-center"
+                    >
+                        End Shift Now
+                    </button>
+                </div>
+            )}
+
+            {/* 4. LIVE BREAK TIMER BAR (Visible While Clocked In) */}
+            {isClockedIn && (
+                <div className="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                onBreak
+                                    ? 'bg-amber-50 border border-amber-200 text-amber-600'
+                                    : 'bg-teal-50 border border-teal-200 text-[#0F766E]'
+                            }`}
+                        >
+                            <Coffee className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <span
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold ${
+                                        onBreak
+                                            ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    }`}
+                                >
+                                    <span
+                                        className={`w-1.5 h-1.5 rounded-full animate-pulse ${
+                                            onBreak ? 'bg-amber-500' : 'bg-emerald-500'
+                                        }`}
+                                    />
+                                    {onBreak ? 'On Break' : 'On Duty'}
+                                </span>
+                                {onBreak && (
+                                    <span className="font-mono text-xs font-extrabold text-amber-700 tabular-nums">
+                                        {breakElapsedLabel}
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-[11.5px] text-slate-500 mt-0.5">
+                                {onBreak
+                                    ? 'Your coordinator sees you are on break. Click Resume Shift when you return.'
+                                    : `Track lunch or official breaks live (${breakMinutesToday} min logged today).`}
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        disabled={togglingBreak}
+                        onClick={handleToggleBreak}
+                        className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 ${
+                            onBreak
+                                ? 'bg-[#0F766E] hover:bg-[#134E4A] text-white shadow-xs'
+                                : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                        }`}
+                    >
+                        {onBreak ? <Play className="w-3.5 h-3.5 fill-current" /> : <Coffee className="w-3.5 h-3.5" />}
+                        <span>{togglingBreak ? 'Updating...' : onBreak ? 'Resume Shift' : 'Take Break'}</span>
+                    </button>
+                </div>
+            )}
+
+            {/* 5. PROJECTED FINISH DATE + ON-TIME STREAK + TODAY'S PRIORITY TASKS */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Estimated OJT Graduation / Finish Date */}
+                <div className="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                        <CalendarCheck className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                            Projected OJT Finish
+                        </p>
+                        <p className="text-base font-extrabold text-slate-900 mt-0.5 tabular-nums">
+                            {projection.finishLabel}
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                            {projection.completed
+                                ? 'You reached 100% of your required OJT hours!'
+                                : `~${projection.weekdaysLeft} weekdays left at 8 hrs/day`}
+                        </p>
+                    </div>
+                </div>
+
+                {/* On-Time Present Streak */}
+                <div className="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0">
+                        <Flame className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                            On-Time Present Streak
+                        </p>
+                        <p className="text-base font-extrabold text-slate-900 mt-0.5 tabular-nums">
+                            {onTimeStreak} {onTimeStreak === 1 ? 'Day' : 'Days'} On Time
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                            {onTimeStreak >= 5
+                                ? 'Awesome consistency! Keep clocking in by 8:00 AM.'
+                                : 'Clock in between 7:30–8:00 AM to build your streak.'}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Today's Priority Tasks Due Soon */}
+                <div className="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                            <CheckSquare className="w-3.5 h-3.5 text-[#0F766E]" />
+                            Priority Tasks ({pendingTasks.length})
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => navigate('/tasks')}
+                            className="text-[11px] font-semibold text-[#0F766E] hover:underline cursor-pointer"
+                        >
+                            View All →
+                        </button>
+                    </div>
+                    {pendingTasks.length > 0 ? (
+                        <div className="space-y-1.5">
+                            {pendingTasks.slice(0, 2).map((t) => (
+                                <button
+                                    key={t.id}
+                                    type="button"
+                                    onClick={() => navigate('/tasks')}
+                                    className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F6F8FB] hover:bg-teal-50/70 text-left text-[11px] transition-colors cursor-pointer"
+                                >
+                                    <span className="font-semibold text-slate-800 truncate">{t.title}</span>
+                                    <span className="text-[10px] font-bold text-amber-700 shrink-0">
+                                        {t.status}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-[11.5px] text-emerald-700 font-semibold flex items-center gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            All assigned tasks are up to date!
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* 1 + 3. DAILY ACCOMPLISHMENT MICRO-LOG & OFFICIAL EXCUSE/LEAVE PANEL */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                {/* 1. Today's Work Log (30-Second Micro-Log) */}
+                <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/85 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center">
+                                <Sparkles className="w-4 h-4" />
+                            </div>
+                            <div>
+                                <div className="flex items-center gap-2">
+                                    <h3 className="text-sm font-bold text-slate-900">Today&apos;s Work Log</h3>
+                                    {savedToday && (
+                                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                                            Logged Today ✓
+                                        </span>
+                                    )}
+                                </div>
+                                <p className="text-[11px] text-slate-400">
+                                    Jot 1–3 bullets today — auto-fills your Friday Weekly Journal in 1 click
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => navigate('/weekly-journal')}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0F766E] hover:underline cursor-pointer"
+                        >
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span>Weekly Journal</span>
+                            <ArrowRight className="w-3 h-3" />
+                        </button>
+                    </div>
+
+                    <form onSubmit={handleSaveDailyLog} className="space-y-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                                Today&apos;s Mood:
+                            </span>
+                            {MOODS.map((m) => (
+                                <button
+                                    key={m}
+                                    type="button"
+                                    onClick={() => setMood(m)}
+                                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                                        mood === m
+                                            ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                                            : 'bg-[#F6F8FB] text-slate-600 border-slate-200 hover:border-teal-300'
+                                    }`}
+                                >
+                                    {m}
+                                </button>
+                            ))}
+                        </div>
+
+                        <textarea
+                            rows={3}
+                            value={summary}
+                            onChange={(e) => setSummary(e.target.value)}
+                            placeholder="What did you work on today?&#10;• Assisted with network diagnostics&#10;• Updated OJT project UI components"
+                            className="w-full rounded-xl border border-slate-200 bg-[#F6F8FB] focus:bg-white focus:border-[#0F766E] focus:ring-2 focus:ring-teal-500/15 px-3.5 py-2.5 text-xs text-slate-800 placeholder:text-slate-400 outline-none transition-all"
+                        />
+
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                            <input
+                                type="text"
+                                value={blockers}
+                                onChange={(e) => setBlockers(e.target.value)}
+                                placeholder="Optional blocker or note for mentor..."
+                                className="flex-1 rounded-xl border border-slate-200 bg-[#F6F8FB] focus:bg-white focus:border-[#0F766E] px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none"
+                            />
+                            <button
+                                type="submit"
+                                disabled={savingLog}
+                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-60 shrink-0"
+                            >
+                                <Save className="w-3.5 h-3.5" />
+                                <span>{savingLog ? 'Saving...' : savedToday ? 'Update Today’s Log' : 'Save Daily Log'}</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    {workLogs.length > 0 && (
+                        <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                            <span>
+                                <strong className="text-slate-800">{workLogs.length}</strong> recent daily note
+                                {workLogs.length === 1 ? '' : 's'} ready for Weekly Journal auto-fill.
+                            </span>
+                            <span className="text-[10.5px] font-semibold text-[#0F766E]">
+                                Latest: {workLogs[0].log_date}
+                            </span>
+                        </div>
+                    )}
+                </div>
+
+                {/* 3. Official Leave & Excuse Slip Filing */}
+                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/85 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5 flex flex-col justify-between">
+                    <div>
+                        <div className="flex items-center justify-between gap-2 mb-3.5">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center">
+                                    <CalendarOff className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900">Excuse &amp; Leave Slips</h3>
+                                    <p className="text-[11px] text-slate-400">
+                                        File sick, school exam, or half-day notices
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsLeaveModalOpen(true)}
+                                className="px-3 py-1.5 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white text-[11px] font-bold shadow-xs transition-all cursor-pointer shrink-0"
+                            >
+                                + File Leave
+                            </button>
+                        </div>
+
+                        {leaves.length > 0 ? (
+                            <div className="space-y-2 max-h-[195px] overflow-y-auto pr-0.5">
+                                {leaves.slice(0, 4).map((lv) => (
+                                    <div
+                                        key={lv.id}
+                                        className="p-2.5 rounded-xl bg-[#F6F8FB] border border-slate-200/80 flex items-start justify-between gap-2"
+                                    >
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <span className="text-xs font-bold text-slate-900">{lv.leave_type}</span>
+                                                <span className="text-[10.5px] font-mono text-slate-400">{lv.leave_date}</span>
+                                            </div>
+                                            <p className="text-[11px] text-slate-500 truncate mt-0.5">{lv.reason}</p>
+                                        </div>
+                                        <span
+                                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                                lv.status === 'Approved'
+                                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                                    : lv.status === 'Rejected'
+                                                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                            }`}
+                                        >
+                                            {lv.status === 'Approved' ? 'Excused ✓' : lv.status}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="py-8 px-4 text-center rounded-xl bg-[#F6F8FB] border border-dashed border-slate-200">
+                                <p className="text-xs font-semibold text-slate-700">No leave notices filed yet</p>
+                                <p className="text-[11px] text-slate-400 mt-1">
+                                    Have a school defense, exam, or sick day? File an official excuse slip so your DTR marks it <strong>Excused</strong> instead of Absent.
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* MODAL: File Excuse / Leave Notice */}
+            {isLeaveModalOpen && (
+                <div
+                    className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setIsLeaveModalOpen(false)}
+                >
+                    <div
+                        className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="px-5 py-4 bg-[#134E4A] text-white flex items-center justify-between">
+                            <div>
+                                <h3 className="text-sm font-bold">File Official Excuse / Leave Notice</h3>
+                                <p className="text-[11px] text-teal-100/80">Approved leaves automatically mark your DTR as Excused</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsLeaveModalOpen(false)}
+                                className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSubmitLeave} className="p-5 space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Leave Date</label>
+                                    <input
+                                        type="date"
+                                        required
+                                        value={leaveDate}
+                                        onChange={(e) => setLeaveDate(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Category</label>
+                                    <select
+                                        value={leaveType}
+                                        onChange={(e) => setLeaveType(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
+                                    >
+                                        {LEAVE_TYPES.map((t) => (
+                                            <option key={t} value={t}>
+                                                {t}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-600 mb-1">Reason / Details</label>
+                                <textarea
+                                    rows={3}
+                                    required
+                                    value={leaveReason}
+                                    onChange={(e) => setLeaveReason(e.target.value)}
+                                    placeholder="e.g. Scheduled capstone thesis defense at university campus..."
+                                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                    Supporting Proof (Optional — Medical Cert / Excuse Letter)
+                                </label>
+                                <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-teal-300 bg-teal-50/50 hover:bg-teal-50 text-xs font-semibold text-[#0F766E] cursor-pointer transition-colors">
+                                    <Upload className="w-3.5 h-3.5" />
+                                    <span className="truncate">{leaveFile ? leaveFile.name : 'Choose PDF or Image (max 5MB)'}</span>
+                                    <input
+                                        type="file"
+                                        accept=".pdf,image/*"
+                                        className="hidden"
+                                        onChange={(e) => setLeaveFile(e.target.files?.[0] || null)}
+                                    />
+                                </label>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsLeaveModalOpen(false)}
+                                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={submittingLeave}
+                                    className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-60"
+                                >
+                                    {submittingLeave ? 'Submitting...' : 'Submit Leave Notice'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* MODAL: Fix Yesterday's Unclosed Shift */}
+            {fixingShift && (
+                <div
+                    className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setFixingShift(null)}
+                >
+                    <div
+                        className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="px-5 py-4 bg-amber-600 text-white flex items-center justify-between">
+                            <div>
+                                <h3 className="text-sm font-bold">Fix Unclosed Shift ({fixingShift.date})</h3>
+                                <p className="text-[11px] text-amber-100">Clocked in at {fixingShift.clock_in}</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setFixingShift(null)}
+                                className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleResolveUnclosed} className="p-5 space-y-4">
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                    Actual Time Out
+                                </label>
+                                <input
+                                    type="time"
+                                    required
+                                    value={fixClockOutTime}
+                                    onChange={(e) => setFixClockOutTime(e.target.value)}
+                                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                    Short Note for Coordinator
+                                </label>
+                                <textarea
+                                    rows={2}
+                                    required
+                                    value={fixReason}
+                                    onChange={(e) => setFixReason(e.target.value)}
+                                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
+                                />
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setFixingShift(null)}
+                                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={submittingFix}
+                                    className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-60"
+                                >
+                                    {submittingFix ? 'Closing Shift...' : 'Submit & Close Shift'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
