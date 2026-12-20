@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import {
     Settings,
@@ -12,7 +12,6 @@ import {
     CheckCircle2,
     Search,
     X,
-    MapPin,
     Calendar,
     HardDrive,
     Lock,
@@ -29,9 +28,7 @@ export interface AdminSettingsState {
     requiredOjtHours: number;
     allowWeekendAttendance: boolean;
 
-    // Security & GPS
-    requireLocation: boolean;
-    geofenceRadius: number;
+    // Session Security
     autoLogout: boolean;
     inactivityTimeoutHours: number;
 
@@ -55,8 +52,6 @@ export const DEFAULT_SETTINGS: AdminSettingsState = {
     requiredOjtHours: 400,
     allowWeekendAttendance: false,
 
-    requireLocation: true,
-    geofenceRadius: 100,
     autoLogout: true,
     inactivityTimeoutHours: 12,
 
@@ -118,8 +113,8 @@ const CATEGORIES: CategoryTab[] = [
     },
     {
         id: 'security',
-        label: 'Security & Location',
-        description: 'GPS Geo-fencing & session timeouts',
+        label: 'Security & Sessions',
+        description: 'Inactivity auto-logout & policy guards',
         icon: ShieldCheck,
     },
     {
@@ -290,7 +285,7 @@ const AdminSettings: React.FC = () => {
                             )}
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Manage attendance shift rules, location verification, and report submission policies across MentorLog.
+                            Manage attendance shift rules, session security, and report submission policies across MentorLog.
                         </p>
                     </div>
                 </div>
@@ -508,7 +503,7 @@ const AdminSettings: React.FC = () => {
                     </div>
                 )}
 
-                {/* 2. SECURITY & GPS */}
+                {/* 2. SECURITY & SESSIONS */}
                 {(activeTab === 'security' || searchQuery) && (
                     <div className="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
@@ -516,8 +511,8 @@ const AdminSettings: React.FC = () => {
                                 <ShieldCheck className="w-5 h-5" />
                             </div>
                             <div>
-                                <h3 className="text-base font-bold text-slate-900">Security & Geo-Fencing Policies</h3>
-                                <p className="text-xs text-slate-500">Enforce location bounds and session safety.</p>
+                                <h3 className="text-base font-bold text-slate-900">Security & Session Policies</h3>
+                                <p className="text-xs text-slate-500">Enforce automatic session timeouts and server-side attendance guards.</p>
                             </div>
                         </div>
 
@@ -525,45 +520,15 @@ const AdminSettings: React.FC = () => {
                         <div className="flex items-center gap-2 p-3.5 bg-emerald-50/80 border border-emerald-100 rounded-xl text-xs text-emerald-800">
                             <Info className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                             <span>
-                                <strong>Geo-Fencing Status:</strong> {settings.requireLocation ? (
-                                    <>Location verification is <strong className="text-emerald-700">ENFORCED</strong>. Student clock-in required within <strong>{settings.geofenceRadius}m</strong> radius.</>
+                                <strong>Session Protection:</strong> {settings.autoLogout ? (
+                                    <>Inactivity auto-logout is <strong className="text-emerald-700">ACTIVE</strong>. Dormant sessions sign out after <strong>{settings.inactivityTimeoutHours} hours</strong>.</>
                                 ) : (
-                                    <>GPS Location check is currently disabled.</>
+                                    <>Automatic inactivity sign-out is currently disabled.</>
                                 )}
                             </span>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-4 bg-slate-50/60 p-5 rounded-2xl border border-slate-200/80">
-                                <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                                    <MapPin className="w-4 h-4 text-emerald-600" />
-                                    <span>GPS Location Limits</span>
-                                </div>
-
-                                <SwitchControl
-                                    checked={settings.requireLocation}
-                                    onChange={() => handleToggle('requireLocation')}
-                                    label="Require GPS Geo-Fencing"
-                                    desc="Validate student coordinates on clock-in."
-                                />
-
-                                <div className="space-y-1 pt-1">
-                                    <div className="flex justify-between items-center text-[11px]">
-                                        <label className="font-bold text-slate-600">Geofence Radius</label>
-                                        <span className="text-emerald-700 font-bold">{settings.geofenceRadius} meters</span>
-                                    </div>
-                                    <input
-                                        type="range"
-                                        min={20}
-                                        max={500}
-                                        step={10}
-                                        value={settings.geofenceRadius}
-                                        onChange={(e) => setSettings({ ...settings, geofenceRadius: parseInt(e.target.value) || 50 })}
-                                        className="w-full h-2 bg-slate-200 rounded-lg accent-emerald-600 cursor-pointer"
-                                    />
-                                </div>
-                            </div>
-
                             <div className="space-y-4 bg-slate-50/60 p-5 rounded-2xl border border-slate-200/80">
                                 <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
                                     <Lock className="w-4 h-4 text-indigo-600" />
@@ -574,7 +539,7 @@ const AdminSettings: React.FC = () => {
                                     checked={settings.autoLogout}
                                     onChange={() => handleToggle('autoLogout')}
                                     label="Force Inactivity Timeout"
-                                    desc="Automatically logout dormant sessions."
+                                    desc="Automatically logout dormant Admin & Student sessions."
                                 />
 
                                 <div className="space-y-1">
@@ -588,6 +553,27 @@ const AdminSettings: React.FC = () => {
                                         className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
                                     />
                                 </div>
+                            </div>
+
+                            <div className="space-y-3 bg-slate-50/60 p-5 rounded-2xl border border-slate-200/80">
+                                <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                                    <span>Active Server-Side Protections</span>
+                                </div>
+                                <ul className="space-y-2 text-[11px] text-slate-600">
+                                    <li className="flex items-start gap-2">
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
+                                        <span><strong>Shift & Grace Enforcement:</strong> Shift hours, grace window, weekend policy, and timezone are validated on the backend directly from PostgreSQL.</span>
+                                    </li>
+                                    <li className="flex items-start gap-2">
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
+                                        <span><strong>Strict Role Guards:</strong> Admin-only API routes (documents, attendance approvals, password resets, journals) require verified admin JWT roles.</span>
+                                    </li>
+                                    <li className="flex items-start gap-2">
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
+                                        <span><strong>Persistent Cloud Uploads:</strong> Uploaded MOAs, leave slips, avatars, and task files are persisted in PostgreSQL so they survive Render restarts.</span>
+                                    </li>
+                                </ul>
                             </div>
                         </div>
                     </div>
@@ -779,7 +765,7 @@ const AdminSettings: React.FC = () => {
                         </div>
 
                         <p className="text-xs text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                            Are you sure you want to reset shift hours, grace period, and location policies back to default?
+                            Are you sure you want to reset shift hours, grace period, and session security policies back to default?
                         </p>
 
                         <div className="flex items-center justify-end gap-3">
