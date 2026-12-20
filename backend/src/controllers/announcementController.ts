@@ -2,9 +2,8 @@
 import { Response } from 'express';
 import db from '../config/db';
 import { AuthRequest } from '../middleware/authMiddleware';
-import fs from 'fs';
-import path from 'path';
 import { logAction } from '../utils/logger';
+import { deleteStoredFile } from '../utils/fileStorage';
 
 /**
  * 1. Create Announcement (Admin Only)
@@ -16,7 +15,7 @@ export const createAnnouncement = async (req: AuthRequest, res: Response) => {
     const imageUrl = req.file ? `/uploads/announcements/${req.file.filename}` : null;
 
     if (!title || !content) {
-        if (req.file) fs.unlinkSync(req.file.path);
+        if (req.file) await deleteStoredFile(req.file.path);
         return res.status(400).json({ success: false, message: "Title and content are required" });
     }
 
@@ -39,7 +38,7 @@ export const createAnnouncement = async (req: AuthRequest, res: Response) => {
         res.status(201).json({ success: true, message: "Announcement published successfully!" });
     } catch (error) {
         console.error("Announcement Error:", error);
-        if (req.file) fs.unlinkSync(req.file.path);
+        if (req.file) await deleteStoredFile(req.file.path);
         res.status(500).json({ success: false, message: "Failed to save announcement" });
     }
 };
@@ -76,8 +75,7 @@ export const deleteAnnouncement = async (req: AuthRequest, res: Response) => {
         await db.execute('DELETE FROM announcements WHERE id = ?', [id]);
 
         if (imageUrl) {
-            const filePath = path.join(__dirname, '../../', imageUrl);
-            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+            await deleteStoredFile(imageUrl);
         }
 
         // --- LOG THE ACTION ---
@@ -105,7 +103,7 @@ export const updateAnnouncement = async (req: AuthRequest, res: Response) => {
     try {
         const [rows]: any = await db.execute('SELECT image_url FROM announcements WHERE id = ?', [id]);
         if (rows.length === 0) {
-            if (req.file) fs.unlinkSync(req.file.path);
+            if (req.file) await deleteStoredFile(req.file.path);
             return res.status(404).json({ success: false, message: "Announcement not found" });
         }
 
@@ -115,8 +113,7 @@ export const updateAnnouncement = async (req: AuthRequest, res: Response) => {
         if (req.file) {
             newImageUrl = `/uploads/announcements/${req.file.filename}`;
             if (oldImageUrl) {
-                const oldPath = path.join(__dirname, '../../', oldImageUrl);
-                if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+                await deleteStoredFile(oldImageUrl);
             }
         }
 
@@ -138,7 +135,7 @@ export const updateAnnouncement = async (req: AuthRequest, res: Response) => {
 
         res.status(200).json({ success: true, message: "Announcement updated successfully" });
     } catch (error) {
-        if (req.file) fs.unlinkSync(req.file.path);
+        if (req.file) await deleteStoredFile(req.file.path);
         res.status(500).json({ success: false, message: "Failed to update announcement" });
     }
 };
