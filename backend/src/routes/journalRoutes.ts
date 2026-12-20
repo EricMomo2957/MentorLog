@@ -6,15 +6,18 @@ import {
     reviewJournal, 
     deleteJournal 
 } from '../controllers/journalController';
-import { protect } from '../middleware/authMiddleware';
+import { protect, adminOnly } from '../middleware/authMiddleware';
 
 const router = express.Router();
 
+// Student & authenticated routes
 router.post('/submit', protect, submitJournal);
 router.get('/my-journals', protect, getMyJournals);
-router.get('/all', protect, getAllJournals);
-router.put('/:id/review', protect, reviewJournal);
-router.put('/review/:id', protect, reviewJournal);
 router.delete('/:id', protect, deleteJournal);
+
+// Admin-only management routes
+router.get('/all', protect, adminOnly, getAllJournals);
+router.put('/:id/review', protect, adminOnly, reviewJournal);
+router.put('/review/:id', protect, adminOnly, reviewJournal);
 
 export default router;
