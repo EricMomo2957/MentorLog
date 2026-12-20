@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import db from '../config/db';
 import { logAction } from '../utils/logger';
 import pool from '../config/db';
+import { invalidateServerSettingsCache } from '../utils/systemSettings';
 
 /**
  * 1. FETCH ALL USERS
@@ -391,6 +392,8 @@ export const updateSystemSettings = async (req: Request, res: Response) => {
                 ['admin_global_settings', serialized]
             );
         }
+
+        invalidateServerSettingsCache();
 
         await logAction(
             (req as any).user?.id,
