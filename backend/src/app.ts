@@ -19,6 +19,7 @@ import documentSubmissionRoutes from './routes/documentSubmissionRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import evaluationRoutes from './routes/evaluationRoutes';
 import journalRoutes from './routes/journalRoutes';
+import dailyRoutes from './routes/dailyRoutes';
 
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -122,6 +123,7 @@ app.use('/api/documents', documentSubmissionRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/evaluations', evaluationRoutes);
 app.use('/api/journals', journalRoutes);
+app.use('/api/daily', dailyRoutes);
 
 // ==========================================
 // Server Configuration
