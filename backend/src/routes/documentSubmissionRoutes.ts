@@ -9,20 +9,10 @@ import {
     editDocument,     
     deleteDocument    
 } from '../controllers/documentSubmissionController';
-import { protect } from '../middleware/authMiddleware';
+import { protect, adminOnly } from '../middleware/authMiddleware';
+import { createPersistentUpload } from '../utils/fileStorage';
 
 const router = express.Router();
-
-// 1. Configure storage to keep original file extensions
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, 'uploads/');
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, uniqueSuffix + path.extname(file.originalname));
-    }
-});
 
 const ALLOWED_MIME_TYPES = [
     'image/jpeg', 'image/png', 'image/webp',
@@ -43,18 +33,20 @@ const fileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterC
     }
 };
 
-const upload = multer({ 
-    storage: storage,
-    fileFilter: fileFilter,
+const upload = createPersistentUpload({
+    subFolder: '',
+    fileFilter,
     limits: { fileSize: 10 * 1024 * 1024 } // 10MB Limit
 });
 
-// 2. Routes (Protected with authentication)
+// Student routes (Authenticated)
 router.post('/submit', protect, upload.single('document'), submitDocument);
 router.get('/my-submissions', protect, getMySubmissions);
-router.get('/all', protect, getAllSubmissions);
-router.put('/update/:id', protect, updateSubmissionStatus);
-router.put('/edit/:id', protect, editDocument);
-router.delete('/delete/:id', protect, deleteDocument);
+
+// Admin-only management routes
+router.get('/all', protect, adminOnly, getAllSubmissions);
+router.put('/update/:id', protect, adminOnly, updateSubmissionStatus);
+router.put('/edit/:id', protect, adminOnly, editDocument);
+router.delete('/delete/:id', protect, adminOnly, deleteDocument);
 
 export default router;
