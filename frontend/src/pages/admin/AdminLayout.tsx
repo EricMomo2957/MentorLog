@@ -6,6 +6,7 @@ import { NotificationDropdown } from '../../components/NotificationDropdown';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { ScrollToTopButton } from '../../components/ui/UiFeedback';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import { useInactivityLogout } from '../../utils/useInactivityLogout';
 import {
     LayoutDashboard, CheckSquare, Users, FileText, CalendarCheck,
     Megaphone, Inbox, HelpCircle, MessageSquare, Key,
@@ -34,6 +35,7 @@ const getFullPicUrl = (path?: string) => getAssetUrl(path);
 const AdminLayout = ({ children }: AdminLayoutProps) => {
     const navigate = useNavigate();
     const location = useLocation();
+    useInactivityLogout();
     const [showLogoutModal, setShowLogoutModal] = useState(false);
     const [userName, setUserName] = useState<string>(localStorage.getItem('userName') || 'Administrator');
     const [userEmail, setUserEmail] = useState<string>('admin@mentorlog.edu');
