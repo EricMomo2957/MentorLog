@@ -3,15 +3,12 @@ import {
     getInternsProgress, 
     getIndividualInternLogs 
 } from '../controllers/progressTrackingController';
-// import { verifyAdmin } from '../middleware/authMiddleware'; 
+import { protect, adminOnly } from '../middleware/authMiddleware';
 
 const router = express.Router();
 
-// Get overall progress for all interns (Admin view)
-router.get('/intern-progress', getInternsProgress);
-
-// Get detailed logs for a specific intern
-router.get('/intern-logs/:studentId', getIndividualInternLogs);
-
+// Admin-only progress tracking endpoints
+router.get('/intern-progress', protect, adminOnly, getInternsProgress);
+router.get('/intern-logs/:studentId', protect, adminOnly, getIndividualInternLogs);
 
 export default router;
