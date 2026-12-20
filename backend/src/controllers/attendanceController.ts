@@ -2,6 +2,7 @@ import { Response, Request } from 'express';
 import db from '../config/db';
 import { logAction } from '../utils/logger';
 import { notifyAdmins } from './notificationController';
+import { getAuthoritativeSystemSettings } from '../utils/systemSettings';
 
 // Use this interface to fix 'req.user' TypeScript errors
 interface AuthRequest extends Request {
@@ -60,15 +61,26 @@ export const toggleAttendance = async (req: AuthRequest, res: Response) => {
 
     try {
         if (action === 'clock-in') {
-            const clientTime = getClientTime(req.body.clientTimezone);
+            // Load authoritative shift & security rules directly from PostgreSQL/MySQL system_settings
+            // Never trust shift rules, grace period, weekend flag, or timezone from client req.body
+            const serverSettings = await getAuthoritativeSystemSettings();
+
+            if (serverSettings.maintenanceMode) {
+                return res.status(503).json({
+                    message: serverSettings.maintenanceNotice || 'System is currently under maintenance. Clock-in is temporarily paused.'
+                });
+            }
+
+            const officialTimezone = serverSettings.timezone || 'Asia/Manila';
+            const clientTime = getClientTime(officialTimezone);
             const hour = clientTime.hour;
             const minute = clientTime.minute;
             const dayOfWeek = clientTime.dayOfWeek; // 0 = Sun, 6 = Sat
 
-            const shiftStartStr = req.body.shiftStart || '07:30';
-            const shiftEndStr = req.body.shiftEnd || '17:00';
-            const gracePeriodMins = typeof req.body.gracePeriod === 'number' ? req.body.gracePeriod : 30;
-            const allowWeekend = req.body.allowWeekendAttendance !== undefined ? req.body.allowWeekendAttendance : false;
+            const shiftStartStr = serverSettings.shiftStart || '07:30';
+            const shiftEndStr = serverSettings.shiftEnd || '17:00';
+            const gracePeriodMins = typeof serverSettings.gracePeriod === 'number' ? serverSettings.gracePeriod : 30;
+            const allowWeekend = Boolean(serverSettings.allowWeekendAttendance);
 
             // Weekend restriction check
             if (!allowWeekend && (dayOfWeek === 0 || dayOfWeek === 6)) {
@@ -115,7 +127,7 @@ export const toggleAttendance = async (req: AuthRequest, res: Response) => {
 
             const now = new Date();
             const clockInTime = now.toLocaleTimeString('en-US', { 
-                timeZone: req.body.clientTimezone || 'Asia/Manila',
+                timeZone: officialTimezone,
                 hour12: true, 
                 hour: '2-digit', 
                 minute: '2-digit' 
