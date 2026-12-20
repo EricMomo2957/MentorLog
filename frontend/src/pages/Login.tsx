@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 import {
     Eye,
@@ -21,6 +21,8 @@ const Login = () => {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+    const location = useLocation();
+    const isSessionTimeout = new URLSearchParams(location.search).get('reason') === 'timeout';
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -108,6 +110,14 @@ const Login = () => {
                             Enter your credentials to access your MentorLog portal.
                         </p>
                     </div>
+
+                    {/* Session Timeout Notice */}
+                    {isSessionTimeout && !error && (
+                        <div className="mb-5 bg-amber-50 border border-amber-200/90 text-amber-800 p-3.5 rounded-xl text-xs flex items-center gap-2.5">
+                            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                            <span className="font-medium">Your session expired due to inactivity. Please sign in again.</span>
+                        </div>
+                    )}
 
                     {/* Error Banner */}
                     {error && (
