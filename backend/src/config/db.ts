@@ -179,6 +179,9 @@ export const runSchemaMigrations = async (): Promise<void> => {
             await pgPool.query(`
                 ALTER TABLE attendance ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) DEFAULT 'Approved';
                 ALTER TABLE attendance ADD COLUMN IF NOT EXISTS admin_remarks TEXT DEFAULT NULL;
+                ALTER TABLE attendance ADD COLUMN IF NOT EXISTS break_start VARCHAR(60) DEFAULT NULL;
+                ALTER TABLE attendance ADD COLUMN IF NOT EXISTS break_minutes INT DEFAULT 0;
+                ALTER TABLE attendance ADD COLUMN IF NOT EXISTS on_break BOOLEAN DEFAULT FALSE;
                 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS proof_link VARCHAR(500) DEFAULT NULL;
                 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS proof_file_url VARCHAR(500) DEFAULT NULL;
                 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS submission_notes TEXT DEFAULT NULL;
@@ -221,6 +224,30 @@ export const runSchemaMigrations = async (): Promise<void> => {
                     setting_value TEXT NOT NULL,
                     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+
+                CREATE TABLE IF NOT EXISTS daily_work_logs (
+                    id SERIAL PRIMARY KEY,
+                    student_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    log_date DATE NOT NULL DEFAULT CURRENT_DATE,
+                    summary TEXT NOT NULL,
+                    mood VARCHAR(30) DEFAULT 'Productive',
+                    blockers TEXT DEFAULT NULL,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE TABLE IF NOT EXISTS leave_requests (
+                    id SERIAL PRIMARY KEY,
+                    student_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    leave_date DATE NOT NULL,
+                    leave_type VARCHAR(50) NOT NULL DEFAULT 'Sick Leave',
+                    reason TEXT NOT NULL,
+                    attachment_url VARCHAR(500) DEFAULT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+                    admin_remarks TEXT DEFAULT NULL,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    reviewed_at TIMESTAMP DEFAULT NULL
+                );
             `);
         } else if (mysqlPool) {
             // MySQL column additions (safe alter with try/catch)
@@ -235,6 +262,9 @@ export const runSchemaMigrations = async (): Promise<void> => {
             };
             await safeAdd('attendance', 'approval_status VARCHAR(20) DEFAULT "Approved"');
             await safeAdd('attendance', 'admin_remarks TEXT DEFAULT NULL');
+            await safeAdd('attendance', 'break_start VARCHAR(60) DEFAULT NULL');
+            await safeAdd('attendance', 'break_minutes INT DEFAULT 0');
+            await safeAdd('attendance', 'on_break TINYINT(1) DEFAULT 0');
             await safeAdd('tasks', 'proof_link VARCHAR(500) DEFAULT NULL');
             await safeAdd('tasks', 'proof_file_url VARCHAR(500) DEFAULT NULL');
             await safeAdd('tasks', 'submission_notes TEXT DEFAULT NULL');
@@ -281,6 +311,36 @@ export const runSchemaMigrations = async (): Promise<void> => {
                         setting_key VARCHAR(100) PRIMARY KEY,
                         setting_value TEXT NOT NULL,
                         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                `);
+                await mysqlPool!.query(`
+                    CREATE TABLE IF NOT EXISTS daily_work_logs (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        student_id INT NOT NULL,
+                        log_date DATE NOT NULL,
+                        summary TEXT NOT NULL,
+                        mood VARCHAR(30) DEFAULT 'Productive',
+                        blockers TEXT DEFAULT NULL,
+                        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                        INDEX (student_id, log_date),
+                        CONSTRAINT fk_daily_logs_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                `);
+                await mysqlPool!.query(`
+                    CREATE TABLE IF NOT EXISTS leave_requests (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        student_id INT NOT NULL,
+                        leave_date DATE NOT NULL,
+                        leave_type VARCHAR(50) NOT NULL DEFAULT 'Sick Leave',
+                        reason TEXT NOT NULL,
+                        attachment_url VARCHAR(500) DEFAULT NULL,
+                        status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+                        admin_remarks TEXT DEFAULT NULL,
+                        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        reviewed_at TIMESTAMP NULL DEFAULT NULL,
+                        INDEX (student_id, leave_date),
+                        CONSTRAINT fk_leave_requests_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
                 `);
             } catch (err) {
