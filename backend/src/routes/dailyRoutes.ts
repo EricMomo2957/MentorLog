@@ -1,8 +1,7 @@
 import express from 'express';
-import multer from 'multer';
 import path from 'path';
-import fs from 'fs';
 import { protect, adminOnly } from '../middleware/authMiddleware';
+import { createPersistentUpload } from '../utils/fileStorage';
 import {
     getMyDailyWorkLogs,
     saveDailyWorkLog,
@@ -20,21 +19,19 @@ import {
 
 const router = express.Router();
 
-const leavesUploadDir = path.resolve(__dirname, '../../uploads/leaves');
-if (!fs.existsSync(leavesUploadDir)) {
-    fs.mkdirSync(leavesUploadDir, { recursive: true });
-}
+const ALLOWED_LEAVE_MIMES = [
+    'image/jpeg', 'image/png', 'image/webp', 'application/pdf'
+];
 
-const leaveStorage = multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, leavesUploadDir),
-    filename: (_req, file, cb) => {
-        const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
-        cb(null, `leave_${Date.now()}_${Math.round(Math.random() * 1e6)}${ext}`);
+const uploadLeaveAttachment = createPersistentUpload({
+    subFolder: 'leaves',
+    filePrefix: 'leave',
+    fileFilter: (_req, file, cb) => {
+        const extOk = /jpeg|jpg|png|webp|pdf/.test(path.extname(file.originalname || '').toLowerCase());
+        const mimeOk = ALLOWED_LEAVE_MIMES.includes(file.mimetype);
+        if (extOk && mimeOk) return cb(null, true);
+        cb(new Error('Only JPG, PNG, WEBP, or PDF files are allowed for excuse/leave attachments.'));
     },
-});
-
-const uploadLeaveAttachment = multer({
-    storage: leaveStorage,
     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
 });
 
