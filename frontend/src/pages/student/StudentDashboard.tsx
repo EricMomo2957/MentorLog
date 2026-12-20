@@ -1,10 +1,11 @@
-﻿import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../services/api';
 import { getAdminSettings } from '../admin/AdminSettings';
 import { PrintableDTRModal } from '../../components/PrintableDTRModal';
 import { CertificateOfCompletionModal } from '../../components/CertificateOfCompletionModal';
 import { FinalGradeSheetModal } from '../../components/FinalGradeSheetModal';
 import { StudentOnboardingChecklist } from '../../components/student/StudentOnboardingChecklist';
+import { StudentDailyWorkspace } from '../../components/student/StudentDailyWorkspace';
 import { KpiCard, SmoothLineChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
@@ -25,6 +26,9 @@ interface AttendanceLog {
     is_active: boolean;
     approval_status?: 'Pending' | 'Approved' | 'Rejected';
     admin_remarks?: string | null;
+    on_break?: boolean | number;
+    break_start?: string | null;
+    break_minutes?: number;
 }
 
 interface WeeklyReport {
@@ -657,6 +661,19 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                 tourOpen={isTourOpen}
                 onOpenTour={() => setIsTourOpen(true)}
                 onCloseTour={() => setIsTourOpen(false)}
+            />
+
+            {/* Daily Student Workspace: Missed Clock-Out Guard, Break Timer, Streak & Projection, Today's Work Log & Leave Slips */}
+            <StudentDailyWorkspace
+                logs={logs}
+                pendingTasks={pendingTasks}
+                renderedHours={Number(report.accumulated_hours) || 0}
+                requiredHours={totalTargetHours}
+                isClockedIn={isClockedIn}
+                activeLogItem={activeLogItem}
+                currentTime={currentTime}
+                onRefreshDashboard={refreshDashboardData}
+                onEndShiftClick={() => handleClockToggle()}
             />
 
             {/* Shift Extension / Urgent Work Modal Prompt */}
