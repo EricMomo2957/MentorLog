@@ -1,14 +1,14 @@
 import { Request, Response } from 'express';
-import db from '../config/db'; 
-import fs from 'fs'; 
-import path from 'path';
+import db from '../config/db';
 import { logAction } from '../utils/logger';
 import { notifyAdmins, createNotification } from './notificationController';
+import { deleteStoredFile } from '../utils/fileStorage';
 
 export const submitDocument = async (req: Request, res: Response) => {
     try {
-        const student_id = req.body.student_id || (req as any).user?.id;
-        const student_name = req.body.student_name || (req as any).user?.full_name || 'OJT Student';
+        const authUser = (req as any).user;
+        const student_id = authUser?.role === 'admin' && req.body.student_id ? req.body.student_id : authUser?.id;
+        const student_name = req.body.student_name || authUser?.full_name || 'OJT Student';
         const { document_type, notes } = req.body;
         const file_path = req.file?.path;
         const original_name = req.file?.originalname;
@@ -134,9 +134,7 @@ export const deleteDocument = async (req: Request, res: Response) => {
         await db.query("DELETE FROM document_submissions WHERE id = ?", [id]);
 
         if (filePath) {
-            fs.unlink(path.resolve(filePath), (err) => {
-                if (err) console.error("File Deletion Error:", err);
-            });
+            await deleteStoredFile(filePath);
         }
 
         await logAction((req as any).user?.id || null, 'DELETE', 'Document Vault', `Deleted submission #${id}`);
