@@ -201,6 +201,8 @@ export const toggleAttendance = async (req: AuthRequest, res: Response) => {
                 UPDATE attendance 
                 SET clock_out = ?, 
                     is_active = 0,
+                    on_break = FALSE,
+                    break_start = NULL,
                     total_hours = ?
                 WHERE id = ?
             `, [effectiveClockOutStr, totalHours, activeRecord.id]);
@@ -392,7 +394,7 @@ export const getMyAttendanceHistory = async (req: AuthRequest, res: Response) =>
         // 2. Fetch all real logs for this student
         const [rows]: any = await db.execute(
             `SELECT id, user_id, date, clock_in, clock_out, status, total_hours, is_active,
-                    approval_status, admin_remarks
+                    approval_status, admin_remarks, on_break, break_start, break_minutes
              FROM attendance 
              WHERE user_id = ? 
              ORDER BY date DESC`,
