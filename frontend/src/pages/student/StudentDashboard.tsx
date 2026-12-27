@@ -4,6 +4,8 @@ import { getAdminSettings } from '../admin/AdminSettings';
 import { PrintableDTRModal } from '../../components/PrintableDTRModal';
 import { CertificateOfCompletionModal } from '../../components/CertificateOfCompletionModal';
 import { FinalGradeSheetModal } from '../../components/FinalGradeSheetModal';
+import { OJTClearancePackModal } from '../../components/OJTClearancePackModal';
+import { SupervisorMagicLinkModal } from '../../components/SupervisorMagicLinkModal';
 import { StudentOnboardingChecklist } from '../../components/student/StudentOnboardingChecklist';
 import { StudentDailyWorkspace } from '../../components/student/StudentDailyWorkspace';
 import { KpiCard, SmoothLineChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
@@ -11,7 +13,7 @@ import { useTableControls } from '../../utils/useTableControls';
 import { TablePaginationFooter } from '../../components/admin/TablePaginationFooter';
 import { 
     Clock, Play, Square, CheckCircle2, AlertCircle, AlertTriangle, 
-    Printer, Filter, X, Plus, Calendar, FileText, HelpCircle, Award, FileSpreadsheet, Compass 
+    Printer, Filter, X, Plus, Calendar, FileText, HelpCircle, Award, FileSpreadsheet, Compass, FolderCheck, Send 
 } from 'lucide-react';
 
 // --- INTERFACES ---
@@ -75,6 +77,9 @@ const StudentDashboard = () => {
     const [isDTRModalOpen, setIsDTRModalOpen] = useState(false);
     const [isCertModalOpen, setIsCertModalOpen] = useState(false);
     const [isGradeSheetOpen, setIsGradeSheetOpen] = useState(false);
+    const [isClearanceOpen, setIsClearanceOpen] = useState(false);
+    const [isMagicLinkOpen, setIsMagicLinkOpen] = useState(false);
+    const [studentTab, setStudentTab] = useState<'today' | 'progress' | 'history' | 'all'>('today');
     const [studentProfile, setStudentProfile] = useState<any>(null);
     const [isReasonModalOpen, setIsReasonModalOpen] = useState(false);
     const [overtimeReason, setOvertimeReason] = useState('');
@@ -652,29 +657,80 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
             )}
 
 
-            {/* First-Login Onboarding Checklist & Interactive Tour */}
-            <StudentOnboardingChecklist
-                studentProfile={studentProfile}
-                attendanceCount={logs.length}
-                isClockedIn={isClockedIn}
-                onFocusClockIn={handleFocusClockIn}
-                tourOpen={isTourOpen}
-                onOpenTour={() => setIsTourOpen(true)}
-                onCloseTour={() => setIsTourOpen(false)}
-            />
+            {/* Clean Student Dashboard Tabs */}
+            <div className="bg-white border border-slate-200/85 rounded-2xl p-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                        { key: 'today', label: "Today's Shift & Work Log" },
+                        { key: 'progress', label: 'Progress & Clearance' },
+                        { key: 'history', label: 'Attendance History' },
+                        { key: 'all', label: 'Show All' },
+                    ].map((tab) => {
+                        const active = studentTab === tab.key;
+                        return (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => setStudentTab(tab.key as any)}
+                                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                                    active
+                                        ? 'bg-[#0F766E] text-white shadow-xs'
+                                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        );
+                    })}
+                </div>
 
-            {/* Daily Student Workspace: Missed Clock-Out Guard, Break Timer, Streak & Projection, Today's Work Log & Leave Slips */}
-            <StudentDailyWorkspace
-                logs={logs}
-                pendingTasks={pendingTasks}
-                renderedHours={Number(report.accumulated_hours) || 0}
-                requiredHours={totalTargetHours}
-                isClockedIn={isClockedIn}
-                activeLogItem={activeLogItem}
-                currentTime={currentTime}
-                onRefreshDashboard={refreshDashboardData}
-                onEndShiftClick={() => handleClockToggle()}
-            />
+                <div className="flex items-center gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => setIsMagicLinkOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold cursor-pointer"
+                    >
+                        <Send className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Supervisor Sign-Off</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setIsClearanceOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#0F766E] border border-teal-200 text-xs font-bold cursor-pointer"
+                    >
+                        <FolderCheck className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Clearance Pack</span>
+                    </button>
+                </div>
+            </div>
+
+            {(studentTab === 'today' || studentTab === 'all') && (
+                <>
+                    {/* First-Login Onboarding Checklist & Interactive Tour */}
+                    <StudentOnboardingChecklist
+                        studentProfile={studentProfile}
+                        attendanceCount={logs.length}
+                        isClockedIn={isClockedIn}
+                        onFocusClockIn={handleFocusClockIn}
+                        tourOpen={isTourOpen}
+                        onOpenTour={() => setIsTourOpen(true)}
+                        onCloseTour={() => setIsTourOpen(false)}
+                    />
+
+                    {/* Daily Student Workspace: Missed Clock-Out Guard, Break Timer, Streak & Projection, Today's Work Log & Leave Slips */}
+                    <StudentDailyWorkspace
+                        logs={logs}
+                        pendingTasks={pendingTasks}
+                        renderedHours={Number(report.accumulated_hours) || 0}
+                        requiredHours={totalTargetHours}
+                        isClockedIn={isClockedIn}
+                        activeLogItem={activeLogItem}
+                        currentTime={currentTime}
+                        onRefreshDashboard={refreshDashboardData}
+                        onEndShiftClick={() => handleClockToggle()}
+                    />
+                </>
+            )}
 
             {/* Shift Extension / Urgent Work Modal Prompt */}
             {showExtensionModal && (
@@ -731,188 +787,210 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
             )}
 
 
-            {/* 4 DORA-Style Top KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <KpiCard
-                    title="OJT Hours Rendered"
-                    value={report.accumulated_hours.toFixed(1)}
-                    unit="hrs"
-                    trendText={`${progressPercentage.toFixed(1)}%`}
-                    trendSubtext={`of ${totalTargetHours} required hrs`}
-                    trendTone="blue"
-                />
-                <KpiCard
-                    title="Remaining Hours"
-                    value={remainingHours.toFixed(1)}
-                    unit="hrs"
-                    trendText={remainingHours === 0 ? 'Completed!' : 'To target'}
-                    trendSubtext="OJT requirement"
-                    trendTone={remainingHours === 0 ? 'positive' : 'warning'}
-                />
-                <KpiCard
-                    title="Attendance Rate"
-                    value={`${studentAttendanceRate}%`}
-                    trendText={`${presentCount} present`}
-                    trendSubtext={`â€¢ ${lateCount} late â€¢ ${absentCount} absent`}
-                    trendTone="positive"
-                />
-                <KpiCard
-                    title="Assigned Tasks"
-                    value={allTasks.length}
-                    trendText={`${completedTasksCount} done`}
-                    trendSubtext={`â€¢ ${pendingTasksCount} pending`}
-                    trendTone="blue"
-                />
-            </div>
-
-            {/* OJT Progress Bar Card (Crisp White) */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <span className="text-[15px] font-bold text-slate-900">Total OJT Progress</span>
-                        <span className="text-xs font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-0.5 rounded-full">
-                            {progressPercentage.toFixed(1)}% Complete
-                        </span>
+            {/* Student Analytics & Progress Section */}
+            {(studentTab === 'progress' || studentTab === 'all') && (
+                <>
+                    {/* 4 DORA-Style Top KPI Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <KpiCard
+                            title="OJT Hours Rendered"
+                            value={report.accumulated_hours.toFixed(1)}
+                            unit="hrs"
+                            trendText={`${progressPercentage.toFixed(1)}%`}
+                            trendSubtext={`of ${totalTargetHours} required hrs`}
+                            trendTone="blue"
+                        />
+                        <KpiCard
+                            title="Remaining Hours"
+                            value={remainingHours.toFixed(1)}
+                            unit="hrs"
+                            trendText={remainingHours === 0 ? 'Completed!' : 'To target'}
+                            trendSubtext="OJT requirement"
+                            trendTone={remainingHours === 0 ? 'positive' : 'warning'}
+                        />
+                        <KpiCard
+                            title="Attendance Rate"
+                            value={`${studentAttendanceRate}%`}
+                            trendText={`${presentCount} present`}
+                            trendSubtext={`• ${lateCount} late • ${absentCount} absent`}
+                            trendTone="positive"
+                        />
+                        <KpiCard
+                            title="Assigned Tasks"
+                            value={allTasks.length}
+                            trendText={`${completedTasksCount} done`}
+                            trendSubtext={`• ${pendingTasksCount} pending`}
+                            trendTone="blue"
+                        />
                     </div>
-                    <span className="text-xs font-medium text-slate-500 tabular-nums">
-                        {report.accumulated_hours.toFixed(1)} / {totalTargetHours} hrs â€¢{' '}
-                        <strong className="text-slate-800">
-                            {remainingHours === 0 ? 'Target Reached!' : `${remainingHours.toFixed(1)} hrs left`}
-                        </strong>
-                    </span>
-                </div>
-                <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div
-                        className="bg-[#0F766E] h-full rounded-full transition-all duration-700"
-                        style={{ width: `${progressPercentage}%` }}
-                    />
-                </div>
 
-                {remainingHours === 0 && (
-                    <div className="pt-2 flex flex-col sm:flex-row gap-2">
-                        <button
-                            onClick={() => setIsCertModalOpen(true)}
-                            className="flex-1 bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                            <Award className="w-4 h-4" />
-                            <span>Claim Certificate of Completion</span>
-                        </button>
-                        <button
-                            onClick={() => setIsGradeSheetOpen(true)}
-                            className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                            <FileSpreadsheet className="w-4 h-4 text-[#0F766E]" />
-                            <span>Grade Sheet</span>
-                        </button>
-                    </div>
-                )}
-            </div>
-
-            {/* Student Analytics Row: Hours Line Graph + Attendance Donut */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <SmoothLineChartCard
-                    className="lg:col-span-8"
-                    title="Daily Credited Hours Trend"
-                    subtitle="Your logged OJT hours across recent shifts"
-                    data={studentHoursTrend}
-                    xKey="label"
-                    yAxisSuffix="h"
-                    height={220}
-                    series={[{ dataKey: 'Hours', name: 'Credited Hours', color: '#2563EB' }]}
-                    emptyText="Clock in and complete shifts to track your daily hours curve."
-                />
-                <DonutBreakdownCard
-                    className="lg:col-span-4"
-                    title="Attendance Verification"
-                    subtitle="Present, Late, and Absent logs"
-                    data={studentDonutData}
-                    centerLabel={logs.length}
-                    centerCaption="Shifts"
-                    height={180}
-                />
-            </div>
-
-            {/* Overview Grid: Pending Tasks & Office Bulletin (Crisp White Cards) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                
-                {/* Task Directives Overview Widget */}
-                <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between">
-                    <div>
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5 pb-3 border-b border-slate-100">
-                            <h4 className="text-[15px] font-bold text-slate-900">
-                                Assigned Directives &amp; Status
-                            </h4>
-
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700">
-                                    {pendingTasksCount} Pending
-                                </span>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EBF3FF] text-[#2563EB]">
-                                    {inProgressTasksCount} Active
-                                </span>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">
-                                    {completedTasksCount} Done
+                    {/* OJT Progress Bar Card (Crisp White) */}
+                    <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <span className="text-[15px] font-bold text-slate-900">Total OJT Progress</span>
+                                <span className="text-xs font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-0.5 rounded-full">
+                                    {progressPercentage.toFixed(1)}% Complete
                                 </span>
                             </div>
-                        </div>
-
-                        {pendingTasks.length > 0 ? (
-                            <div className="space-y-2.5">
-                                {pendingTasks.slice(0, 3).map((task) => (
-                                    <div key={task.id} className="bg-[#F6F8FB] p-3 rounded-xl border border-slate-200/70 flex items-center justify-between">
-                                        <div className="space-y-0.5 max-w-[65%]">
-                                            <div className="flex items-center gap-2">
-                                                <span className={`inline-block px-2 py-0.5 text-[10px] font-semibold rounded-full ${
-                                                    task.status === 'In-Progress' || task.status === 'In-Process'
-                                                        ? 'bg-[#EBF3FF] text-[#2563EB]'
-                                                        : 'bg-amber-50 text-amber-700'
-                                                }`}>
-                                                    {task.status}
-                                                </span>
-                                                <p className="text-xs font-bold text-slate-900 truncate">{task.title}</p>
-                                            </div>
-                                            <p className="text-[11px] text-slate-500 truncate">{task.task_description || 'No description'}</p>
-                                        </div>
-                                        <span className="text-[11px] font-medium text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200/80 shrink-0">
-                                            Due {task.due_date ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'N/A'}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-slate-400 text-xs italic py-6 text-center">No active task directives assigned.</p>
-                        )}
-                    </div>
-                </div>
-
-                {/* Latest Office Bulletin Widget */}
-                <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between">
-                    <div>
-                        <div className="flex justify-between items-center mb-3.5 pb-3 border-b border-slate-100">
-                            <h4 className="text-[15px] font-bold text-slate-900">
-                                Office Bulletin
-                            </h4>
-                            <span className="text-[10px] font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-0.5 rounded-full">
-                                Latest Announcement
+                            <span className="text-xs font-medium text-slate-500 tabular-nums">
+                                {report.accumulated_hours.toFixed(1)} / {totalTargetHours} hrs •{' '}
+                                <strong className="text-slate-800">
+                                    {remainingHours === 0 ? 'Target Reached!' : `${remainingHours.toFixed(1)} hrs left`}
+                                </strong>
                             </span>
                         </div>
+                        <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                            <div
+                                className="bg-[#0F766E] h-full rounded-full transition-all duration-700"
+                                style={{ width: `${progressPercentage}%` }}
+                            />
+                        </div>
 
-                        {latestAnnouncement ? (
-                            <div className="bg-[#F6F8FB] p-4 rounded-xl border border-slate-200/70 space-y-1.5">
-                                <h5 className="text-xs font-bold text-slate-900">{latestAnnouncement.title}</h5>
-                                <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{latestAnnouncement.content}</p>
-                                <p className="text-[11px] text-slate-400 font-medium text-right pt-1">
-                                    Posted {new Date(latestAnnouncement.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                                </p>
-                            </div>
-                        ) : (
-                            <p className="text-amber-700/70 text-xs italic py-6 text-center">No announcements posted yet.</p>
-                        )}
+                        <div className="pt-2 flex flex-wrap gap-2">
+                            <button
+                                onClick={() => setIsClearanceOpen(true)}
+                                className="bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-xs px-4 py-2 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                                <FolderCheck className="w-4 h-4" />
+                                <span>Export Complete OJT Clearance Pack</span>
+                            </button>
+                            <button
+                                onClick={() => setIsMagicLinkOpen(true)}
+                                className="bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-semibold text-xs px-4 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                                <Send className="w-3.5 h-3.5" />
+                                <span>Request Supervisor Magic-Link Sign-Off</span>
+                            </button>
+                            {remainingHours === 0 && (
+                                <>
+                                    <button
+                                        onClick={() => setIsCertModalOpen(true)}
+                                        className="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold text-xs px-4 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                                    >
+                                        <Award className="w-4 h-4 text-amber-600" />
+                                        <span>Claim Certificate</span>
+                                    </button>
+                                    <button
+                                        onClick={() => setIsGradeSheetOpen(true)}
+                                        className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs px-4 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                                    >
+                                        <FileSpreadsheet className="w-4 h-4 text-[#0F766E]" />
+                                        <span>Grade Sheet</span>
+                                    </button>
+                                </>
+                            )}
+                        </div>
                     </div>
-                </div>
-            </div>
+
+                    {/* Student Analytics Row: Hours Line Graph + Attendance Donut */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <SmoothLineChartCard
+                            className="lg:col-span-8"
+                            title="Daily Credited Hours Trend"
+                            subtitle="Your logged OJT hours across recent shifts"
+                            data={studentHoursTrend}
+                            xKey="label"
+                            yAxisSuffix="h"
+                            height={220}
+                            series={[{ dataKey: 'Hours', name: 'Credited Hours', color: '#2563EB' }]}
+                            emptyText="Clock in and complete shifts to track your daily hours curve."
+                        />
+                        <DonutBreakdownCard
+                            className="lg:col-span-4"
+                            title="Attendance Verification"
+                            subtitle="Present, Late, and Absent logs"
+                            data={studentDonutData}
+                            centerLabel={logs.length}
+                            centerCaption="Shifts"
+                            height={180}
+                        />
+                    </div>
+
+                    {/* Overview Grid: Pending Tasks & Office Bulletin (Crisp White Cards) */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        
+                        {/* Task Directives Overview Widget */}
+                        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between">
+                            <div>
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5 pb-3 border-b border-slate-100">
+                                    <h4 className="text-[15px] font-bold text-slate-900">
+                                        Assigned Directives &amp; Status
+                                    </h4>
+
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700">
+                                            {pendingTasksCount} Pending
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EBF3FF] text-[#2563EB]">
+                                            {inProgressTasksCount} Active
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">
+                                            {completedTasksCount} Done
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {pendingTasks.length > 0 ? (
+                                    <div className="space-y-2.5">
+                                        {pendingTasks.slice(0, 3).map((task) => (
+                                            <div key={task.id} className="bg-[#F6F8FB] p-3 rounded-xl border border-slate-200/70 flex items-center justify-between">
+                                                <div className="space-y-0.5 max-w-[65%]">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className={`inline-block px-2 py-0.5 text-[10px] font-semibold rounded-full ${
+                                                            task.status === 'In-Progress' || task.status === 'In-Process'
+                                                                ? 'bg-[#EBF3FF] text-[#2563EB]'
+                                                                : 'bg-amber-50 text-amber-700'
+                                                        }`}>
+                                                            {task.status}
+                                                        </span>
+                                                        <p className="text-xs font-bold text-slate-900 truncate">{task.title}</p>
+                                                    </div>
+                                                    <p className="text-[11px] text-slate-500 truncate">{task.task_description || 'No description'}</p>
+                                                </div>
+                                                <span className="text-[11px] font-medium text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200/80 shrink-0">
+                                                    Due {task.due_date ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'N/A'}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-slate-400 text-xs italic py-6 text-center">No active task directives assigned.</p>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Latest Office Bulletin Widget */}
+                        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between">
+                            <div>
+                                <div className="flex justify-between items-center mb-3.5 pb-3 border-b border-slate-100">
+                                    <h4 className="text-[15px] font-bold text-slate-900">
+                                        Office Bulletin
+                                    </h4>
+                                    <span className="text-[10px] font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-0.5 rounded-full">
+                                        Latest Announcement
+                                    </span>
+                                </div>
+
+                                {latestAnnouncement ? (
+                                    <div className="bg-[#F6F8FB] p-4 rounded-xl border border-slate-200/70 space-y-1.5">
+                                        <h5 className="text-xs font-bold text-slate-900">{latestAnnouncement.title}</h5>
+                                        <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{latestAnnouncement.content}</p>
+                                        <p className="text-[11px] text-slate-400 font-medium text-right pt-1">
+                                            Posted {new Date(latestAnnouncement.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <p className="text-amber-700/70 text-xs italic py-6 text-center">No announcements posted yet.</p>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </>
+            )}
 
             {/* Attendance History Executive Ocean Teal Table */}
+            {(studentTab === 'history' || studentTab === 'all') && (
             <div className="exec-table-card">
                 <div className="p-4 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -1054,6 +1132,23 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                     onPageSizeChange={logTableCtrl.setPageSize}
                 />
             </div>
+            )}
+
+            {/* Complete OJT Clearance Pack Modal */}
+            <OJTClearancePackModal
+                isOpen={isClearanceOpen}
+                onClose={() => setIsClearanceOpen(false)}
+                studentId="mine"
+            />
+
+            {/* Host Company Supervisor Magic-Link Sign-Off Modal */}
+            <SupervisorMagicLinkModal
+                isOpen={isMagicLinkOpen}
+                onClose={() => setIsMagicLinkOpen(false)}
+                studentName={studentProfile?.full_name || localStorage.getItem('userName') || 'Student Intern'}
+                defaultSupervisorName={studentProfile?.supervisor_name || ''}
+                defaultSupervisorEmail={studentProfile?.supervisor_email || ''}
+            />
 
             {/* Printable DTR Modal */}
             <PrintableDTRModal 
