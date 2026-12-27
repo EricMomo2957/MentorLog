@@ -526,7 +526,7 @@ const WeeklyReports = () => {
                                                             </span>
                                                             {journal.student_number && (
                                                                 <>
-                                                                    <span className="text-slate-300">â€¢</span>
+                                                                    <span className="text-slate-300">•</span>
                                                                     <span className="text-[11px] font-mono text-slate-400">
                                                                         {journal.student_number}
                                                                     </span>
@@ -560,7 +560,7 @@ const WeeklyReports = () => {
                                             <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded-xl px-3.5 py-2 border border-slate-100 font-medium">
                                                 <div className="flex items-center gap-1.5 text-slate-600">
                                                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                                    <span>{formatDate(journal.start_date)} â€” {formatDate(journal.end_date)}</span>
+                                                    <span>{formatDate(journal.start_date)} — {formatDate(journal.end_date)}</span>
                                                 </div>
                                                 <div className="flex items-center gap-1 font-bold text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded-md text-[11px]">
                                                     <Clock className="w-3 h-3" />
@@ -737,7 +737,7 @@ const WeeklyReports = () => {
                                         Review Week #{selectedJournal.week_number} Accomplishment Journal
                                     </h3>
                                     <p className="text-xs text-slate-500 mt-0.5">
-                                        Intern: <strong className="text-slate-800">{selectedJournal.student_name}</strong> â€¢ {selectedJournal.course || 'BS Information Technology'}
+                                        Intern: <strong className="text-slate-800">{selectedJournal.student_name}</strong> • {selectedJournal.course || 'BS Information Technology'}
                                     </p>
                                 </div>
                             </div>
@@ -754,7 +754,7 @@ const WeeklyReports = () => {
                             <div className="flex items-center justify-between text-xs text-slate-500 pb-2 border-b border-slate-200/60 font-medium">
                                 <span className="flex items-center gap-1.5">
                                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                    Period: <strong>{formatDate(selectedJournal.start_date)} â€” {formatDate(selectedJournal.end_date)}</strong>
+                                    Period: <strong>{formatDate(selectedJournal.start_date)} — {formatDate(selectedJournal.end_date)}</strong>
                                 </span>
                                 <span className="text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded-md font-bold text-[11px]">
                                     {selectedJournal.total_hours_rendered} Hours Rendered
