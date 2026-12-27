@@ -7,6 +7,8 @@ export interface ServerSystemSettings {
     requiredOjtHours: number;
     allowWeekendAttendance: boolean;
     timezone: string;
+    defaultOjtBatch: string;
+    courseHourPresets: Record<string, number>;
 
     autoLogout: boolean;
     inactivityTimeoutHours: number;
@@ -29,6 +31,17 @@ export const DEFAULT_SERVER_SETTINGS: ServerSystemSettings = {
     requiredOjtHours: 400,
     allowWeekendAttendance: false,
     timezone: 'Asia/Manila',
+    defaultOjtBatch: '2nd Sem AY 2025-2026',
+    courseHourPresets: {
+        'BS Information Technology': 486,
+        'BS Computer Science': 486,
+        'BS Information Systems': 486,
+        'BS Criminology': 540,
+        'BS Hospitality Management': 600,
+        'BS Tourism Management': 600,
+        'BS Business Administration': 400,
+        'BS Accountancy': 400,
+    },
 
     autoLogout: true,
     inactivityTimeoutHours: 12,
@@ -84,6 +97,13 @@ export const getAuthoritativeSystemSettings = async (): Promise<ServerSystemSett
                 timezone: typeof parsed.timezone === 'string' && parsed.timezone.trim()
                     ? parsed.timezone.trim()
                     : DEFAULT_SERVER_SETTINGS.timezone,
+                defaultOjtBatch: typeof parsed.defaultOjtBatch === 'string' && parsed.defaultOjtBatch.trim()
+                    ? parsed.defaultOjtBatch.trim()
+                    : DEFAULT_SERVER_SETTINGS.defaultOjtBatch,
+                courseHourPresets:
+                    parsed.courseHourPresets && typeof parsed.courseHourPresets === 'object'
+                        ? { ...DEFAULT_SERVER_SETTINGS.courseHourPresets, ...parsed.courseHourPresets }
+                        : DEFAULT_SERVER_SETTINGS.courseHourPresets,
             };
             cachedSettings = resolved;
             cacheExpiresAt = now + 15_000; // 15-second cache, invalidated immediately on update
@@ -94,4 +114,21 @@ export const getAuthoritativeSystemSettings = async (): Promise<ServerSystemSett
     }
 
     return DEFAULT_SERVER_SETTINGS;
+};
+
+/**
+ * Resolves required OJT hours from Admin's course presets when no explicit override is supplied.
+ */
+export const resolveRequiredHoursForCourse = (
+    course?: string | null,
+    settings: ServerSystemSettings = DEFAULT_SERVER_SETTINGS
+): number => {
+    if (!course) return settings.requiredOjtHours || 400;
+    const normalized = course.trim().toLowerCase();
+    for (const [presetCourse, hrs] of Object.entries(settings.courseHourPresets || {})) {
+        if (presetCourse.trim().toLowerCase() === normalized) {
+            return Number(hrs) || settings.requiredOjtHours || 400;
+        }
+    }
+    return settings.requiredOjtHours || 400;
 };
