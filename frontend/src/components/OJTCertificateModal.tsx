@@ -1,4 +1,4 @@
-﻿import React, { useRef } from 'react';
+import React, { useRef } from 'react';
 import { X, Printer, Award, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 interface OJTCertificateModalProps {
@@ -70,7 +70,7 @@ export const OJTCertificateModal: React.FC<OJTCertificateModalProps> = ({
                     <div 
                         ref={certificateRef}
                         id="printable-certificate"
-                        className="bg-white max-w-3xl w-full p-8 md:p-12 border-8 border-double border-amber-600/60 rounded-2xl shadow-xl relative text-center space-y-6 text-slate-900 overflow-hidden"
+                        className="print-safe-paper bg-white max-w-3xl w-full p-8 md:p-12 border-8 border-double border-amber-600/60 rounded-2xl shadow-xl relative text-center space-y-6 text-slate-900 overflow-hidden"
                     >
                         {/* Corner Gold Flourish Accents */}
                         <div className="absolute top-3 left-3 w-8 h-8 border-t-2 border-l-2 border-amber-500"></div>
