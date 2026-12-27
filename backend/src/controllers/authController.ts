@@ -5,26 +5,57 @@ import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import { logAction } from '../utils/logger';
 import { sendOTPEmail } from '../utils/mailer';
+import { notifyAdmins } from './notificationController';
+import { getAuthoritativeSystemSettings, resolveRequiredHoursForCourse } from '../utils/systemSettings';
 
 dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET || 'mentorlog_super_secret_jwt_key_2026';
 
+const normalizeEmail = (raw: unknown): string => String(raw || '').trim().toLowerCase();
+
+const isOtpExpired = (record: any): boolean => {
+    if (record?.expires_at) {
+        const expMs = new Date(record.expires_at).getTime();
+        if (!Number.isNaN(expMs)) {
+            return Date.now() > expMs;
+        }
+    }
+    if (record?.created_at) {
+        const createdMs = new Date(record.created_at).getTime();
+        if (!Number.isNaN(createdMs)) {
+            return Date.now() - createdMs > 10 * 60 * 1000;
+        }
+    }
+    return false;
+};
+
 export const login = async (req: Request, res: Response) => {
-    const { email, password } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const password = String(req.body?.password || '');
+
+    if (!email || !password) {
+        return res.status(400).json({ message: 'Email and password are required.' });
+    }
 
     try {
-        const [rows]: any = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+        const [rows]: any = await pool.query('SELECT * FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1', [email]);
         
-        if (rows.length === 0) {
-            return res.status(404).json({ message: 'User not found' });
+        if (!rows || rows.length === 0) {
+            return res.status(401).json({ message: 'Invalid email or password.' });
         }
 
         const user = rows[0];
 
+        if (user.is_active === false || user.is_active === 0) {
+            return res.status(403).json({
+                message: 'Your account has been disabled by an administrator. Please contact your OJT Coordinator.'
+            });
+        }
+
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
-            return res.status(401).json({ message: 'Invalid credentials' });
+            return res.status(401).json({ message: 'Invalid email or password.' });
         }
 
         const token = jwt.sign(
@@ -46,6 +77,7 @@ export const login = async (req: Request, res: Response) => {
                 id: user.id, 
                 role: user.role, 
                 name: user.full_name,
+                full_name: user.full_name,
                 profile_pic: user.profile_pic || null
             } 
         });
@@ -64,7 +96,6 @@ export const sendRegistrationOTP = async (req: Request, res: Response) => {
         middle_name,
         last_name,
         id_number,
-        email, 
         phone,
         date_of_birth,
         age,
@@ -80,15 +111,20 @@ export const sendRegistrationOTP = async (req: Request, res: Response) => {
         role, 
         adminCode 
     } = req.body;
+    const email = normalizeEmail(req.body?.email);
 
     try {
-        if (!email) {
-            return res.status(400).json({ message: 'Email address is required.' });
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return res.status(400).json({ message: 'A valid email address is required.' });
         }
 
-        const [existingUser]: any = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
+        if (!password || String(password).length < 6) {
+            return res.status(400).json({ message: 'Password must be at least 6 characters long.' });
+        }
+
+        const [existingUser]: any = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1', [email]);
         if (existingUser.length > 0) {
-            return res.status(400).json({ message: 'User with this email already exists.' });
+            return res.status(400).json({ message: 'An account with this email already exists.' });
         }
 
         if (role === 'admin') {
@@ -98,7 +134,7 @@ export const sendRegistrationOTP = async (req: Request, res: Response) => {
 
             const [rows]: any = await pool.query(
                 'SELECT * FROM admin_codes WHERE code = ? AND is_used = FALSE',
-                [adminCode]
+                [String(adminCode).trim()]
             );
 
             if (rows.length === 0) {
@@ -106,7 +142,7 @@ export const sendRegistrationOTP = async (req: Request, res: Response) => {
             }
         }
 
-        const hashedPassword = await bcrypt.hash(password, 10);
+        const hashedPassword = await bcrypt.hash(String(password), 10);
 
         let computedFullName = full_name;
         if (!computedFullName && (first_name || last_name)) {
@@ -133,28 +169,31 @@ export const sendRegistrationOTP = async (req: Request, res: Response) => {
             year_level,
             it_position,
             hashedPassword,
-            role: role || 'student',
-            adminCode: role === 'admin' ? adminCode : null
+            role: role === 'admin' ? 'admin' : 'student',
+            adminCode: role === 'admin' ? String(adminCode).trim() : null
         };
 
-        // Generate 6-digit OTP
+        // Generate 6-digit OTP (10-minute expiry stored in ISO UTC)
         const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-        
-        // 10 minutes expiration
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-        const expiresAtFormatted = expiresAt.toISOString().slice(0, 19).replace('T', ' ');
 
         // Delete any prior OTPs for this email
-        await pool.query('DELETE FROM email_verifications WHERE email = ?', [email]);
+        await pool.query('DELETE FROM email_verifications WHERE LOWER(email) = LOWER(?)', [email]);
 
         // Save new OTP
         await pool.query(
             'INSERT INTO email_verifications (email, otp_code, payload, expires_at) VALUES (?, ?, ?, ?)',
-            [email, otpCode, JSON.stringify(payload), expiresAtFormatted]
+            [email, otpCode, JSON.stringify(payload), expiresAt]
         );
 
-        // Send OTP email
-        await sendOTPEmail(email, otpCode, computedFullName || email);
+        // Send OTP email and verify delivery succeeded
+        const emailSent = await sendOTPEmail(email, otpCode, computedFullName || email);
+        if (!emailSent) {
+            return res.status(503).json({
+                success: false,
+                message: 'Could not send verification email right now. Please check your email address or ask your OJT Coordinator to verify SMTP email settings.'
+            });
+        }
 
         res.status(200).json({ 
             success: true, 
@@ -169,7 +208,8 @@ export const sendRegistrationOTP = async (req: Request, res: Response) => {
 };
 
 export const verifyRegistrationOTP = async (req: Request, res: Response) => {
-    const { email, otpCode } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const otpCode = String(req.body?.otpCode || '').trim();
 
     try {
         if (!email || !otpCode) {
@@ -177,7 +217,7 @@ export const verifyRegistrationOTP = async (req: Request, res: Response) => {
         }
 
         const [records]: any = await pool.query(
-            'SELECT * FROM email_verifications WHERE email = ? ORDER BY id DESC LIMIT 1',
+            'SELECT * FROM email_verifications WHERE LOWER(email) = LOWER(?) ORDER BY id DESC LIMIT 1',
             [email]
         );
 
@@ -186,34 +226,47 @@ export const verifyRegistrationOTP = async (req: Request, res: Response) => {
         }
 
         const record = records[0];
+        const payload = JSON.parse(record.payload);
 
-        if (record.otp_code !== otpCode.trim()) {
+        if (payload.reset) {
+            return res.status(400).json({ message: 'Invalid registration verification session. Please restart registration.' });
+        }
+
+        if (record.otp_code !== otpCode) {
             return res.status(400).json({ message: 'Incorrect 6-digit verification code. Please try again.' });
         }
 
-        // Timezone-independent 10-minute expiration check (600,000 ms)
-        const elapsedMs = Date.now() - new Date(record.created_at).getTime();
-        if (elapsedMs > 10 * 60 * 1000) {
+        if (isOtpExpired(record)) {
             return res.status(400).json({ message: 'Verification code has expired. Please click Resend Code.' });
         }
 
-        const payload = JSON.parse(record.payload);
+        // Prevent duplicate registration race condition
+        const [dupCheck]: any = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1', [email]);
+        if (dupCheck.length > 0) {
+            await pool.query('DELETE FROM email_verifications WHERE LOWER(email) = LOWER(?)', [email]);
+            return res.status(400).json({ message: 'This email is already registered. Please sign in.' });
+        }
 
-        // Perform user creation in database
+        const serverSettings = await getAuthoritativeSystemSettings();
+        const requiredHours = resolveRequiredHoursForCourse(payload.course, serverSettings);
+        const defaultBatch = serverSettings.defaultOjtBatch || '2nd Sem AY 2025-2026';
+
+        // Perform user creation in database with per-course required hours & active semester batch
         const [result]: any = await pool.query(
             `INSERT INTO users (
                 member_title, first_name, middle_name, last_name, id_number,
                 full_name, email, phone, date_of_birth, age, gender, civil_status,
-                address, school_name, student_id, course, year_level, it_position, password, role
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                address, school_name, student_id, course, year_level, it_position,
+                ojt_hours_required, ojt_batch, is_active, is_archived, password, role
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, FALSE, ?, ?)`,
             [
                 payload.member_title || null,
                 payload.first_name || null,
                 payload.middle_name || null,
                 payload.last_name || null,
                 payload.id_number || payload.student_id || null,
-                payload.full_name || payload.email,
-                payload.email,
+                payload.full_name || email,
+                email,
                 payload.phone || null,
                 payload.date_of_birth || null,
                 payload.age || null,
@@ -225,6 +278,8 @@ export const verifyRegistrationOTP = async (req: Request, res: Response) => {
                 payload.course || null,
                 payload.year_level || null,
                 payload.it_position || null,
+                requiredHours,
+                defaultBatch,
                 payload.hashedPassword,
                 payload.role || 'student'
             ]
@@ -242,11 +297,20 @@ export const verifyRegistrationOTP = async (req: Request, res: Response) => {
             result.insertId || null, 
             'CREATE', 
             'Authentication', 
-            `New account verified and registered: ${payload.full_name || payload.email} (${payload.role || 'student'})`
+            `New account verified and registered: ${payload.full_name || email} (${payload.role || 'student'})`
         );
 
+        // Notify admins about new student registration
+        if ((payload.role || 'student') === 'student') {
+            await notifyAdmins(
+                'New Intern Registered',
+                `${payload.full_name || email} (${payload.course || 'OJT Intern'}) just registered and verified their account.`,
+                'info'
+            );
+        }
+
         // Delete used verification record
-        await pool.query('DELETE FROM email_verifications WHERE email = ?', [email]);
+        await pool.query('DELETE FROM email_verifications WHERE LOWER(email) = LOWER(?)', [email]);
 
         res.status(201).json({ 
             success: true, 
@@ -260,7 +324,7 @@ export const verifyRegistrationOTP = async (req: Request, res: Response) => {
 };
 
 export const resendRegistrationOTP = async (req: Request, res: Response) => {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body?.email);
 
     try {
         if (!email) {
@@ -268,7 +332,7 @@ export const resendRegistrationOTP = async (req: Request, res: Response) => {
         }
 
         const [records]: any = await pool.query(
-            'SELECT * FROM email_verifications WHERE email = ? ORDER BY id DESC LIMIT 1',
+            'SELECT * FROM email_verifications WHERE LOWER(email) = LOWER(?) ORDER BY id DESC LIMIT 1',
             [email]
         );
 
@@ -280,13 +344,20 @@ export const resendRegistrationOTP = async (req: Request, res: Response) => {
         const payload = JSON.parse(record.payload);
 
         const newOtpCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const newExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         await pool.query(
-            'UPDATE email_verifications SET otp_code = ?, created_at = CURRENT_TIMESTAMP WHERE id = ?',
-            [newOtpCode, record.id]
+            'UPDATE email_verifications SET otp_code = ?, expires_at = ?, created_at = CURRENT_TIMESTAMP WHERE id = ?',
+            [newOtpCode, newExpiresAt, record.id]
         );
 
-        await sendOTPEmail(email, newOtpCode, payload.full_name || email);
+        const emailSent = await sendOTPEmail(email, newOtpCode, payload.full_name || email);
+        if (!emailSent) {
+            return res.status(503).json({
+                success: false,
+                message: 'Could not resend verification email right now. Please contact your OJT Coordinator.'
+            });
+        }
 
         res.status(200).json({ 
             success: true, 
@@ -308,7 +379,6 @@ export const register = async (req: Request, res: Response) => {
         middle_name,
         last_name,
         id_number,
-        email, 
         phone,
         date_of_birth,
         age,
@@ -324,9 +394,14 @@ export const register = async (req: Request, res: Response) => {
         role, 
         adminCode 
     } = req.body;
+    const email = normalizeEmail(req.body?.email);
 
     try {
-        const [existingUser]: any = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+        if (!email || !password || String(password).length < 6) {
+            return res.status(400).json({ message: 'Valid email and password (min 6 characters) are required.' });
+        }
+
+        const [existingUser]: any = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1', [email]);
         if (existingUser.length > 0) {
             return res.status(400).json({ message: 'User already exists' });
         }
@@ -338,7 +413,7 @@ export const register = async (req: Request, res: Response) => {
 
             const [rows]: any = await pool.query(
                 'SELECT * FROM admin_codes WHERE code = ? AND is_used = FALSE',
-                [adminCode]
+                [String(adminCode).trim()]
             );
 
             if (rows.length === 0) {
@@ -346,7 +421,7 @@ export const register = async (req: Request, res: Response) => {
             }
         }
 
-        const hashedPassword = await bcrypt.hash(password, 10);
+        const hashedPassword = await bcrypt.hash(String(password), 10);
 
         let computedFullName = full_name;
         if (!computedFullName && (first_name || last_name)) {
@@ -355,13 +430,17 @@ export const register = async (req: Request, res: Response) => {
 
         const finalStudentId = student_id || id_number || null;
         const finalIdNumber = id_number || student_id || null;
+        const serverSettings = await getAuthoritativeSystemSettings();
+        const requiredHours = resolveRequiredHoursForCourse(course, serverSettings);
+        const defaultBatch = serverSettings.defaultOjtBatch || '2nd Sem AY 2025-2026';
 
         const [result]: any = await pool.query(
             `INSERT INTO users (
                 member_title, first_name, middle_name, last_name, id_number,
                 full_name, email, phone, date_of_birth, age, gender, civil_status,
-                address, school_name, student_id, course, year_level, it_position, password, role
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                address, school_name, student_id, course, year_level, it_position,
+                ojt_hours_required, ojt_batch, is_active, is_archived, password, role
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, FALSE, ?, ?)`,
             [
                 member_title || null,
                 first_name || null,
@@ -381,19 +460,29 @@ export const register = async (req: Request, res: Response) => {
                 course || null,
                 year_level || null,
                 it_position || null,
+                requiredHours,
+                defaultBatch,
                 hashedPassword,
-                role || 'student'
+                role === 'admin' ? 'admin' : 'student'
             ]
         );
 
         if (role === 'admin' && adminCode) {
             await pool.query(
                 'UPDATE admin_codes SET is_used = TRUE WHERE code = ?', 
-                [adminCode]
+                [String(adminCode).trim()]
             );
         }
 
         await logAction(result.insertId || null, 'CREATE', 'Authentication', `New account registered: ${computedFullName || email} (${role || 'student'})`);
+
+        if ((role || 'student') === 'student') {
+            await notifyAdmins(
+                'New Intern Registered',
+                `${computedFullName || email} (${course || 'OJT Intern'}) created a new MentorLog account.`,
+                'info'
+            );
+        }
 
         res.status(201).json({ success: true, message: 'User registered successfully' });
     } catch (error) {
@@ -403,38 +492,46 @@ export const register = async (req: Request, res: Response) => {
 };
 
 export const sendPasswordResetOTP = async (req: Request, res: Response) => {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body?.email);
 
     try {
         if (!email) {
             return res.status(400).json({ message: 'Email address is required.' });
         }
 
-        const [users]: any = await pool.query('SELECT id, full_name FROM users WHERE email = ?', [email]);
+        const [users]: any = await pool.query('SELECT id, full_name, is_active FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1', [email]);
         if (users.length === 0) {
             return res.status(404).json({ message: 'No registered user account found with this email.' });
         }
 
         const user = users[0];
 
-        // Generate 6-digit OTP
+        // Generate 6-digit OTP with PostgreSQL & MySQL safe JS timestamp (10 mins)
         const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         // Delete any prior OTPs for this email
-        await pool.query('DELETE FROM email_verifications WHERE email = ?', [email]);
+        await pool.query('DELETE FROM email_verifications WHERE LOWER(email) = LOWER(?)', [email]);
 
         // Insert new reset OTP
         await pool.query(
-            'INSERT INTO email_verifications (email, otp_code, payload, expires_at) VALUES (?, ?, ?, NOW() + INTERVAL 10 MINUTE)',
-            [email, otpCode, JSON.stringify({ reset: true, userId: user.id })]
+            'INSERT INTO email_verifications (email, otp_code, payload, expires_at) VALUES (?, ?, ?, ?)',
+            [email, otpCode, JSON.stringify({ reset: true, userId: user.id }), expiresAt]
         );
 
-        // Send OTP email
-        await sendOTPEmail(email, otpCode, user.full_name || email);
+        // Send OTP email and verify delivery
+        const emailSent = await sendOTPEmail(email, otpCode, user.full_name || email);
+        if (!emailSent) {
+            return res.status(503).json({
+                success: false,
+                message: 'Could not send reset code email right now. Please use "Request Admin Password Reset" below instead.'
+            });
+        }
 
         res.status(200).json({ 
             success: true, 
-            message: 'A 6-digit password reset code has been sent to your email.' 
+            message: 'A 6-digit password reset code has been sent to your email.',
+            devOtp: process.env.NODE_ENV !== 'production' ? otpCode : undefined
         });
 
     } catch (error) {
@@ -444,7 +541,8 @@ export const sendPasswordResetOTP = async (req: Request, res: Response) => {
 };
 
 export const verifyPasswordResetOTP = async (req: Request, res: Response) => {
-    const { email, otpCode } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const otpCode = String(req.body?.otpCode || '').trim();
 
     try {
         if (!email || !otpCode) {
@@ -452,7 +550,7 @@ export const verifyPasswordResetOTP = async (req: Request, res: Response) => {
         }
 
         const [records]: any = await pool.query(
-            'SELECT * FROM email_verifications WHERE email = ? ORDER BY id DESC LIMIT 1',
+            'SELECT * FROM email_verifications WHERE LOWER(email) = LOWER(?) ORDER BY id DESC LIMIT 1',
             [email]
         );
 
@@ -461,13 +559,17 @@ export const verifyPasswordResetOTP = async (req: Request, res: Response) => {
         }
 
         const record = records[0];
+        const payload = JSON.parse(record.payload || '{}');
 
-        if (record.otp_code !== otpCode.trim()) {
+        if (!payload.reset) {
+            return res.status(400).json({ message: 'No active password reset session found for this email.' });
+        }
+
+        if (record.otp_code !== otpCode) {
             return res.status(400).json({ message: 'Incorrect 6-digit code. Please check your email and try again.' });
         }
 
-        const elapsedMs = Date.now() - new Date(record.created_at).getTime();
-        if (elapsedMs > 10 * 60 * 1000) {
+        if (isOtpExpired(record)) {
             return res.status(400).json({ message: 'Verification code has expired. Please request a new code.' });
         }
 
@@ -483,7 +585,9 @@ export const verifyPasswordResetOTP = async (req: Request, res: Response) => {
 };
 
 export const resetPasswordWithOTP = async (req: Request, res: Response) => {
-    const { email, otpCode, newPassword } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const otpCode = String(req.body?.otpCode || '').trim();
+    const newPassword = String(req.body?.newPassword || '');
 
     try {
         if (!email || !otpCode || !newPassword) {
@@ -495,7 +599,7 @@ export const resetPasswordWithOTP = async (req: Request, res: Response) => {
         }
 
         const [records]: any = await pool.query(
-            'SELECT * FROM email_verifications WHERE email = ? ORDER BY id DESC LIMIT 1',
+            'SELECT * FROM email_verifications WHERE LOWER(email) = LOWER(?) ORDER BY id DESC LIMIT 1',
             [email]
         );
 
@@ -504,17 +608,17 @@ export const resetPasswordWithOTP = async (req: Request, res: Response) => {
         }
 
         const record = records[0];
+        const payload = JSON.parse(record.payload || '{}');
 
-        if (record.otp_code !== otpCode.trim()) {
+        if (!payload.reset || record.otp_code !== otpCode) {
             return res.status(400).json({ message: 'Invalid verification code.' });
         }
 
-        const elapsedMs = Date.now() - new Date(record.created_at).getTime();
-        if (elapsedMs > 10 * 60 * 1000) {
+        if (isOtpExpired(record)) {
             return res.status(400).json({ message: 'Verification code has expired. Please request a new reset code.' });
         }
 
-        const [users]: any = await pool.query('SELECT id, full_name FROM users WHERE email = ?', [email]);
+        const [users]: any = await pool.query('SELECT id, full_name FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1', [email]);
         if (users.length === 0) {
             return res.status(404).json({ message: 'User not found.' });
         }
@@ -526,7 +630,7 @@ export const resetPasswordWithOTP = async (req: Request, res: Response) => {
         await pool.query('UPDATE users SET password = ? WHERE id = ?', [hashedPassword, user.id]);
 
         // Delete used verification OTP
-        await pool.query('DELETE FROM email_verifications WHERE email = ?', [email]);
+        await pool.query('DELETE FROM email_verifications WHERE LOWER(email) = LOWER(?)', [email]);
 
         // Log audit action
         await logAction(
@@ -548,10 +652,14 @@ export const resetPasswordWithOTP = async (req: Request, res: Response) => {
 };
 
 export const forgotPassword = async (req: Request, res: Response) => {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body?.email);
 
     try {
-        const [users]: any = await pool.query('SELECT id, full_name FROM users WHERE email = ?', [email]);
+        if (!email) {
+            return res.status(400).json({ message: 'Email address is required.' });
+        }
+
+        const [users]: any = await pool.query('SELECT id, full_name FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1', [email]);
 
         if (users.length === 0) {
             return res.status(404).json({ message: 'No account found with this email.' });
@@ -559,16 +667,33 @@ export const forgotPassword = async (req: Request, res: Response) => {
 
         const student = users[0];
 
+        const [existingTicket]: any = await pool.query(
+            "SELECT id FROM password_resets WHERE LOWER(email) = LOWER(?) AND status = 'pending' LIMIT 1",
+            [email]
+        );
+        if (existingTicket && existingTicket.length > 0) {
+            return res.status(200).json({
+                success: true,
+                message: 'A password reset request is already pending for this account. An administrator will assist you shortly.'
+            });
+        }
+
         await pool.query(
             'INSERT INTO password_resets (full_name, email, status) VALUES (?, ?, ?)',
             [student.full_name, email, 'pending']
+        );
+
+        await notifyAdmins(
+            'Password Reset Ticket',
+            `${student.full_name} (${email}) requested manual admin password recovery.`,
+            'warning'
         );
 
         await logAction(student.id, 'CREATE', 'Password Security', `Filed password reset recovery ticket for ${email}`);
 
         res.status(200).json({ 
             success: true, 
-            message: 'Request sent! An admin will review your account access shortly.' 
+            message: 'Recovery ticket sent! An administrator will reset your account access shortly.' 
         });
 
     } catch (error) {
