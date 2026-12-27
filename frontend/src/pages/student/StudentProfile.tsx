@@ -136,7 +136,7 @@ const formatDateShort = (dateStr?: string) => {
 };
 
 const formatDateWithDay = (dateStr?: string) => {
-    if (!dateStr) return { main: 'â€”', day: '' };
+    if (!dateStr) return { main: '—', day: '' };
     const clean = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
     const d = new Date(clean + 'T00:00:00');
     if (isNaN(d.getTime())) return { main: dateStr, day: '' };
@@ -147,7 +147,7 @@ const formatDateWithDay = (dateStr?: string) => {
 };
 
 const formatTimeVal = (timeStr?: string | null) => {
-    if (!timeStr || timeStr === '---') return 'â€”';
+    if (!timeStr || timeStr === '---') return '—';
     try {
         if (timeStr.includes('T')) {
             const d = new Date(timeStr);
@@ -586,7 +586,7 @@ const StudentProfile = () => {
                         ? formatTimeVal(l.clock_out)
                         : l.clock_in && l.clock_in !== '---'
                         ? 'Active Shift'
-                        : 'â€”',
+                        : '—',
                 'Hours Rendered': l.total_hours ? Number(l.total_hours).toFixed(2) : '0.00',
                 Status: l.status || 'Recorded',
                 Approval: l.approval_status || 'Approved',
@@ -1089,7 +1089,7 @@ const StudentProfile = () => {
                                     Password Credential
                                 </p>
                                 <p className="font-mono font-bold text-slate-700 tracking-widest">
-                                    â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢
+                                    ••••••••••••
                                 </p>
                             </div>
                         </div>
@@ -1099,7 +1099,7 @@ const StudentProfile = () => {
                                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">
                                     System Account ID
                                 </p>
-                                <p className="font-mono font-bold text-slate-800">#{profile?.id || 'â€”'}</p>
+                                <p className="font-mono font-bold text-slate-800">#{profile?.id || '—'}</p>
                             </div>
 
                             <div className="p-3 bg-[#F6F8FB] border border-slate-200/60 rounded-xl">
@@ -1131,7 +1131,7 @@ const StudentProfile = () => {
                             {(profile?.supervisor_designation || profile?.supervisor_department) && (
                                 <p className="text-[11px] text-indigo-800 font-medium">
                                     {profile.supervisor_designation}
-                                    {profile.supervisor_department ? ` â€¢ ${profile.supervisor_department}` : ''}
+                                    {profile.supervisor_department ? ` • ${profile.supervisor_department}` : ''}
                                 </p>
                             )}
                         </div>
@@ -1355,7 +1355,7 @@ const StudentProfile = () => {
                                                             {formatTimeVal(log.clock_in)}
                                                         </span>
                                                     ) : (
-                                                        <span className="text-slate-400">â€”</span>
+                                                        <span className="text-slate-400">—</span>
                                                     )}
                                                 </td>
                                                 <td className="tabular-nums">
@@ -1369,7 +1369,7 @@ const StudentProfile = () => {
                                                             Active Shift
                                                         </span>
                                                     ) : (
-                                                        <span className="text-slate-400">â€”</span>
+                                                        <span className="text-slate-400">—</span>
                                                     )}
                                                 </td>
                                                 <td className="tabular-nums">
@@ -1400,7 +1400,7 @@ const StudentProfile = () => {
                                                                 className="text-[11px] text-slate-400 italic truncate max-w-[150px]"
                                                                 title={log.admin_remarks}
                                                             >
-                                                                Â· {log.admin_remarks}
+                                                                · {log.admin_remarks}
                                                             </span>
                                                         )}
                                                     </div>
