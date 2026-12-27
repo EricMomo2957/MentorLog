@@ -33,6 +33,7 @@ const ForgotPassword = () => {
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const [ticketLoading, setTicketLoading] = useState(false);
 
     // 6-digit OTP State
     const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -92,14 +93,16 @@ const ForgotPassword = () => {
         setMessage('');
         setError('');
 
-        if (!email) {
+        const cleanEmail = email.trim().toLowerCase();
+        if (!cleanEmail) {
             setError('Please enter your email address.');
             return;
         }
+        setEmail(cleanEmail);
 
         setLoading(true);
         try {
-            const response = await api.post('/auth/forgot-password/send-otp', { email });
+            const response = await api.post('/auth/forgot-password/send-otp', { email: cleanEmail });
             if (response.data?.success) {
                 setStep(2);
                 setExpiryTimer(600);
@@ -114,6 +117,28 @@ const ForgotPassword = () => {
             setError(err.response?.data?.message || 'No registered user account found with this email address.');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleAdminTicketFallback = async () => {
+        setMessage('');
+        setError('');
+        const cleanEmail = email.trim().toLowerCase();
+        if (!cleanEmail) {
+            setError('Please enter your registered email address first.');
+            return;
+        }
+        setEmail(cleanEmail);
+        setTicketLoading(true);
+        try {
+            const res = await api.post('/auth/forgot-password', { email: cleanEmail });
+            if (res.data?.success) {
+                setMessage(res.data.message || 'Recovery ticket submitted! Your OJT Coordinator will assist you shortly.');
+            }
+        } catch (err: any) {
+            setError(err.response?.data?.message || 'Could not submit admin recovery ticket.');
+        } finally {
+            setTicketLoading(false);
         }
     };
 
@@ -387,10 +412,22 @@ const ForgotPassword = () => {
                                 </button>
                             </form>
 
-                            <div className="pt-4 border-t border-slate-100 text-center">
-                                <Link to="/login" className="text-xs font-semibold text-[#0F766E] hover:underline">
-                                    Remembered your password? Sign In
-                                </Link>
+                            <div className="pt-3 border-t border-slate-100 space-y-3 text-center">
+                                <button
+                                    type="button"
+                                    disabled={ticketLoading}
+                                    onClick={handleAdminTicketFallback}
+                                    className="w-full py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                                >
+                                    {ticketLoading
+                                        ? 'Submitting Admin Recovery Ticket...'
+                                        : "Can't access email? Request Admin Password Reset"}
+                                </button>
+                                <div>
+                                    <Link to="/login" className="text-xs font-semibold text-[#0F766E] hover:underline">
+                                        Remembered your password? Sign In
+                                    </Link>
+                                </div>
                             </div>
                         </div>
                     )}
