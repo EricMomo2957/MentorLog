@@ -6,7 +6,7 @@ import {
     XCircle, X, UserPlus,
     Eye, School, 
     Briefcase, User, ShieldCheck, Mail, Award, FileSpreadsheet,
-    Building2, AlertCircle, Link2
+    Building2, AlertCircle, Link2, Upload, Archive, FolderCheck, Send
 } from 'lucide-react';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { useTableControls } from '../../utils/useTableControls';
@@ -15,6 +15,9 @@ import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { TableSkeleton, EmptyState } from '../../components/ui/UiFeedback';
 import CertificateOfCompletionModal from '../../components/CertificateOfCompletionModal';
 import FinalGradeSheetModal from '../../components/FinalGradeSheetModal';
+import { OJTClearancePackModal } from '../../components/OJTClearancePackModal';
+import { BulkImportStudentsModal } from '../../components/admin/BulkImportStudentsModal';
+import { SupervisorMagicLinkModal } from '../../components/SupervisorMagicLinkModal';
 import { KpiCard, ModernBarChartCard, DonutBreakdownCard } from '../../components/ui/DashboardWidgets';
 import {
     HistoryToggleButton,
@@ -44,6 +47,8 @@ interface Student {
     it_position?: string;
     profile_pic?: string;
     ojt_hours_required: number;
+    ojt_batch?: string;
+    is_archived?: boolean;
     is_active: boolean;
     created_at?: string;
     // Industry Training Supervisor
@@ -108,6 +113,8 @@ const ManageStudents = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<string>('All');
+    const [filterBatch, setFilterBatch] = useState<string>('All');
+    const [archiveView, setArchiveView] = useState<'active' | 'archived'>('active');
     const [selectedStudents, setSelectedStudents] = useState<number[]>([]);
     const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
     
@@ -117,11 +124,14 @@ const ManageStudents = () => {
     // Edit Modal State
     const [editingStudent, setEditingStudent] = useState<Student | null>(null);
 
-    // Certificate & Grade Sheet Modal States
+    // Certificate, Grade Sheet, Clearance Pack, CSV Import & Supervisor Link Modal States
     const [isCertModalOpen, setIsCertModalOpen] = useState(false);
     const [selectedStudentForCert, setSelectedStudentForCert] = useState<Student | null>(null);
     const [isGradeSheetOpen, setIsGradeSheetOpen] = useState(false);
     const [selectedStudentForGrade, setSelectedStudentForGrade] = useState<Student | null>(null);
+    const [clearanceStudentId, setClearanceStudentId] = useState<number | null>(null);
+    const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
+    const [magicLinkStudent, setMagicLinkStudent] = useState<Student | null>(null);
 
     // Create Intern Account Modal & Toast
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -269,7 +279,36 @@ const ManageStudents = () => {
         ));
     };
 
+    const handleArchiveToggle = async (target: { studentIds?: number[]; batch?: string }, archived: boolean) => {
+        const label = target.batch ? `entire batch "${target.batch}"` : `${target.studentIds?.length || 1} intern(s)`;
+        const ok = await confirm({
+            title: archived ? 'Archive Cohort / Interns?' : 'Restore Archived Interns?',
+            message: archived
+                ? `Archive ${label}? Archived interns are hidden from active Roll-Call boards while keeping their DTR, journals, and clearance records safely stored.`
+                : `Restore ${label} back into active OJT cohorts?`,
+            confirmLabel: archived ? 'Archive' : 'Restore',
+        });
+        if (!ok) return;
+        try {
+            const res = await api.post('/admin/students/archive', { ...target, archived });
+            showToast(res.data?.message || (archived ? 'Archived successfully.' : 'Restored successfully.'));
+            setSelectedStudents([]);
+            fetchStudents();
+        } catch (error: any) {
+            showToast(error?.response?.data?.message || 'Failed to update archive state.', 'error');
+        }
+    };
+
+    const availableBatches = Array.from(
+        new Set(students.map((s) => (s.ojt_batch || '2nd Sem AY 2025-2026').trim()))
+    ).sort();
+
     const filteredStudents = students.filter(s => {
+        const isArchivedRow = Boolean(s.is_archived);
+        const matchesArchive = archiveView === 'archived' ? isArchivedRow : !isArchivedRow;
+        const rowBatch = (s.ojt_batch || '2nd Sem AY 2025-2026').trim();
+        const matchesBatch = filterBatch === 'All' || rowBatch === filterBatch;
+
         const matchesSearch = s.full_name.toLowerCase().includes(searchTerm.toLowerCase()) || 
             (s.email && s.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
             (s.phone && s.phone.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -283,7 +322,7 @@ const ManageStudents = () => {
             (filterStatus === 'Active' && s.is_active) || 
             (filterStatus === 'Disabled' && !s.is_active);
 
-        return matchesSearch && matchesStatus;
+        return matchesArchive && matchesBatch && matchesSearch && matchesStatus;
     });
 
     const tableCtrl = useTableControls<Student>(filteredStudents, {
@@ -327,7 +366,7 @@ const ManageStudents = () => {
     const courseCountsMap: Record<string, number> = {};
     students.forEach(s => {
         const key = (s.course || 'Unspecified').trim();
-        const shortKey = key.length > 18 ? key.slice(0, 18) + 'â€¦' : key;
+        const shortKey = key.length > 18 ? key.slice(0, 18) + '...' : key;
         courseCountsMap[shortKey] = (courseCountsMap[shortKey] || 0) + 1;
     });
     const courseBarData = Object.entries(courseCountsMap)
@@ -389,6 +428,15 @@ const ManageStudents = () => {
                     </button>
 
                     <button 
+                        onClick={() => setIsBulkImportOpen(true)}
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-full shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+                        title="Bulk Import Intern Roster from CSV"
+                    >
+                        <Upload className="w-3.5 h-3.5 text-[#0F766E]" />
+                        <span>Import CSV</span>
+                    </button>
+
+                    <button 
                         onClick={handleCopyRegistrationLink}
                         className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-full shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
                         title="Copy Intern Self-Registration Link"
@@ -405,6 +453,54 @@ const ManageStudents = () => {
                         <span>Add Student</span>
                     </button>
                 </div>
+            </div>
+
+            {/* Cohort / Batch Filter & Archiving Bar */}
+            <div className="bg-white border border-slate-200/85 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                        <button
+                            type="button"
+                            onClick={() => setArchiveView('active')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                archiveView === 'active' ? 'bg-white text-[#0F766E] shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                        >
+                            Active Cohorts ({students.filter(s => !s.is_archived).length})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setArchiveView('archived')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                archiveView === 'archived' ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                        >
+                            Archived ({students.filter(s => Boolean(s.is_archived)).length})
+                        </button>
+                    </div>
+
+                    <select
+                        value={filterBatch}
+                        onChange={(e) => setFilterBatch(e.target.value)}
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:border-[#0F766E] outline-none"
+                    >
+                        <option value="All">All Batches / Semesters</option>
+                        {availableBatches.map((b) => (
+                            <option key={b} value={b}>{b}</option>
+                        ))}
+                    </select>
+                </div>
+
+                {filterBatch !== 'All' && (
+                    <button
+                        type="button"
+                        onClick={() => handleArchiveToggle({ batch: filterBatch }, archiveView === 'active')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold cursor-pointer"
+                    >
+                        <Archive className="w-3.5 h-3.5" />
+                        {archiveView === 'active' ? `Archive "${filterBatch}"` : `Restore "${filterBatch}"`}
+                    </button>
+                )}
             </div>
 
             {/* 4 DORA-Style KPI Cards */}
@@ -608,7 +704,10 @@ const ManageStudents = () => {
                                             {/* School & Course */}
                                             <td className="py-3.5 px-4">
                                                 <p className="font-bold text-slate-800 leading-tight">{student.school_name || 'School Unspecified'}</p>
-                                                <p className="text-[11px] text-slate-500">{student.course || 'IT Track'} â€” {student.year_level || 'N/A'}</p>
+                                                <p className="text-[11px] text-slate-500">{student.course || 'IT Track'} — {student.year_level || 'N/A'}</p>
+                                                <span className="inline-block mt-0.5 text-[10px] font-semibold text-[#0F766E] bg-teal-50 px-1.5 py-0.5 rounded">
+                                                    {student.ojt_batch || '2nd Sem AY 2025-2026'}
+                                                </span>
                                             </td>
 
                                             {/* IT Specialization & Supervisor */}
@@ -661,6 +760,24 @@ const ManageStudents = () => {
                                                             setExpandedHistoryId(isHistoryOpen ? null : student.id)
                                                         }
                                                     />
+                                                    {/* 1-CLICK OJT CLEARANCE PACK BUTTON */}
+                                                    <button 
+                                                        onClick={() => setClearanceStudentId(student.id)}
+                                                        className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition-all cursor-pointer"
+                                                        title="Export Complete OJT Clearance Pack"
+                                                    >
+                                                        <FolderCheck className="w-4 h-4" />
+                                                    </button>
+
+                                                    {/* SUPERVISOR MAGIC-LINK SIGN-OFF BUTTON */}
+                                                    <button 
+                                                        onClick={() => setMagicLinkStudent(student)}
+                                                        className="p-1.5 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition-all cursor-pointer"
+                                                        title="Send Supervisor Magic Sign-Off Link"
+                                                    >
+                                                        <Send className="w-4 h-4" />
+                                                    </button>
+
                                                     {/* GRADE SHEET BUTTON */}
                                                     <button 
                                                         onClick={() => {
@@ -1470,6 +1587,30 @@ const ManageStudents = () => {
                     studentName={selectedStudentForGrade.full_name}
                 />
             )}
+
+            {/* 1-Click Complete OJT Clearance Pack Modal */}
+            <OJTClearancePackModal
+                isOpen={clearanceStudentId !== null}
+                onClose={() => setClearanceStudentId(null)}
+                studentId={clearanceStudentId || 'mine'}
+            />
+
+            {/* CSV Bulk Student Import Modal */}
+            <BulkImportStudentsModal
+                isOpen={isBulkImportOpen}
+                onClose={() => setIsBulkImportOpen(false)}
+                onImported={fetchStudents}
+            />
+
+            {/* Host Company Supervisor Magic-Link Sign-Off Modal */}
+            <SupervisorMagicLinkModal
+                isOpen={magicLinkStudent !== null}
+                onClose={() => setMagicLinkStudent(null)}
+                studentId={magicLinkStudent?.id}
+                studentName={magicLinkStudent?.full_name}
+                defaultSupervisorName={magicLinkStudent?.supervisor_name || ''}
+                defaultSupervisorEmail={magicLinkStudent?.supervisor_email || ''}
+            />
         </div>
     );
 };
