@@ -30,6 +30,10 @@ export const SupervisorMagicLinkModal: React.FC<SupervisorMagicLinkModalProps> =
 
     useEffect(() => {
         if (!isOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', onKeyDown);
         setSupervisorName(defaultSupervisorName || '');
         setSupervisorEmail(defaultSupervisorEmail || '');
         setGeneratedUrl(null);
@@ -38,7 +42,8 @@ export const SupervisorMagicLinkModal: React.FC<SupervisorMagicLinkModalProps> =
         api.get(`/supervisor/links${query}`)
             .then((res) => setHistory(res.data?.data || []))
             .catch(() => {});
-    }, [isOpen, studentId, defaultSupervisorName, defaultSupervisorEmail]);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, studentId, defaultSupervisorName, defaultSupervisorEmail, onClose]);
 
     if (!isOpen) return null;
 
