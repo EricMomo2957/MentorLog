@@ -39,19 +39,25 @@ app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
-// 2. Dynamic CORS & Body Parser
-const allowedOrigins = process.env.CLIENT_URL
-    ? process.env.CLIENT_URL.split(',').map(url => url.trim())
-    : ['http://localhost:5173', 'http://localhost:3000'];
+// 2. Dynamic CORS & Body Parser (Explicit production origin whitelist — no blanket *.vercel.app wildcard)
+const defaultOrigins = [
+    'https://mentor-log-two.vercel.app',
+    'http://localhost:5173',
+    'http://localhost:3000',
+];
+const envOrigins = process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(',').map((url) => url.trim().replace(/\/+$/, '')).filter(Boolean)
+    : [];
+const allowedOrigins = Array.from(new Set([...defaultOrigins, ...envOrigins]));
 
 app.use(cors({
     origin: (origin, callback) => {
+        const cleanOrigin = origin ? origin.replace(/\/+$/, '') : '';
         if (
-            !origin || 
-            allowedOrigins.includes(origin) || 
-            allowedOrigins.includes('*') || 
-            origin.endsWith('.vercel.app') || 
-            origin.includes('localhost')
+            !origin ||
+            allowedOrigins.includes(cleanOrigin) ||
+            allowedOrigins.includes('*') ||
+            (process.env.NODE_ENV !== 'production' && cleanOrigin.startsWith('http://localhost'))
         ) {
             callback(null, true);
         } else {
@@ -90,6 +96,7 @@ app.use('/api/', globalApiLimiter);
 
 import { checkDbConnection } from './config/db';
 import { servePersistentUploads } from './utils/fileStorage';
+import { startOjtScheduler } from './utils/ojtScheduler';
 
 // Serve static files for uploads — checks local cache first, then automatically
 // streams from PostgreSQL `stored_files` so uploads persist across Render restarts.
@@ -143,6 +150,7 @@ app.listen(PORT, async () => {
     try {
         await checkDbConnection();
         console.log(`✅ Database connected & schema auto-migrated successfully.`);
+        startOjtScheduler();
     } catch (err) {
         console.error(`❌ Initial database connection error:`, err);
     }
