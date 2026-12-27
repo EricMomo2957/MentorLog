@@ -108,7 +108,7 @@ export const CertificateOfCompletionModal = ({
                 <div className="p-6 bg-slate-100 overflow-y-auto flex items-center justify-center">
                     <div 
                         ref={certificateRef}
-                        className="bg-[#fefdfa] text-slate-900 w-full max-w-[950px] p-10 rounded-xl border-8 border-double border-amber-600/80 shadow-lg relative overflow-hidden"
+                        className="print-safe-paper bg-[#fefdfa] text-slate-900 w-full max-w-[950px] p-10 rounded-xl border-8 border-double border-amber-600/80 shadow-lg relative overflow-hidden"
                         style={{ minHeight: '620px' }}
                     >
                         {/* Decorative Corner Accents */}
