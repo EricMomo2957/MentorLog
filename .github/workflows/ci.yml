@@ -23,7 +23,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Install backend dependencies
-        run: npm install
+        run: rm -rf node_modules && npm install
       - name: TypeScript type-check
         run: npx tsc --noEmit
       - name: Run core unit tests
