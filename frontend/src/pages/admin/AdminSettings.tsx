@@ -27,6 +27,8 @@ export interface AdminSettingsState {
     gracePeriod: number;
     requiredOjtHours: number;
     allowWeekendAttendance: boolean;
+    defaultOjtBatch?: string;
+    courseHourPresets?: Record<string, number>;
 
     // Session Security
     autoLogout: boolean;
@@ -51,6 +53,17 @@ export const DEFAULT_SETTINGS: AdminSettingsState = {
     gracePeriod: 30,
     requiredOjtHours: 400,
     allowWeekendAttendance: false,
+    defaultOjtBatch: '2nd Sem AY 2025-2026',
+    courseHourPresets: {
+        'BS Information Technology': 486,
+        'BS Computer Science': 486,
+        'BS Information Systems': 486,
+        'BS Criminology': 540,
+        'BS Hospitality Management': 600,
+        'BS Tourism Management': 600,
+        'BS Business Administration': 400,
+        'BS Accountancy': 400,
+    },
 
     autoLogout: true,
     inactivityTimeoutHours: 12,
@@ -481,7 +494,7 @@ const AdminSettings: React.FC = () => {
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold text-slate-600">Required OJT Target (Hours)</label>
+                                    <label className="text-[11px] font-bold text-slate-600">Default Required OJT Target (Hours)</label>
                                     <input
                                         type="number"
                                         min={50}
@@ -492,12 +505,62 @@ const AdminSettings: React.FC = () => {
                                     />
                                 </div>
 
+                                <div className="space-y-1">
+                                    <label className="text-[11px] font-bold text-slate-600">Default Active Semester / Batch</label>
+                                    <input
+                                        type="text"
+                                        value={settings.defaultOjtBatch || '2nd Sem AY 2025-2026'}
+                                        onChange={(e) => setSettings({ ...settings, defaultOjtBatch: e.target.value })}
+                                        placeholder="e.g., 2nd Sem AY 2025-2026"
+                                        className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
+                                    />
+                                </div>
+
                                 <SwitchControl
                                     checked={settings.allowWeekendAttendance}
                                     onChange={() => handleToggle('allowWeekendAttendance')}
                                     label="Allow Weekend Attendance"
                                     desc="Permit clock-ins on Saturdays & Sundays."
                                 />
+                            </div>
+                        </div>
+
+                        {/* Per-Program / Per-Course Required OJT Hours Presets */}
+                        <div className="space-y-3 bg-slate-50/60 p-5 rounded-2xl border border-slate-200/80">
+                            <div>
+                                <h4 className="text-xs font-bold text-slate-800">Per-Course Required OJT Hours Presets</h4>
+                                <p className="text-[11px] text-slate-500">
+                                    Automatically applied during new student creation and CSV bulk roster imports when no custom hour target is given.
+                                </p>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                {Object.entries(settings.courseHourPresets || DEFAULT_SETTINGS.courseHourPresets || {}).map(([courseName, hrs]) => (
+                                    <div key={courseName} className="bg-white border border-slate-200 rounded-xl p-3 space-y-1">
+                                        <label className="block text-[10px] font-bold text-slate-600 truncate" title={courseName}>
+                                            {courseName}
+                                        </label>
+                                        <div className="flex items-center gap-1.5">
+                                            <input
+                                                type="number"
+                                                min={50}
+                                                max={2000}
+                                                value={hrs}
+                                                onChange={(e) => {
+                                                    const val = parseInt(e.target.value) || 0;
+                                                    setSettings({
+                                                        ...settings,
+                                                        courseHourPresets: {
+                                                            ...(settings.courseHourPresets || DEFAULT_SETTINGS.courseHourPresets),
+                                                            [courseName]: val,
+                                                        },
+                                                    });
+                                                }}
+                                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-[#0F766E] outline-none"
+                                            />
+                                            <span className="text-[10px] font-semibold text-slate-400">hrs</span>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </div>
