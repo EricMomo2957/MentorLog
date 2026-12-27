@@ -205,7 +205,7 @@ const ManageEvaluations = () => {
                 .remarks { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-top: 16px; font-size: 13px; }
             </style></head><body>
             <h1>MentorLog OJT ${ev.evaluation_type} Evaluation Scorecard</h1>
-            <div class="sub">Intern: <strong>${ev.student_name}</strong> (${ev.course || 'OJT Intern'}) â€¢ Evaluated by ${ev.evaluator_name || 'Supervisor'} on ${new Date(ev.created_at).toLocaleDateString()}</div>
+            <div class="sub">Intern: <strong>${ev.student_name}</strong> (${ev.course || 'OJT Intern'}) • Evaluated by ${ev.evaluator_name || 'Supervisor'} on ${new Date(ev.created_at).toLocaleDateString()}</div>
             <div class="grid">
                 <div class="card"><div class="label">Professionalism</div><div class="val">${ev.professionalism} / 5.0</div></div>
                 <div class="card"><div class="label">Technical Skills</div><div class="val">${ev.technical_skills} / 5.0</div></div>
@@ -434,7 +434,7 @@ const ManageEvaluations = () => {
                                 <option value="" disabled>-- Choose Intern --</option>
                                 {students.map((st) => (
                                     <option key={st.id} value={st.id}>
-                                        {st.full_name} {st.student_id ? `(${st.student_id})` : ''} - {st.course || 'Intern'}{!evaluatedStudentIds.has(Number(st.id)) ? ' â€¢ [Not Evaluated]' : ''}
+                                        {st.full_name} {st.student_id ? `(${st.student_id})` : ''} - {st.course || 'Intern'}{!evaluatedStudentIds.has(Number(st.id)) ? ' • [Not Evaluated]' : ''}
                                     </option>
                                 ))}
                             </select>
