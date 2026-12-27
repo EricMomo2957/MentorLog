@@ -79,3 +79,85 @@ export const sendOTPEmail = async (email: string, otpCode: string, fullName: str
         return false;
     }
 };
+
+interface NotificationEmailOptions {
+    to: string;
+    recipientName?: string;
+    subject: string;
+    heading: string;
+    bodyHtml: string;
+    ctaLabel?: string;
+    ctaUrl?: string;
+}
+
+/**
+ * Reusable transactional email sender for MentorLog automated notifications
+ * (clock-in nudges, leave approvals, OJT 100% completion, and company supervisor magic links).
+ */
+export const sendNotificationEmail = async (opts: NotificationEmailOptions): Promise<boolean> => {
+    if (!opts.to || !opts.to.includes('@')) return false;
+
+    const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
+    const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPass = process.env.SMTP_PASS;
+
+    const senderEmail = (process.env.SMTP_FROM && process.env.SMTP_FROM.includes('@') && !process.env.SMTP_FROM.includes('mentorlog.com'))
+        ? process.env.SMTP_FROM
+        : smtpUser || 'no-reply@mentorlog.com';
+    const fromHeader = `"MentorLog OJT Portal" <${senderEmail}>`;
+
+    if (!smtpUser || !smtpPass) {
+        console.log(`📧 [Mailer Dev Preview] To: ${opts.to} | Subject: ${opts.subject}${opts.ctaUrl ? ` | Link: ${opts.ctaUrl}` : ''}`);
+        return true;
+    }
+
+    try {
+        const transporter = nodemailer.createTransport({
+            host: smtpHost,
+            port: smtpPort,
+            secure: smtpPort === 465,
+            auth: { user: smtpUser, pass: smtpPass }
+        });
+
+        const ctaBlock = opts.ctaLabel && opts.ctaUrl
+            ? `<div style="margin: 26px 0 8px;">
+                <a href="${opts.ctaUrl}" style="display: inline-block; background-color: #0F766E; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 10px;">
+                    ${opts.ctaLabel}
+                </a>
+               </div>
+               <p style="font-size: 11px; color: #64748b; word-break: break-all; margin-top: 10px;">Or open link directly: ${opts.ctaUrl}</p>`
+            : '';
+
+        const htmlContent = `
+            <div style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f6f8fb; padding: 32px 16px;">
+                <div style="max-width: 540px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
+                    <div style="background-color: #0F766E; padding: 20px 28px; color: #ffffff;">
+                        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.85; font-weight: 700;">MentorLog OJT Management</div>
+                        <h2 style="margin: 6px 0 0; font-size: 20px; font-weight: 800;">${opts.heading}</h2>
+                    </div>
+                    <div style="padding: 26px 28px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+                        ${opts.recipientName ? `<p style="margin-top: 0;">Hello <strong>${opts.recipientName}</strong>,</p>` : ''}
+                        ${opts.bodyHtml}
+                        ${ctaBlock}
+                        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0 14px;" />
+                        <p style="font-size: 11px; color: #94a3b8; margin: 0;">
+                            Sent automatically by MentorLog Internship Management Platform.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        await transporter.sendMail({
+            from: fromHeader,
+            to: opts.to,
+            subject: opts.subject,
+            html: htmlContent
+        });
+        return true;
+    } catch (error) {
+        console.error('❌ [Mailer Notification Error]:', error);
+        return false;
+    }
+};
