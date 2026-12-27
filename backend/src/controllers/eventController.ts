@@ -1,15 +1,23 @@
 // backend/src/controllers/eventController.ts
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import db from '../config/db';
-import { ResultSetHeader } from 'mysql2';
-/**
- * POST: Create a new event
- */
-export const addEvent = async (req: Request, res: Response) => {
-    const { title, description, location, start_time, end_time, user_id } = req.body;
+import { AuthRequest } from '../middleware/authMiddleware';
 
-    if (!user_id || !title) {
-        return res.status(400).json({ success: false, message: "Missing user_id or title" });
+/**
+ * POST: Create a new event (strictly bound to JWT user unless admin assigns to another user)
+ */
+export const addEvent = async (req: AuthRequest, res: Response) => {
+    const authUser = req.user;
+    if (!authUser) return res.status(401).json({ success: false, message: 'Unauthorized' });
+
+    const { title, description, location, start_time, end_time } = req.body;
+    const targetUserId =
+        authUser.role === 'admin' && req.body.user_id
+            ? Number(req.body.user_id)
+            : Number(authUser.id);
+
+    if (!title?.trim()) {
+        return res.status(400).json({ success: false, message: 'Missing event title' });
     }
 
     try {
@@ -19,219 +27,132 @@ export const addEvent = async (req: Request, res: Response) => {
         `;
 
         await db.execute(query, [
-            user_id, 
-            title, 
-            description || '', 
-            location || '', 
-            start_time, 
-            end_time || start_time 
-        ] as any); // Use 'as any' to satisfy TS overload check
-        
-        return res.status(201).json({ success: true, message: "Event created" });
+            targetUserId,
+            title.trim(),
+            description || '',
+            location || '',
+            start_time,
+            end_time || start_time,
+        ] as any);
+
+        return res.status(201).json({ success: true, message: 'Event created' });
     } catch (error) {
-        console.error("Database Error (Add):", error);
-        return res.status(500).json({ success: false, error: "Internal Server Error" });
+        console.error('Database Error (Add):', error);
+        return res.status(500).json({ success: false, error: 'Internal Server Error' });
     }
 };
 
 /**
- * GET: Fetch events ONLY for the logged-in user
+ * GET: Fetch events strictly for the logged-in user (or requested user if admin)
  */
-export const getEvents = async (req: Request, res: Response) => {
-    const { user_id } = req.query; 
+export const getEvents = async (req: AuthRequest, res: Response) => {
+    const authUser = req.user;
+    if (!authUser) return res.status(401).json({ success: false, message: 'Unauthorized' });
 
-    if (!user_id) {
-        return res.status(400).json({ success: false, message: "user_id is required" });
-    }
+    const targetUserId =
+        authUser.role === 'admin' && req.query.user_id
+            ? Number(req.query.user_id)
+            : Number(authUser.id);
 
     try {
         const query = 'SELECT * FROM events WHERE user_id = ? ORDER BY start_time ASC';
-        const [rows] = await db.execute(query, [user_id] as any);
+        const [rows] = await db.execute(query, [targetUserId] as any);
         return res.status(200).json(rows);
     } catch (error) {
-        console.error("Fetch Error:", error);
+        console.error('Fetch Error:', error);
         return res.status(500).json({ success: false, error: 'Failed to fetch events' });
     }
 };
 
 /**
- * PUT: Update an existing event (Owner check included)
+ * PUT: Update an existing event (enforces JWT ownership for non-admins)
  */
-export const updateEvent = async (req: Request, res: Response) => {
-    const { id } = req.params; 
-    const { title, description, location, start_time, end_time, user_id } = req.body;
+export const updateEvent = async (req: AuthRequest, res: Response) => {
+    const authUser = req.user;
+    if (!authUser) return res.status(401).json({ success: false, message: 'Unauthorized' });
 
-    if (!user_id) return res.status(400).json({ success: false, message: "User ID missing" });
+    const { id } = req.params;
+    const { title, description, location, start_time, end_time } = req.body;
 
     try {
-        const query = `
-            UPDATE events 
-            SET title = ?, description = ?, location = ?, start_time = ?, end_time = ? 
-            WHERE id = ? AND user_id = ?
-        `;
-        
-        const [result]: any = await db.execute(query, [
-            title, 
-            description || '', 
-            location || '', 
-            start_time, 
-            end_time || start_time, 
-            id, 
-            user_id 
-        ] as any);
+        const [result]: any =
+            authUser.role === 'admin'
+                ? await db.execute(
+                    `UPDATE events SET title = ?, description = ?, location = ?, start_time = ?, end_time = ? WHERE id = ?`,
+                    [title, description || '', location || '', start_time, end_time || start_time, id] as any
+                )
+                : await db.execute(
+                    `UPDATE events SET title = ?, description = ?, location = ?, start_time = ?, end_time = ? WHERE id = ? AND user_id = ?`,
+                    [title, description || '', location || '', start_time, end_time || start_time, id, authUser.id] as any
+                );
 
         if (result.affectedRows === 0) {
-            return res.status(404).json({ success: false, message: "Not found or permission denied" });
+            return res.status(404).json({ success: false, message: 'Not found or permission denied' });
         }
-        return res.status(200).json({ success: true, message: "Updated successfully" });
+        return res.status(200).json({ success: true, message: 'Updated successfully' });
     } catch (error) {
-        console.error("Update Error:", error);
-        return res.status(500).json({ success: false, message: "Internal Server Error" });
+        console.error('Update Error:', error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error' });
     }
 };
 
 /**
- * DELETE: Remove an event (Owner check included)
+ * DELETE: Remove an event (enforces JWT ownership for non-admins)
  */
-export const deleteEvent = async (req: Request, res: Response) => {
+export const deleteEvent = async (req: AuthRequest, res: Response) => {
+    const authUser = req.user;
+    if (!authUser) return res.status(401).json({ success: false, message: 'Unauthorized' });
+
     const { id } = req.params;
-    
-    // If you are NOT using JWT, you'd usually pass user_id in the query 
-    // or body. For now, let's make it robust to avoid TS errors.
-    const user_id = req.query.user_id as string | undefined; 
 
     try {
-        let query: string;
-        let params: any[];
-
-        if (user_id) {
-            // Option A: Secure delete (checks if user owns the event)
-            query = 'DELETE FROM events WHERE id = ? AND user_id = ?';
-            params = [id, user_id];
-        } else {
-            // Option B: Direct delete (Admin style)
-            // Use this if your frontend isn't sending user_id in the DELETE request
-            query = 'DELETE FROM events WHERE id = ?';
-            params = [id];
-        }
-
-        // We cast to ResultSetHeader to get access to .affectedRows without 'any'
-        const [result] = await db.execute<ResultSetHeader>(query, params);
+        const [result]: any =
+            authUser.role === 'admin'
+                ? await db.execute('DELETE FROM events WHERE id = ?', [id])
+                : await db.execute('DELETE FROM events WHERE id = ? AND user_id = ?', [id, authUser.id]);
 
         if (result.affectedRows === 0) {
-            return res.status(404).json({ 
-                success: false, 
-                message: "Event not found or unauthorized" 
-            });
+            return res.status(404).json({ success: false, message: 'Event not found or unauthorized' });
         }
 
-        return res.status(200).json({ 
-            success: true, 
-            message: "Deleted successfully" 
-        });
-
+        return res.status(200).json({ success: true, message: 'Deleted successfully' });
     } catch (error: unknown) {
-        console.error("Delete Error:", error);
-        return res.status(500).json({ 
-            success: false, 
-            message: "Internal Server Error" 
-        });
+        console.error('Delete Error:', error);
+        return res.status(500).json({ success: false, message: 'Internal Server Error' });
     }
 };
 
 /**
- * 
- * These functions are for fetching events specific to a Student user, which is useful for the Studentcalendar view.
- * /
-
-/**
- * GET: Fetch events for a specific user
- * Path: /api/events/user/:userId
+ * GET: Fetch events for a specific user (non-admins restricted strictly to their own JWT user ID)
  */
-export const getUserEvents = async (req: Request, res: Response) => {
-    const { userId } = req.params;
+export const getUserEvents = async (req: AuthRequest, res: Response) => {
+    const authUser = req.user;
+    if (!authUser) return res.status(401).json({ success: false, message: 'Unauthorized' });
+
+    const targetUserId =
+        authUser.role === 'admin' && req.params.userId
+            ? Number(req.params.userId)
+            : Number(authUser.id);
 
     try {
-        const query = "SELECT * FROM events WHERE user_id = ? ORDER BY start_time ASC";
-        
-        // Use await db.execute to match the rest of your file
-        const [rows] = await db.execute(query, [userId]);
-
+        const [rows] = await db.execute('SELECT * FROM events WHERE user_id = ? ORDER BY start_time ASC', [targetUserId]);
         return res.status(200).json(rows);
-        
     } catch (error: any) {
-        console.error("Fetch User Events Error:", error);
-        return res.status(500).json({ 
-            success: false, 
-            error: error.message || 'Failed to fetch user events' 
-        });
+        console.error('Fetch User Events Error:', error);
+        return res.status(500).json({ success: false, error: error.message || 'Failed to fetch user events' });
     }
 };
 
 /**
- * PUT: Update a specific student's event
- * Ensures the student owns the event before updating
- * Path: /api/events/user/update/:id
+ * PUT: Update a specific student's event (JWT owner check enforced)
  */
-export const updateUserEvent = async (req: Request, res: Response) => {
-    const { id } = req.params;
-    const { title, description, location, start_time, end_time, user_id } = req.body;
-
-    if (!user_id) {
-        return res.status(400).json({ success: false, message: "User identity missing." });
-    }
-
-    try {
-        const query = `
-            UPDATE events 
-            SET title = ?, description = ?, location = ?, start_time = ?, end_time = ? 
-            WHERE id = ? AND user_id = ?
-        `;
-
-        const [result]: any = await db.execute(query, [
-            title,
-            description || '',
-            location || '',
-            start_time,
-            end_time || start_time,
-            id,
-            user_id
-        ]);
-
-        if (result.affectedRows === 0) {
-            return res.status(404).json({ 
-                success: false, 
-                message: "Event not found or you do not have permission to edit it." 
-            });
-        }
-
-        return res.status(200).json({ success: true, message: "Your event was updated." });
-
-    } catch (error) {
-        console.error("Student Update Error:", error);
-        return res.status(500).json({ success: false, message: "Internal Server Error" });
-    }
+export const updateUserEvent = async (req: AuthRequest, res: Response) => {
+    return updateEvent(req, res);
 };
 
 /**
- * DELETE: Remove a specific student's event
- * Ensures the student owns the event before deleting
- * Path: /api/events/user/delete/:id/:userId
+ * DELETE: Remove a specific student's event (JWT owner check enforced)
  */
-// Example for deleteUserEvent
-export const deleteUserEvent = async (req: Request, res: Response) => {
-    const { id, userId } = req.params;
-
-    try {
-        const query = 'DELETE FROM events WHERE id = ? AND user_id = ?';
-        // ONLY 2 arguments: the query and the array
-        const [result]: any = await db.execute(query, [id, userId]); 
-
-        if (result.affectedRows === 0) {
-            return res.status(404).json({ success: false, message: "Not found or no permission." });
-        }
-        return res.status(200).json({ success: true, message: "Deleted." });
-    } catch (error) {
-        return res.status(500).json({ success: false, message: "Server Error" });
-    }
+export const deleteUserEvent = async (req: AuthRequest, res: Response) => {
+    return deleteEvent(req, res);
 };
