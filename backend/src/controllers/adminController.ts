@@ -3,7 +3,11 @@ import bcrypt from 'bcryptjs';
 import db from '../config/db';
 import { logAction } from '../utils/logger';
 import pool from '../config/db';
-import { invalidateServerSettingsCache } from '../utils/systemSettings';
+import {
+    invalidateServerSettingsCache,
+    getAuthoritativeSystemSettings,
+    resolveRequiredHoursForCourse,
+} from '../utils/systemSettings';
 
 /**
  * 1. FETCH ALL USERS
@@ -101,7 +105,9 @@ export const updateStudent = async (req: Request, res: Response) => {
         emergency_contact_name,
         emergency_contact_relationship,
         emergency_contact_phone,
-        emergency_contact_address
+        emergency_contact_address,
+        ojt_batch,
+        is_archived
     } = req.body;
 
     try {
@@ -139,7 +145,9 @@ export const updateStudent = async (req: Request, res: Response) => {
                  emergency_contact_name = COALESCE(?, emergency_contact_name),
                  emergency_contact_relationship = COALESCE(?, emergency_contact_relationship),
                  emergency_contact_phone = COALESCE(?, emergency_contact_phone),
-                 emergency_contact_address = COALESCE(?, emergency_contact_address)
+                 emergency_contact_address = COALESCE(?, emergency_contact_address),
+                 ojt_batch = COALESCE(?, ojt_batch),
+                 is_archived = COALESCE(?, is_archived)
              WHERE id = ? AND role = "student"`,
             [
                 computedFullName || null,
@@ -170,6 +178,8 @@ export const updateStudent = async (req: Request, res: Response) => {
                 emergency_contact_relationship !== undefined ? emergency_contact_relationship : null,
                 emergency_contact_phone !== undefined ? emergency_contact_phone : null,
                 emergency_contact_address !== undefined ? emergency_contact_address : null,
+                ojt_batch !== undefined ? ojt_batch : null,
+                is_archived !== undefined ? Boolean(is_archived) : null,
                 id
             ]
         );
@@ -277,6 +287,7 @@ export const createStudent = async (req: Request, res: Response) => {
         year_level,
         it_position,
         ojt_hours_required,
+        ojt_batch,
         phone,
         supervisor_name,
     } = req.body;
@@ -304,12 +315,20 @@ export const createStudent = async (req: Request, res: Response) => {
         const middleName = parts.length > 2 ? parts.slice(1, -1).join(' ') : null;
         const finalId = student_id || id_number || `INT-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
 
+        const serverSettings = await getAuthoritativeSystemSettings();
+        const finalCourse = course || 'BS Information Technology';
+        const resolvedHours =
+            ojt_hours_required !== undefined && Number(ojt_hours_required) > 0
+                ? Number(ojt_hours_required)
+                : resolveRequiredHoursForCourse(finalCourse, serverSettings);
+        const finalBatch = (ojt_batch && String(ojt_batch).trim()) || serverSettings.defaultOjtBatch;
+
         const [result]: any = await db.execute(
             `INSERT INTO users (
                 first_name, middle_name, last_name, full_name, email, password,
                 student_id, id_number, school_name, course, year_level, it_position,
-                ojt_hours_required, phone, supervisor_name, role
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                ojt_hours_required, ojt_batch, is_archived, phone, supervisor_name, role
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 firstName,
                 middleName,
@@ -320,10 +339,12 @@ export const createStudent = async (req: Request, res: Response) => {
                 finalId,
                 finalId,
                 school_name || null,
-                course || 'BS Information Technology',
+                finalCourse,
                 year_level || '4th Year',
                 it_position || 'Software Engineer / Developer',
-                Number(ojt_hours_required) || 600,
+                resolvedHours,
+                finalBatch,
+                false,
                 phone || null,
                 supervisor_name || null,
                 'student',
@@ -406,5 +427,240 @@ export const updateSystemSettings = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Update System Settings Error:', error);
         res.status(500).json({ success: false, message: 'Failed to persist system settings.' });
+    }
+};
+
+/**
+ * 11. BULK CSV IMPORT STUDENTS (ADMIN)
+ * POST: /api/admin/students/bulk-import
+ */
+export const bulkImportStudents = async (req: Request, res: Response) => {
+    const { students, defaultBatch, defaultPassword } = req.body;
+    if (!Array.isArray(students) || students.length === 0) {
+        return res.status(400).json({ success: false, message: 'Please provide at least one student row to import.' });
+    }
+
+    try {
+        const serverSettings = await getAuthoritativeSystemSettings();
+        const fallbackBatch = (defaultBatch && String(defaultBatch).trim()) || serverSettings.defaultOjtBatch;
+        const fallbackPassword = (defaultPassword && String(defaultPassword).trim()) || 'MentorLog2026!';
+        const defaultHashed = await bcrypt.hash(fallbackPassword, 10);
+
+        let createdCount = 0;
+        let skippedCount = 0;
+        const errors: string[] = [];
+
+        for (let i = 0; i < students.length; i++) {
+            const row = students[i] || {};
+            const fullName = String(row.full_name || row.name || '').trim();
+            const email = String(row.email || '').trim().toLowerCase();
+
+            if (!fullName || !email || !email.includes('@')) {
+                skippedCount++;
+                errors.push(`Row ${i + 1}: Missing valid full_name or email.`);
+                continue;
+            }
+
+            const [existing]: any = await db.execute('SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1', [email]);
+            if (existing && existing.length > 0) {
+                skippedCount++;
+                errors.push(`Row ${i + 1} (${email}): Email already registered.`);
+                continue;
+            }
+
+            const course = String(row.course || 'BS Information Technology').trim();
+            const explicitHours = Number(row.ojt_hours_required || row.required_hours || 0);
+            const requiredHours =
+                explicitHours > 0 ? explicitHours : resolveRequiredHoursForCourse(course, serverSettings);
+            const batch = String(row.ojt_batch || row.batch || fallbackBatch).trim();
+            const rowPass = row.password ? await bcrypt.hash(String(row.password), 10) : defaultHashed;
+
+            const parts = fullName.split(/\s+/);
+            const firstName = parts[0] || fullName;
+            const lastName = parts.length > 1 ? parts[parts.length - 1] : '';
+            const middleName = parts.length > 2 ? parts.slice(1, -1).join(' ') : null;
+            const studentId =
+                String(row.student_id || row.id_number || '').trim() ||
+                `INT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+            await db.execute(
+                `INSERT INTO users (
+                    first_name, middle_name, last_name, full_name, email, password,
+                    student_id, id_number, school_name, course, year_level, it_position,
+                    ojt_hours_required, ojt_batch, is_archived, phone, supervisor_name, supervisor_email, role
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                    firstName,
+                    middleName,
+                    lastName,
+                    fullName,
+                    email,
+                    rowPass,
+                    studentId,
+                    studentId,
+                    row.school_name || null,
+                    course,
+                    row.year_level || '4th Year',
+                    row.it_position || 'Software Engineer / Developer',
+                    requiredHours,
+                    batch,
+                    false,
+                    row.phone || null,
+                    row.supervisor_name || null,
+                    row.supervisor_email || null,
+                    'student',
+                ]
+            );
+            createdCount++;
+        }
+
+        await logAction(
+            (req as any).user?.id,
+            'CREATE',
+            'Student Management',
+            `Bulk imported ${createdCount} OJT interns (${skippedCount} skipped) into batch "${fallbackBatch}"`
+        );
+
+        res.status(200).json({
+            success: true,
+            createdCount,
+            skippedCount,
+            errors: errors.slice(0, 15),
+            message: `Imported ${createdCount} intern${createdCount === 1 ? '' : 's'}${skippedCount > 0 ? ` (${skippedCount} skipped)` : ''}.`,
+        });
+    } catch (error) {
+        console.error('Bulk Import Students Error:', error);
+        res.status(500).json({ success: false, message: 'Failed to bulk import students.' });
+    }
+};
+
+/**
+ * 12. ARCHIVE / UNARCHIVE STUDENTS OR AN ENTIRE COHORT BATCH (ADMIN)
+ * POST: /api/admin/students/archive
+ */
+export const archiveStudents = async (req: Request, res: Response) => {
+    const { studentIds, batch, archived } = req.body;
+    const isArchivedFlag = Boolean(archived);
+
+    try {
+        if (batch && String(batch).trim()) {
+            await db.execute(
+                `UPDATE users SET is_archived = ? WHERE LOWER(role) = 'student' AND ojt_batch = ?`,
+                [isArchivedFlag, String(batch).trim()]
+            );
+            await logAction(
+                (req as any).user?.id,
+                'UPDATE',
+                'Cohort Archive',
+                `${isArchivedFlag ? 'Archived' : 'Restored'} cohort batch: ${batch}`
+            );
+            return res.json({
+                success: true,
+                message: `Batch "${batch}" has been ${isArchivedFlag ? 'archived' : 'restored to active'}.`,
+            });
+        }
+
+        if (Array.isArray(studentIds) && studentIds.length > 0) {
+            for (const sid of studentIds) {
+                await db.execute(
+                    `UPDATE users SET is_archived = ? WHERE id = ? AND LOWER(role) = 'student'`,
+                    [isArchivedFlag, Number(sid)]
+                );
+            }
+            await logAction(
+                (req as any).user?.id,
+                'UPDATE',
+                'Cohort Archive',
+                `${isArchivedFlag ? 'Archived' : 'Restored'} ${studentIds.length} intern(s)`
+            );
+            return res.json({
+                success: true,
+                message: `${studentIds.length} intern${studentIds.length > 1 ? 's' : ''} ${isArchivedFlag ? 'archived' : 'restored'}.`,
+            });
+        }
+
+        return res.status(400).json({ success: false, message: 'Provide studentIds or a batch name.' });
+    } catch (error) {
+        console.error('Archive Students Error:', error);
+        res.status(500).json({ success: false, message: 'Failed to update archive status.' });
+    }
+};
+
+/**
+ * 13. COMPLETE OJT CLEARANCE PACK DATA (STUDENT SELF OR ADMIN)
+ * GET: /api/admin/clearance-pack/mine  OR  /api/admin/clearance-pack/:studentId
+ */
+export const getClearancePackData = async (req: Request, res: Response) => {
+    try {
+        const authUser = (req as any).user;
+        const paramId = req.params.studentId;
+        const targetStudentId =
+            paramId && paramId !== 'mine' && authUser?.role === 'admin'
+                ? Number(paramId)
+                : Number(authUser?.id);
+
+        if (!targetStudentId) {
+            return res.status(400).json({ success: false, message: 'Invalid student target.' });
+        }
+
+        const [uRows]: any = await db.execute('SELECT * FROM users WHERE id = ? LIMIT 1', [targetStudentId]);
+        if (!uRows || uRows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Student not found.' });
+        }
+        const student = { ...uRows[0] };
+        delete student.password;
+
+        const [attendanceRows]: any = await db.execute(
+            `SELECT id, date, clock_in, clock_out, status, total_hours, approval_status
+             FROM attendance WHERE user_id = ? ORDER BY date ASC`,
+            [targetStudentId]
+        );
+
+        const [journalRows]: any = await db.execute(
+            `SELECT id, week_number, start_date, end_date, total_hours_rendered, tasks_completed,
+                    skills_acquired, challenges_and_solutions, status, mentor_feedback, mentor_rating, reviewed_at
+             FROM weekly_journals WHERE student_id = ? ORDER BY week_number ASC`,
+            [targetStudentId]
+        );
+
+        const [evalRows]: any = await db.execute(
+            `SELECT * FROM evaluations WHERE student_id = ? ORDER BY created_at DESC`,
+            [targetStudentId]
+        );
+
+        const [docRows]: any = await db.execute(
+            `SELECT id, document_type, status, original_name, submitted_at
+             FROM document_submissions WHERE student_id = ? ORDER BY submitted_at DESC`,
+            [targetStudentId]
+        );
+
+        const [signoffRows]: any = await db.execute(
+            `SELECT id, supervisor_name, signed_by_name, signed_designation, signature_data, remarks, evaluation_rating, status, signed_at
+             FROM supervisor_signoff_links WHERE student_id = ? AND status = 'Signed' ORDER BY signed_at DESC LIMIT 3`,
+            [targetStudentId]
+        );
+
+        const approvedLogs = (attendanceRows || []).filter(
+            (a: any) => !a.approval_status || a.approval_status === 'Approved'
+        );
+        const totalHours = approvedLogs.reduce((sum: number, l: any) => sum + (Number(l.total_hours) || 0), 0);
+
+        res.json({
+            success: true,
+            data: {
+                student,
+                totalHours: Number(totalHours.toFixed(2)),
+                requiredHours: Number(student.ojt_hours_required) || 400,
+                attendance: attendanceRows || [],
+                journals: journalRows || [],
+                evaluations: evalRows || [],
+                documents: docRows || [],
+                supervisorSignOffs: signoffRows || [],
+                generatedAt: new Date().toISOString(),
+            },
+        });
+    } catch (error) {
+        console.error('Get Clearance Pack Error:', error);
+        res.status(500).json({ success: false, message: 'Failed to compile OJT clearance pack.' });
     }
 };
