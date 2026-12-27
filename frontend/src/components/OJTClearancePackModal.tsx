@@ -45,6 +45,10 @@ export const OJTClearancePackModal: React.FC<OJTClearancePackModalProps> = ({
 
     useEffect(() => {
         if (!isOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', onKeyDown);
         setLoading(true);
         setError(null);
         const endpoint = studentId === 'mine' ? '/admin/clearance-pack/mine' : `/admin/clearance-pack/${studentId}`;
@@ -52,7 +56,8 @@ export const OJTClearancePackModal: React.FC<OJTClearancePackModalProps> = ({
             .then((res) => setData(res.data?.data || null))
             .catch((err) => setError(err.response?.data?.message || 'Failed to load clearance pack data.'))
             .finally(() => setLoading(false));
-    }, [isOpen, studentId]);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, studentId, onClose]);
 
     if (!isOpen) return null;
 
