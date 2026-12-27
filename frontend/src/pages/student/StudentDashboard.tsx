@@ -79,7 +79,14 @@ const StudentDashboard = () => {
     const [isGradeSheetOpen, setIsGradeSheetOpen] = useState(false);
     const [isClearanceOpen, setIsClearanceOpen] = useState(false);
     const [isMagicLinkOpen, setIsMagicLinkOpen] = useState(false);
-    const [studentTab, setStudentTab] = useState<'today' | 'progress' | 'history' | 'all'>('today');
+    const [studentTab, setStudentTab] = useState<'today' | 'progress' | 'history' | 'all'>(() => {
+        const saved = localStorage.getItem('mentorlog_student_dashboard_tab');
+        return saved === 'today' || saved === 'progress' || saved === 'history' || saved === 'all' ? saved : 'today';
+    });
+
+    useEffect(() => {
+        localStorage.setItem('mentorlog_student_dashboard_tab', studentTab);
+    }, [studentTab]);
     const [studentProfile, setStudentProfile] = useState<any>(null);
     const [isReasonModalOpen, setIsReasonModalOpen] = useState(false);
     const [overtimeReason, setOvertimeReason] = useState('');
@@ -290,7 +297,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
         return {
             allowed: false,
             isWeekendRest: true,
-            reason: "It's weekend â€” spend your time with your family and get rest!"
+            reason: "It's weekend — spend your time with your family and get rest!"
         };
     }
 
@@ -358,7 +365,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                     const isLate = response.data.status === 'Late';
                     setToast({ 
                         message: isLate 
-                            ? `Shift started! (Marked as Late Arrival â€” Clocked in after 8:00 AM)` 
+                            ? `Shift started! (Marked as Late Arrival — Clocked in after 8:00 AM)` 
                             : "Shift started! (On-Time Present)", 
                         type: isLate ? 'warning' : 'success' 
                     });
@@ -567,7 +574,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                         ) : !isClockedIn && isWithinShiftHours(adminSettings.shiftStart, adminSettings.shiftEnd).isWeekendRest ? (
                             <>
                                 <Clock className="w-4 h-4 text-amber-500" />
-                                <span>It's weekend â€” spend your time with your family and get rest!</span>
+                                <span>It's weekend — spend your time with your family and get rest!</span>
                             </>
                         ) : !isClockedIn && !isWithinShiftHours(adminSettings.shiftStart, adminSettings.shiftEnd).allowed ? (
                             <>
@@ -612,15 +619,15 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                                 <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-white/90">
                                     {hasAcceptedExtension 
-                                        ? 'Extended Shift (Overtime â€” Max 6:30 PM)'
+                                        ? 'Extended Shift (Overtime — Max 6:30 PM)'
                                         : activeLogItem.status === 'Late' 
-                                            ? 'Active Shift (Marked as Late Arrival â€” Clocked in after 8:30 AM)' 
-                                            : 'Active Shift (On-Time Present â€” Grace period 7:30 AM - 8:30 AM)'
+                                            ? 'Active Shift (Marked as Late Arrival — Clocked in after 8:30 AM)' 
+                                            : 'Active Shift (On-Time Present — Grace period 7:30 AM - 8:30 AM)'
                                     }
                                 </span>
                             </div>
                             <h2 className="text-lg font-bold tracking-tight mt-0.5">
-                                Shift In Progress â€” Clocked In at {activeLogItem.clock_in}
+                                Shift In Progress — Clocked In at {activeLogItem.clock_in}
                             </h2>
                         </div>
                     </div>
