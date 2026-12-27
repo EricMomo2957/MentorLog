@@ -233,7 +233,7 @@ const ManageSubmission = () => {
     const docTypeCounts: Record<string, number> = {};
     submissions.forEach(s => {
         const key = (s.document_type || 'Other').trim();
-        const shortKey = key.length > 16 ? key.slice(0, 16) + 'â€¦' : key;
+        const shortKey = key.length > 16 ? key.slice(0, 16) + '...' : key;
         docTypeCounts[shortKey] = (docTypeCounts[shortKey] || 0) + 1;
     });
     const docTypeBarData = Object.entries(docTypeCounts)
@@ -645,7 +645,7 @@ const ManageSubmission = () => {
                                         />
                                     ) : (
                                         <div className="p-4 text-center text-[11px] text-slate-500">
-                                            Inline preview unavailable for this file format â€” click <strong>Open Full Tab</strong> to view.
+                                            Inline preview unavailable for this file format — click <strong>Open Full Tab</strong> to view.
                                         </div>
                                     )}
                                 </div>
