@@ -13,6 +13,7 @@ const Register = lazy(() => import('./pages/Register'));
 const Login = lazy(() => import('./pages/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const PortalSelection = lazy(() => import('./pages/PortalSelection'));
+const SupervisorSignOff = lazy(() => import('./pages/SupervisorSignOff'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // Admin Pages
@@ -130,6 +131,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/supervisor-signoff/:token" element={<SupervisorSignOff />} />
 
           {/* --- Admin Protected Routes --- */}
           {[
