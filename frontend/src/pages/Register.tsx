@@ -172,6 +172,11 @@ const Register = () => {
         setError('');
         setSuccessMsg('');
 
+        if (formData.password.length < 6) {
+            setError('Password must be at least 6 characters long.');
+            return;
+        }
+
         if (formData.password !== confirmPassword) {
             setError('Passwords do not match. Please verify your password.');
             return;
@@ -182,11 +187,15 @@ const Register = () => {
             return;
         }
 
+        const cleanEmail = formData.email.trim().toLowerCase();
+        setFormData((prev) => ({ ...prev, email: cleanEmail }));
+
         setLoading(true);
         const fullName = `${formData.first_name} ${formData.middle_name ? formData.middle_name + ' ' : ''}${formData.last_name}`.trim();
 
         const payload = {
             ...formData,
+            email: cleanEmail,
             full_name: fullName,
             student_id: formData.id_number || undefined,
         };
@@ -261,7 +270,7 @@ const Register = () => {
         setVerifyLoading(true);
         try {
             const response = await api.post('/auth/verify-otp', {
-                email: formData.email,
+                email: formData.email.trim().toLowerCase(),
                 otpCode,
             });
             if (response.data?.success || response.status === 201) {
@@ -281,7 +290,7 @@ const Register = () => {
         setResendLoading(true);
 
         try {
-            const response = await api.post('/auth/resend-otp', { email: formData.email });
+            const response = await api.post('/auth/resend-otp', { email: formData.email.trim().toLowerCase() });
             if (response.data?.success) {
                 if (response.data.devOtp) {
                     setDevOtp(response.data.devOtp);
