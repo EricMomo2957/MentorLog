@@ -6,6 +6,7 @@
     "dev": "nodemon --watch \"src/**/*.ts\" --exec \"ts-node\" src/app.ts",
     "start": "node dist/app.js",
     "build": "tsc",
+    "test": "node -r ts-node/register --test tests/core.test.ts",
     "seed": "ts-node src/config/seed.ts",
     "export:seeds": "ts-node src/config/export_seeds.ts"
   },
@@ -18,7 +19,6 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.1.1",
-    "mysql": "^2.18.1",
     "mysql2": "^3.11.5",
     "nodemailer": "^9.0.5",
     "pg": "^8.23.0"
@@ -29,7 +29,6 @@
     "@types/express": "^5.0.0",
     "@types/jsonwebtoken": "^9.0.8",
     "@types/multer": "^2.1.0",
-    "@types/mysql": "^2.15.27",
     "@types/node": "^22.13.1",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.23.1",
