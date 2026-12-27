@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { getAdminSettings } from '../../pages/admin/AdminSettings';
 import { Upload, Download, X, CheckCircle2, AlertCircle, FileSpreadsheet, Loader2 } from 'lucide-react';
@@ -54,6 +54,15 @@ export const BulkImportStudentsModal: React.FC<BulkImportStudentsModalProps> = (
     const [submitting, setSubmitting] = useState(false);
     const [result, setResult] = useState<{ createdCount: number; skippedCount: number; errors: string[] } | null>(null);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, onClose]);
 
     if (!isOpen) return null;
 
