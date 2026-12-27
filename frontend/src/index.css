@@ -606,14 +606,35 @@ html.dark .recharts-legend-item-text {
   color: #94a3b8 !important;
 }
 
-/* Preserve crisp white paper inside printable Form 48 DTR sheets */
+/* Preserve crisp white paper inside all printable OJT documents (DTR, Grade Sheet, Certificates, Clearance Pack) */
 html.dark #dtr-print-area,
-html.dark #dtr-print-area * {
+html.dark #printable-certificate,
+html.dark .print-safe-paper {
+  background-color: #ffffff !important;
   color: #0f172a !important;
+  border-color: #cbd5e1 !important;
 }
 
-html.dark #dtr-print-area {
+html.dark #dtr-print-area *,
+html.dark #printable-certificate *,
+html.dark .print-safe-paper * {
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.dark #dtr-print-area .bg-white,
+html.dark #printable-certificate .bg-white,
+html.dark .print-safe-paper .bg-white {
   background-color: #ffffff !important;
+}
+
+html.dark #dtr-print-area .bg-slate-50,
+html.dark #dtr-print-area .bg-slate-100,
+html.dark #printable-certificate .bg-slate-50,
+html.dark #printable-certificate .bg-slate-100,
+html.dark .print-safe-paper .bg-slate-50,
+html.dark .print-safe-paper .bg-slate-100 {
+  background-color: #f8fafc !important;
 }
 
 /* Soft glare reduction for bright light-mode marketing thumbnails in Dark Mode */
