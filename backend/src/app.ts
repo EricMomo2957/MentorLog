@@ -60,7 +60,7 @@ app.use(cors({
     },
     credentials: true
 }));
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
 // 3. Brute-Force Rate Limiter for Auth Routes (30 requests / 15 mins)
 const authLimiter = rateLimit({
@@ -82,6 +82,10 @@ const globalApiLimiter = rateLimit({
 
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/send-otp', authLimiter);
+app.use('/api/auth/verify-otp', authLimiter);
+app.use('/api/auth/resend-otp', authLimiter);
+app.use('/api/auth/forgot-password', authLimiter);
 app.use('/api/', globalApiLimiter);
 
 import { checkDbConnection } from './config/db';
