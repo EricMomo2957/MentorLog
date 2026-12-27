@@ -139,6 +139,7 @@ const AdminDashboard = () => {
     const [chartRange, setChartRange] = useState<'7D' | '30D' | 'ALL'>('ALL');
     const [isLoading, setIsLoading] = useState(false);
     const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
+    const [dashboardTab, setDashboardTab] = useState<'daily' | 'analytics' | 'roster' | 'all'>('daily');
 
     const fetchAllData = useCallback(async () => {
         setIsLoading(true);
@@ -439,84 +440,118 @@ const AdminDashboard = () => {
                 </div>
             </div>
 
-            {/* Primary Analytics Row: Smooth Line Graph + Donut Breakdown (DORA Layout) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <SmoothLineChartCard
-                    className="lg:col-span-8"
-                    title="Attendance Trend"
-                    subtitle="Daily check-in distribution across interns"
-                    data={attendanceTrendData}
-                    xKey="label"
-                    height={250}
-                    series={[
-                        { dataKey: 'Present', name: 'Present', color: '#2563EB' },
-                        { dataKey: 'Late', name: 'Late', color: '#38BDF8' },
-                        { dataKey: 'Absent', name: 'Absent', color: '#F59E0B' },
-                    ]}
-                    emptyText="Attendance trend line will populate as interns log shifts."
-                />
-
-                <DonutBreakdownCard
-                    className="lg:col-span-4"
-                    title="Attendance Breakdown"
-                    subtitle="Overall shift status ratio"
-                    data={attendanceBreakdownData}
-                    centerLabel={presentTotal + lateTotal + absentTotal}
-                    centerCaption="Logs"
-                    height={210}
-                />
-            </div>
-
-            {/* Secondary Analytics Row: Bar Graphs & Module Mix */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <ModernBarChartCard
-                    title="Task Progress Status"
-                    subtitle="Pending, In-Progress, Completed"
-                    data={taskProgressData}
-                    xKey="status"
-                    series={[{ dataKey: 'count', name: 'Tasks', color: '#2563EB' }]}
-                    barColors={['#F59E0B', '#38BDF8', '#10B981']}
-                    height={210}
-                />
-
-                <ModernBarChartCard
-                    title="Service Request Status"
-                    subtitle="Pending, Processing, Accepted, Rejected"
-                    data={requestStatusData}
-                    xKey="status"
-                    series={[{ dataKey: 'count', name: 'Requests', color: '#2563EB' }]}
-                    barColors={['#F59E0B', '#38BDF8', '#10B981', '#F43F5E']}
-                    height={210}
-                />
-
-                <DonutBreakdownCard
-                    title="System Modules Mix"
-                    subtitle="Records across all modules"
-                    data={moduleMixData}
-                    centerCaption="Records"
-                    height={175}
-                />
+            {/* Clean Dashboard View Switcher Tabs (Reduces Scroll Fatigue) */}
+            <div className="bg-white border border-slate-200/85 rounded-2xl p-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-wrap items-center gap-1.5">
+                {[
+                    { key: 'daily', label: 'Daily Operations' },
+                    { key: 'analytics', label: 'Analytics & Charts' },
+                    { key: 'roster', label: 'At-Risk & Intern Hours' },
+                    { key: 'all', label: 'Show All' },
+                ].map((tab) => {
+                    const active = dashboardTab === tab.key;
+                    return (
+                        <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setDashboardTab(tab.key as any)}
+                            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                                active
+                                    ? 'bg-[#0F766E] text-white shadow-xs'
+                                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                            }`}
+                        >
+                            {tab.label}
+                        </button>
+                    );
+                })}
             </div>
 
             {/* Live Daily Operations: Morning Roll-Call Board + 1-Click Nudge, Intern Standup Feed & Leave Approvals */}
-            <AdminDailyOpsPanel onDataChanged={fetchAllData} />
+            {(dashboardTab === 'daily' || dashboardTab === 'all') && (
+                <AdminDailyOpsPanel onDataChanged={fetchAllData} />
+            )}
 
-            {/* Actionable MentorLog Report Suite: Multi-Color Pie Charts, Program Performance Table, Attention Bars, Alerts & Recent Shift Table */}
-            <DashboardActionableSuite
-                students={studentUsers}
-                logs={logs}
-                documents={documents}
-                pendingTasksCount={
-                    (analyticsStats?.taskDetails?.pending ?? tasks.filter((t) => t.status === 'Pending').length) +
-                    (analyticsStats?.taskDetails?.inProcess ?? tasks.filter((t) => t.status === 'In-Progress').length)
-                }
-                pendingRequestsCount={analyticsStats?.requestDetails?.pending || 0}
-                atRiskCount={analyticsStats?.atRiskStudents?.length || 0}
-                lateCount={lateTotal}
-                absentCount={absentTotal}
-            />
+            {/* Primary Analytics Row: Smooth Line Graph + Donut Breakdown (DORA Layout) */}
+            {(dashboardTab === 'analytics' || dashboardTab === 'all') && (
+                <>
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <SmoothLineChartCard
+                            className="lg:col-span-8"
+                            title="Attendance Trend"
+                            subtitle="Daily check-in distribution across interns"
+                            data={attendanceTrendData}
+                            xKey="label"
+                            height={250}
+                            series={[
+                                { dataKey: 'Present', name: 'Present', color: '#2563EB' },
+                                { dataKey: 'Late', name: 'Late', color: '#38BDF8' },
+                                { dataKey: 'Absent', name: 'Absent', color: '#F59E0B' },
+                            ]}
+                            emptyText="Attendance trend line will populate as interns log shifts."
+                        />
 
-            {/* Early Warning System: At-Risk & Behind-Pace Interns */}
+                        <DonutBreakdownCard
+                            className="lg:col-span-4"
+                            title="Attendance Breakdown"
+                            subtitle="Overall shift status ratio"
+                            data={attendanceBreakdownData}
+                            centerLabel={presentTotal + lateTotal + absentTotal}
+                            centerCaption="Logs"
+                            height={210}
+                        />
+                    </div>
+
+                    {/* Secondary Analytics Row: Bar Graphs & Module Mix */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <ModernBarChartCard
+                            title="Task Progress Status"
+                            subtitle="Pending, In-Progress, Completed"
+                            data={taskProgressData}
+                            xKey="status"
+                            series={[{ dataKey: 'count', name: 'Tasks', color: '#2563EB' }]}
+                            barColors={['#F59E0B', '#38BDF8', '#10B981']}
+                            height={210}
+                        />
+
+                        <ModernBarChartCard
+                            title="Service Request Status"
+                            subtitle="Pending, Processing, Accepted, Rejected"
+                            data={requestStatusData}
+                            xKey="status"
+                            series={[{ dataKey: 'count', name: 'Requests', color: '#2563EB' }]}
+                            barColors={['#F59E0B', '#38BDF8', '#10B981', '#F43F5E']}
+                            height={210}
+                        />
+
+                        <DonutBreakdownCard
+                            title="System Modules Mix"
+                            subtitle="Records across all modules"
+                            data={moduleMixData}
+                            centerCaption="Records"
+                            height={175}
+                        />
+                    </div>
+
+                    {/* Actionable MentorLog Report Suite */}
+                    <DashboardActionableSuite
+                        students={studentUsers}
+                        logs={logs}
+                        documents={documents}
+                        pendingTasksCount={
+                            (analyticsStats?.taskDetails?.pending ?? tasks.filter((t) => t.status === 'Pending').length) +
+                            (analyticsStats?.taskDetails?.inProcess ?? tasks.filter((t) => t.status === 'In-Progress').length)
+                        }
+                        pendingRequestsCount={analyticsStats?.requestDetails?.pending || 0}
+                        atRiskCount={analyticsStats?.atRiskStudents?.length || 0}
+                        lateCount={lateTotal}
+                        absentCount={absentTotal}
+                    />
+                </>
+            )}
+
+            {/* Early Warning System & Intern Hours Roster */}
+            {(dashboardTab === 'roster' || dashboardTab === 'all') && (
+                <>
             {analyticsStats?.atRiskStudents && analyticsStats.atRiskStudents.length > 0 && (
                 <div className="bg-white border border-rose-200/80 rounded-2xl p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
@@ -800,6 +835,8 @@ const AdminDashboard = () => {
                 </div>
                 <TaskFeed tasks={tasks} attendanceLogs={logs} />
             </div>
+                </>
+            )}
         </div>
     );
 };
