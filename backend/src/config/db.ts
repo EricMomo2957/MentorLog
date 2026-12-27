@@ -279,6 +279,23 @@ export const runSchemaMigrations = async (): Promise<void> => {
                     signed_at TIMESTAMP DEFAULT NULL,
                     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+
+                CREATE TABLE IF NOT EXISTS email_verifications (
+                    id SERIAL PRIMARY KEY,
+                    email VARCHAR(255) NOT NULL,
+                    otp_code VARCHAR(10) NOT NULL,
+                    payload TEXT NOT NULL,
+                    expires_at TIMESTAMP NOT NULL,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE TABLE IF NOT EXISTS password_resets (
+                    id SERIAL PRIMARY KEY,
+                    full_name VARCHAR(255) NOT NULL,
+                    email VARCHAR(255) NOT NULL,
+                    status VARCHAR(30) NOT NULL DEFAULT 'pending',
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
             `);
         } else if (mysqlPool) {
             // MySQL column additions (safe alter with try/catch)
@@ -407,6 +424,27 @@ export const runSchemaMigrations = async (): Promise<void> => {
                         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         INDEX (student_id),
                         CONSTRAINT fk_supervisor_signoff_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                `);
+                await mysqlPool!.query(`
+                    CREATE TABLE IF NOT EXISTS email_verifications (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        email VARCHAR(255) NOT NULL,
+                        otp_code VARCHAR(10) NOT NULL,
+                        payload LONGTEXT NOT NULL,
+                        expires_at TIMESTAMP NOT NULL,
+                        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        INDEX (email)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                `);
+                await mysqlPool!.query(`
+                    CREATE TABLE IF NOT EXISTS password_resets (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        full_name VARCHAR(255) NOT NULL,
+                        email VARCHAR(255) NOT NULL,
+                        status VARCHAR(30) NOT NULL DEFAULT 'pending',
+                        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        INDEX (email)
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
                 `);
             } catch (err) {
