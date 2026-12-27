@@ -602,7 +602,7 @@ const StudentSettings: React.FC = () => {
                                         value={settings.currentPassword || ''}
                                         onChange={(e) => setSettings({ ...settings, currentPassword: e.target.value })}
                                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
-                                        placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                                        placeholder="••••••••"
                                     />
                                 </div>
 
@@ -613,7 +613,7 @@ const StudentSettings: React.FC = () => {
                                         value={settings.newPassword || ''}
                                         onChange={(e) => setSettings({ ...settings, newPassword: e.target.value })}
                                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
-                                        placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                                        placeholder="••••••••"
                                     />
                                 </div>
 
@@ -624,7 +624,7 @@ const StudentSettings: React.FC = () => {
                                         value={settings.confirmPassword || ''}
                                         onChange={(e) => setSettings({ ...settings, confirmPassword: e.target.value })}
                                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
-                                        placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                                        placeholder="••••••••"
                                     />
                                 </div>
                             </div>
