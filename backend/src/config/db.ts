@@ -296,6 +296,14 @@ export const runSchemaMigrations = async (): Promise<void> => {
                     status VARCHAR(30) NOT NULL DEFAULT 'pending',
                     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+
+                CREATE INDEX IF NOT EXISTS idx_attendance_user_date ON attendance (user_id, date);
+                CREATE INDEX IF NOT EXISTS idx_daily_work_logs_student_date ON daily_work_logs (student_id, log_date);
+                CREATE INDEX IF NOT EXISTS idx_leave_requests_student_date ON leave_requests (student_id, leave_date);
+                CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications (user_id, is_read);
+                CREATE INDEX IF NOT EXISTS idx_weekly_journals_student_week ON weekly_journals (student_id, week_number);
+                CREATE INDEX IF NOT EXISTS idx_supervisor_signoff_student_status ON supervisor_signoff_links (student_id, status);
+                CREATE INDEX IF NOT EXISTS idx_email_verifications_email ON email_verifications (email);
             `);
         } else if (mysqlPool) {
             // MySQL column additions (safe alter with try/catch)
