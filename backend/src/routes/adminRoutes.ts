@@ -10,7 +10,10 @@ import {
     getAuditLogs,
     updateAdminProfile,
     getSystemSettings,
-    updateSystemSettings
+    updateSystemSettings,
+    bulkImportStudents,
+    archiveStudents,
+    getClearancePackData
 } from '../controllers/adminController';
 
 // Note: Ensure the function names match your adminCodeController.ts
@@ -47,8 +50,16 @@ router.put('/settings', protect, adminOnly, updateSystemSettings);
  */
 router.get('/students', protect, adminOnly, getAllStudents);
 router.post('/students', protect, adminOnly, createStudent);
+router.post('/students/bulk-import', protect, adminOnly, bulkImportStudents);
+router.post('/students/archive', protect, adminOnly, archiveStudents);
 router.put('/students/:id', protect, adminOnly, updateStudent);
 router.delete('/students/:id', protect, adminOnly, deleteStudent);
+
+/**
+ * --- COMPLETE OJT CLEARANCE PACK ---
+ */
+router.get('/clearance-pack/mine', protect, getClearancePackData);
+router.get('/clearance-pack/:studentId', protect, adminOnly, getClearancePackData);
 
 /**
  * --- ADMIN REGISTRATION CODES ---
