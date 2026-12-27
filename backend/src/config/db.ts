@@ -196,6 +196,8 @@ export const runSchemaMigrations = async (): Promise<void> => {
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_contact_relationship VARCHAR(100) DEFAULT NULL;
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_contact_phone VARCHAR(50) DEFAULT NULL;
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_contact_address TEXT DEFAULT NULL;
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS ojt_batch VARCHAR(100) DEFAULT '2nd Sem AY 2025-2026';
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT FALSE;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS feedback TEXT DEFAULT NULL;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT NULL;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS original_name VARCHAR(255) DEFAULT NULL;
@@ -258,6 +260,25 @@ export const runSchemaMigrations = async (): Promise<void> => {
                     data_base64 TEXT NOT NULL,
                     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+
+                CREATE TABLE IF NOT EXISTS supervisor_signoff_links (
+                    id SERIAL PRIMARY KEY,
+                    token VARCHAR(128) UNIQUE NOT NULL,
+                    student_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    created_by INT DEFAULT NULL,
+                    supervisor_name VARCHAR(255) DEFAULT NULL,
+                    supervisor_email VARCHAR(255) DEFAULT NULL,
+                    scope VARCHAR(50) NOT NULL DEFAULT 'all',
+                    status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+                    signed_by_name VARCHAR(255) DEFAULT NULL,
+                    signed_designation VARCHAR(255) DEFAULT NULL,
+                    signature_data TEXT DEFAULT NULL,
+                    remarks TEXT DEFAULT NULL,
+                    evaluation_rating INT DEFAULT NULL,
+                    expires_at TIMESTAMP NOT NULL,
+                    signed_at TIMESTAMP DEFAULT NULL,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
             `);
         } else if (mysqlPool) {
             // MySQL column additions (safe alter with try/catch)
@@ -289,6 +310,8 @@ export const runSchemaMigrations = async (): Promise<void> => {
             await safeAdd('users', 'emergency_contact_relationship VARCHAR(100) DEFAULT NULL');
             await safeAdd('users', 'emergency_contact_phone VARCHAR(50) DEFAULT NULL');
             await safeAdd('users', 'emergency_contact_address TEXT DEFAULT NULL');
+            await safeAdd('users', 'ojt_batch VARCHAR(100) DEFAULT "2nd Sem AY 2025-2026"');
+            await safeAdd('users', 'is_archived TINYINT(1) DEFAULT 0');
             await safeAdd('document_submissions', 'feedback TEXT DEFAULT NULL');
             await safeAdd('document_submissions', 'notes TEXT DEFAULT NULL');
             await safeAdd('document_submissions', 'original_name VARCHAR(255) DEFAULT NULL');
@@ -362,6 +385,28 @@ export const runSchemaMigrations = async (): Promise<void> => {
                         size_bytes INT DEFAULT 0,
                         data_base64 LONGTEXT NOT NULL,
                         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                `);
+                await mysqlPool!.query(`
+                    CREATE TABLE IF NOT EXISTS supervisor_signoff_links (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        token VARCHAR(128) UNIQUE NOT NULL,
+                        student_id INT NOT NULL,
+                        created_by INT DEFAULT NULL,
+                        supervisor_name VARCHAR(255) DEFAULT NULL,
+                        supervisor_email VARCHAR(255) DEFAULT NULL,
+                        scope VARCHAR(50) NOT NULL DEFAULT 'all',
+                        status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+                        signed_by_name VARCHAR(255) DEFAULT NULL,
+                        signed_designation VARCHAR(255) DEFAULT NULL,
+                        signature_data LONGTEXT DEFAULT NULL,
+                        remarks TEXT DEFAULT NULL,
+                        evaluation_rating INT DEFAULT NULL,
+                        expires_at TIMESTAMP NOT NULL,
+                        signed_at TIMESTAMP NULL DEFAULT NULL,
+                        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        INDEX (student_id),
+                        CONSTRAINT fk_supervisor_signoff_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
                 `);
             } catch (err) {
