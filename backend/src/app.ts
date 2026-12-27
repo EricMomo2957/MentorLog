@@ -20,6 +20,7 @@ import notificationRoutes from './routes/notificationRoutes';
 import evaluationRoutes from './routes/evaluationRoutes';
 import journalRoutes from './routes/journalRoutes';
 import dailyRoutes from './routes/dailyRoutes';
+import supervisorRoutes from './routes/supervisorRoutes';
 
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -125,6 +126,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/evaluations', evaluationRoutes);
 app.use('/api/journals', journalRoutes);
 app.use('/api/daily', dailyRoutes);
+app.use('/api/supervisor', supervisorRoutes);
 
 // ==========================================
 // Server Configuration
