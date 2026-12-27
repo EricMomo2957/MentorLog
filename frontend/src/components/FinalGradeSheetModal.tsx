@@ -167,7 +167,7 @@ export const FinalGradeSheetModal = ({
                             <p className="text-xs font-semibold">Computing weighted practicum grade components...</p>
                         </div>
                     ) : data ? (
-                        <div ref={sheetRef} className="bg-white p-8 rounded-xl border border-slate-200 shadow-sm space-y-6 text-slate-800 text-xs">
+                        <div ref={sheetRef} className="print-safe-paper bg-white p-8 rounded-xl border border-slate-200 shadow-sm space-y-6 text-slate-800 text-xs">
                             
                             {/* University Header */}
                             <div className="text-center pb-4 border-b border-slate-200 space-y-1">
