@@ -367,7 +367,7 @@ const ManageAskQuestion = () => {
                                     <div>
                                         <div className="flex items-center gap-2">
                                             <span className="text-xs font-extrabold text-slate-900">{selectedQuestion.student_name}</span>
-                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">â€¢ Inquiry Thread</span>
+                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">• Inquiry Thread</span>
                                         </div>
                                         <h2 className="text-sm font-bold text-slate-700 mt-0.5">{selectedQuestion.subject}</h2>
                                     </div>
