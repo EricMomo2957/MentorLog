@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useToast } from '../ui/ToastProvider';
 import { getAssetUrl } from '../../utils/assetUrl';
+import { OJTClearancePackModal } from '../OJTClearancePackModal';
 import {
     BellRing,
     CalendarOff,
@@ -9,9 +11,14 @@ import {
     Clock,
     Coffee,
     ExternalLink,
+    FolderCheck,
+    GraduationCap,
+    Mail,
     MessageSquareText,
+    Phone,
     RefreshCw,
     Send,
+    User,
     Users,
     X,
 } from 'lucide-react';
@@ -20,8 +27,12 @@ interface RollCallIntern {
     id: number;
     full_name: string;
     email: string;
+    phone?: string;
     student_id?: string;
     course?: string;
+    ojt_batch?: string;
+    ojt_hours_required?: number;
+    supervisor_name?: string;
     profile_pic?: string;
     clock_in?: string;
     clock_out?: string | null;
@@ -29,6 +40,7 @@ interface RollCallIntern {
     duty_state: 'On Duty' | 'On Break' | 'Clocked Out' | 'Excused' | 'Missing';
     break_minutes?: number;
     leave_type?: string;
+    today_work_log?: { summary: string; mood?: string; blockers?: string | null } | null;
 }
 
 interface RollCallResponse {
@@ -82,6 +94,7 @@ interface AdminDailyOpsPanelProps {
 }
 
 export const AdminDailyOpsPanel: React.FC<AdminDailyOpsPanelProps> = ({ onDataChanged }) => {
+    const navigate = useNavigate();
     const { toast } = useToast();
     const [rollCall, setRollCall] = useState<RollCallResponse | null>(null);
     const [standups, setStandups] = useState<StandupEntry[]>([]);
@@ -91,6 +104,8 @@ export const AdminDailyOpsPanel: React.FC<AdminDailyOpsPanelProps> = ({ onDataCh
     const [nudgedIds, setNudgedIds] = useState<Set<number>>(new Set());
     const [nudgingAll, setNudgingAll] = useState(false);
     const [reviewingLeaveId, setReviewingLeaveId] = useState<number | null>(null);
+    const [drawerIntern, setDrawerIntern] = useState<RollCallIntern | null>(null);
+    const [clearanceStudentId, setClearanceStudentId] = useState<number | null>(null);
 
     const fetchDailyOps = useCallback(async () => {
         setLoading(true);
@@ -327,7 +342,12 @@ export const AdminDailyOpsPanel: React.FC<AdminDailyOpsPanelProps> = ({ onDataCh
                                 return (
                                     <div
                                         key={`${activeTab}-${intern.id}`}
-                                        className="p-3 rounded-xl bg-[#F6F8FB] border border-slate-200/80 flex items-center justify-between gap-2.5"
+                                        onClick={() => setDrawerIntern(intern)}
+                                        role="button"
+                                        tabIndex={0}
+                                        onKeyDown={(e) => e.key === 'Enter' && setDrawerIntern(intern)}
+                                        className="p-3 rounded-xl bg-[#F6F8FB] hover:bg-teal-50/70 border border-slate-200/80 hover:border-teal-300 flex items-center justify-between gap-2.5 cursor-pointer transition-all"
+                                        title="Click to open Intern Quick-Drawer"
                                     >
                                         <div className="flex items-center gap-2.5 min-w-0">
                                             {intern.profile_pic ? (
@@ -557,6 +577,123 @@ export const AdminDailyOpsPanel: React.FC<AdminDailyOpsPanelProps> = ({ onDataCh
                     )}
                 </div>
             </div>
+
+            {/* Clickable Roll-Call Intern Quick-Drawer */}
+            {drawerIntern && (
+                <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex justify-end" onClick={() => setDrawerIntern(null)}>
+                    <div
+                        className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                            <div className="flex items-center gap-3 min-w-0">
+                                {drawerIntern.profile_pic ? (
+                                    <img
+                                        src={getAssetUrl(drawerIntern.profile_pic)}
+                                        alt={drawerIntern.full_name}
+                                        className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
+                                    />
+                                ) : (
+                                    <div className="w-10 h-10 rounded-full bg-teal-50 text-[#0F766E] border border-teal-200 flex items-center justify-center font-extrabold text-sm shrink-0">
+                                        {drawerIntern.full_name.slice(0, 2).toUpperCase()}
+                                    </div>
+                                )}
+                                <div className="min-w-0">
+                                    <h4 className="text-sm font-extrabold text-slate-900 truncate">{drawerIntern.full_name}</h4>
+                                    <p className="text-[11px] text-slate-500 truncate">{drawerIntern.student_id || 'OJT Intern'} • {drawerIntern.ojt_batch || 'Active Batch'}</p>
+                                </div>
+                            </div>
+                            <button onClick={() => setDrawerIntern(null)} className="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500">
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+                            <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div>
+                                    <p className="text-[10px] font-bold uppercase text-slate-400">Today&apos;s Duty Status</p>
+                                    <div className="mt-1">{getDutyPill(drawerIntern)}</div>
+                                </div>
+                                <div className="text-right">
+                                    <p className="text-[10px] font-bold uppercase text-slate-400">Shift Log</p>
+                                    <p className="font-bold text-slate-800 mt-0.5">
+                                        {drawerIntern.clock_in ? `In ${drawerIntern.clock_in}` : 'Not clocked in'}
+                                        {drawerIntern.clock_out ? ` • Out ${drawerIntern.clock_out}` : ''}
+                                    </p>
+                                    {(drawerIntern.break_minutes || 0) > 0 && (
+                                        <p className="text-[10px] text-amber-700 font-semibold">Break: {drawerIntern.break_minutes} mins</p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="space-y-2 p-4 rounded-xl border border-slate-200">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Intern Snapshot</p>
+                                <div className="space-y-1.5 text-slate-700">
+                                    <p className="flex items-center gap-2"><Mail className="w-3.5 h-3.5 text-slate-400" /> {drawerIntern.email}</p>
+                                    {drawerIntern.phone && <p className="flex items-center gap-2"><Phone className="w-3.5 h-3.5 text-slate-400" /> {drawerIntern.phone}</p>}
+                                    <p className="flex items-center gap-2"><GraduationCap className="w-3.5 h-3.5 text-slate-400" /> {drawerIntern.course || 'OJT Program'} ({drawerIntern.ojt_hours_required || 400} hrs target)</p>
+                                    {drawerIntern.supervisor_name && <p className="flex items-center gap-2"><User className="w-3.5 h-3.5 text-slate-400" /> Supervisor: {drawerIntern.supervisor_name}</p>}
+                                </div>
+                            </div>
+
+                            <div className="space-y-2 p-4 rounded-xl border border-slate-200 bg-teal-50/30">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#0F766E] flex items-center gap-1.5">
+                                    <MessageSquareText className="w-3.5 h-3.5" /> Today&apos;s Daily Standup Note
+                                </p>
+                                {drawerIntern.today_work_log ? (
+                                    <div className="space-y-1.5">
+                                        <p className="text-slate-800 whitespace-pre-line leading-relaxed">{drawerIntern.today_work_log.summary}</p>
+                                        {drawerIntern.today_work_log.blockers && (
+                                            <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                                                <strong>Blocker:</strong> {drawerIntern.today_work_log.blockers}
+                                            </p>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p className="text-slate-400 italic">No daily work note logged yet today.</p>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="p-4 border-t border-slate-200 bg-slate-50 grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                disabled={nudgedIds.has(drawerIntern.id)}
+                                onClick={() => handleNudgeOne(drawerIntern)}
+                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                            >
+                                <Send className="w-3.5 h-3.5" /> {nudgedIds.has(drawerIntern.id) ? 'Reminder Sent' : 'Send Nudge'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setClearanceStudentId(drawerIntern.id);
+                                    setDrawerIntern(null);
+                                }}
+                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                            >
+                                <FolderCheck className="w-3.5 h-3.5 text-[#0F766E]" /> Clearance Pack
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setDrawerIntern(null);
+                                    navigate('/manage-students');
+                                }}
+                                className="col-span-2 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold cursor-pointer"
+                            >
+                                <ExternalLink className="w-3.5 h-3.5" /> Open Full Intern Directory
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <OJTClearancePackModal
+                isOpen={clearanceStudentId !== null}
+                onClose={() => setClearanceStudentId(null)}
+                studentId={clearanceStudentId || 'mine'}
+            />
         </div>
     );
 };
