@@ -25,7 +25,11 @@ export const sendOTPEmail = async (email: string, otpCode: string, fullName: str
     console.log(`==================================================\n`);
 
     if (!smtpUser || !smtpPass) {
-        console.log(`ℹ️ [Mailer] SMTP_USER or SMTP_PASS not defined in .env. Falling back to console OTP logging.`);
+        if (process.env.NODE_ENV === 'production') {
+            console.error(`❌ [Mailer] SMTP_USER or SMTP_PASS is missing in production environment. Cannot deliver OTP to ${email}.`);
+            return false;
+        }
+        console.log(`ℹ️ [Mailer] SMTP_USER or SMTP_PASS not defined in .env. Falling back to console OTP logging (dev mode).`);
         return true;
     }
 
