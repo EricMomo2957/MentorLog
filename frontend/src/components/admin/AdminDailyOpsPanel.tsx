@@ -136,6 +136,15 @@ export const AdminDailyOpsPanel: React.FC<AdminDailyOpsPanelProps> = ({ onDataCh
         fetchDailyOps();
     }, [fetchDailyOps]);
 
+    useEffect(() => {
+        if (!drawerIntern) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setDrawerIntern(null);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [drawerIntern]);
+
     const handleNudgeOne = async (student: RollCallIntern) => {
         try {
             const res = await api.post('/daily/nudge', { studentId: student.id });
