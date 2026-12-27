@@ -34,7 +34,10 @@ const Login = () => {
         setLoading(true);
 
         try {
-            const response = await api.post('/auth/login', formData);
+            const response = await api.post('/auth/login', {
+                email: formData.email.trim().toLowerCase(),
+                password: formData.password,
+            });
 
             if (response.data?.success) {
                 const { token, user } = response.data;
