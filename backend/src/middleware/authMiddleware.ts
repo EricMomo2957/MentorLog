@@ -7,7 +7,11 @@ dotenv.config();
 const JWT_SECRET = process.env.JWT_SECRET || 'mentorlog_super_secret_jwt_key_2026';
 
 if (!process.env.JWT_SECRET) {
-    console.warn("⚠️  [Security Warning] JWT_SECRET is not defined in .env. Using default development secret.");
+    if (process.env.NODE_ENV === 'production') {
+        console.error('🚨 [CRITICAL SECURITY WARNING] JWT_SECRET is not set in production environment! Set JWT_SECRET in Render Environment Variables immediately.');
+    } else {
+        console.warn("⚠️  [Security Warning] JWT_SECRET is not defined in .env. Using default development secret.");
+    }
 }
 
 // Interface for JWT payload decoding
