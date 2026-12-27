@@ -284,7 +284,7 @@ const AdminProfile = () => {
                                 {profile?.full_name}
                             </h1>
                             <p className="text-slate-500 font-medium text-xs">
-                                {profile?.role_title} â€¢ {profile?.department}
+                                {profile?.role_title} • {profile?.department}
                             </p>
                             <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1.5">
                                 <span className="px-3 py-1 bg-[#F6F8FB] border border-slate-200/80 rounded-lg text-xs font-mono text-slate-600">
