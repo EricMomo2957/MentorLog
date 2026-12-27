@@ -5,6 +5,8 @@ import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { PwaInstallBanner } from './components/ui/PwaInstallBanner';
 import { ThemeProvider } from './components/ui/ThemeToggle';
 import { ToastProvider } from './components/ui/ToastProvider';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { ServerWakeBanner } from './components/ui/ServerWakeBanner';
 import logoPhoto from './assets/mentorlogOption.png';
 
 // Public Pages
@@ -115,9 +117,11 @@ const PageLoader = () => (
 
 function App() {
   return (
+    <ErrorBoundary>
     <ThemeProvider>
     <ToastProvider>
     <ConfirmProvider>
+      <ServerWakeBanner />
       <Router>
         <RouteMetaSync />
         <Suspense fallback={<PageLoader />}>
@@ -204,6 +208,7 @@ function App() {
     </ConfirmProvider>
     </ToastProvider>
     </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 
