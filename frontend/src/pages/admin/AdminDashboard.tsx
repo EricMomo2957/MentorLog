@@ -139,7 +139,14 @@ const AdminDashboard = () => {
     const [chartRange, setChartRange] = useState<'7D' | '30D' | 'ALL'>('ALL');
     const [isLoading, setIsLoading] = useState(false);
     const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
-    const [dashboardTab, setDashboardTab] = useState<'daily' | 'analytics' | 'roster' | 'all'>('daily');
+    const [dashboardTab, setDashboardTab] = useState<'daily' | 'analytics' | 'roster' | 'all'>(() => {
+        const saved = localStorage.getItem('mentorlog_admin_dashboard_tab');
+        return saved === 'daily' || saved === 'analytics' || saved === 'roster' || saved === 'all' ? saved : 'daily';
+    });
+
+    useEffect(() => {
+        localStorage.setItem('mentorlog_admin_dashboard_tab', dashboardTab);
+    }, [dashboardTab]);
 
     const fetchAllData = useCallback(async () => {
         setIsLoading(true);
