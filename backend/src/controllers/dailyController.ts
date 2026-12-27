@@ -3,6 +3,7 @@ import db from '../config/db';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { createNotification, notifyAdmins } from './notificationController';
 import { calculateCreditHours } from './attendanceController';
+import { sendNotificationEmail } from '../utils/mailer';
 
 const getTodayYmd = (tz: string = 'Asia/Manila'): string => {
     try {
@@ -184,21 +185,39 @@ export const getAdminStandupFeed = async (_req: AuthRequest, res: Response) => {
  * GET /api/daily/roll-call (Admin)
  * Categorizes all active interns for today: On Duty, On Break, Late, Completed, Excused, Missing
  */
-export const getMorningRollCall = async (_req: AuthRequest, res: Response) => {
+export const getMorningRollCall = async (req: AuthRequest, res: Response) => {
     try {
         const today = getTodayYmd();
+        const batchFilter = typeof req.query.batch === 'string' && req.query.batch.trim() && req.query.batch !== 'All'
+            ? req.query.batch.trim()
+            : null;
 
-        const [students]: any = await db.execute(
-            `SELECT id, full_name, email, student_id, course, profile_pic
-             FROM users
-             WHERE LOWER(role) = 'student'
-             ORDER BY full_name ASC`
-        );
+        const [students]: any = batchFilter
+            ? await db.execute(
+                `SELECT id, full_name, email, phone, student_id, course, profile_pic, ojt_batch, ojt_hours_required, supervisor_name
+                 FROM users
+                 WHERE LOWER(role) = 'student' AND COALESCE(is_archived, FALSE) = FALSE AND ojt_batch = ?
+                 ORDER BY full_name ASC`,
+                [batchFilter]
+            )
+            : await db.execute(
+                `SELECT id, full_name, email, phone, student_id, course, profile_pic, ojt_batch, ojt_hours_required, supervisor_name
+                 FROM users
+                 WHERE LOWER(role) = 'student' AND COALESCE(is_archived, FALSE) = FALSE
+                 ORDER BY full_name ASC`
+            );
 
         const [todayLogs]: any = await db.execute(
             `SELECT id, user_id, clock_in, clock_out, status, total_hours, on_break, break_start, break_minutes
              FROM attendance
              WHERE date = ?`,
+            [today]
+        );
+
+        const [todayWorkLogs]: any = await db.execute(
+            `SELECT student_id, summary, mood, blockers
+             FROM daily_work_logs
+             WHERE log_date = ?`,
             [today]
         );
 
@@ -211,6 +230,9 @@ export const getMorningRollCall = async (_req: AuthRequest, res: Response) => {
 
         const logByUser = new Map<number, any>();
         (todayLogs || []).forEach((l: any) => logByUser.set(Number(l.user_id), l));
+
+        const workByUser = new Map<number, any>();
+        (todayWorkLogs || []).forEach((w: any) => workByUser.set(Number(w.student_id), w));
 
         const leaveByUser = new Map<number, any>();
         (todayLeaves || []).forEach((lv: any) => leaveByUser.set(Number(lv.student_id), lv));
@@ -225,11 +247,13 @@ export const getMorningRollCall = async (_req: AuthRequest, res: Response) => {
         (students || []).forEach((stu: any) => {
             const log = logByUser.get(Number(stu.id));
             const leave = leaveByUser.get(Number(stu.id));
+            const work = workByUser.get(Number(stu.id)) || null;
 
             if (log) {
                 const isBreak = Boolean(log.on_break);
                 const entry = {
                     ...stu,
+                    today_work_log: work,
                     attendance_id: log.id,
                     clock_in: log.clock_in,
                     clock_out: log.clock_out,
@@ -264,6 +288,7 @@ export const getMorningRollCall = async (_req: AuthRequest, res: Response) => {
             } else if (leave && leave.status === 'Approved') {
                 excusedToday.push({
                     ...stu,
+                    today_work_log: work,
                     status: 'Excused',
                     duty_state: 'Excused',
                     leave_type: leave.leave_type,
@@ -272,6 +297,7 @@ export const getMorningRollCall = async (_req: AuthRequest, res: Response) => {
             } else {
                 missingToday.push({
                     ...stu,
+                    today_work_log: work,
                     status: 'Not Clocked In',
                     duty_state: 'Missing',
                     pending_leave: leave && leave.status === 'Pending' ? leave : null,
@@ -328,9 +354,23 @@ export const sendClockInNudge = async (req: AuthRequest, res: Response) => {
             'Friendly reminder from your OJT Coordinator: Please clock in on MentorLog or file an official excuse/leave notice if you are unable to attend today.';
 
         await Promise.all(
-            targets.map((uid) =>
-                createNotification(uid, 'Morning Clock-In Reminder', msg, 'warning')
-            )
+            targets.map(async (uid) => {
+                await createNotification(uid, 'Morning Clock-In Reminder', msg, 'warning');
+                try {
+                    const [uRows]: any = await db.execute('SELECT full_name, email FROM users WHERE id = ? LIMIT 1', [uid]);
+                    if (uRows?.[0]?.email) {
+                        sendNotificationEmail({
+                            to: uRows[0].email,
+                            recipientName: uRows[0].full_name,
+                            subject: 'MentorLog Reminder: Morning OJT Clock-In',
+                            heading: 'Morning Clock-In Reminder',
+                            bodyHtml: `<p>${msg}</p>`,
+                        }).catch(() => {});
+                    }
+                } catch {
+                    // Non-blocking email
+                }
+            })
         );
 
         res.json({
@@ -489,6 +529,24 @@ export const reviewLeaveRequest = async (req: AuthRequest, res: Response) => {
                 : `Your ${leave.leave_type} for ${leaveDate} was declined.${admin_remarks ? ` Remarks: ${admin_remarks}` : ''}`,
             status === 'Approved' ? 'success' : 'warning'
         );
+
+        try {
+            const [stuRows]: any = await db.execute('SELECT full_name, email FROM users WHERE id = ? LIMIT 1', [leave.student_id]);
+            if (stuRows?.[0]?.email) {
+                sendNotificationEmail({
+                    to: stuRows[0].email,
+                    recipientName: stuRows[0].full_name,
+                    subject: `MentorLog Leave Notice ${status} (${leaveDate})`,
+                    heading: `Leave & Excuse Notice ${status}`,
+                    bodyHtml:
+                        status === 'Approved'
+                            ? `<p>Your <strong>${leave.leave_type}</strong> request for <strong>${leaveDate}</strong> has been <strong>Approved</strong> and automatically marked as <strong>Excused</strong> on your Daily Time Record.</p>${admin_remarks ? `<p><strong>Coordinator Remarks:</strong> ${admin_remarks}</p>` : ''}`
+                            : `<p>Your <strong>${leave.leave_type}</strong> request for <strong>${leaveDate}</strong> was <strong>Declined</strong>.</p>${admin_remarks ? `<p><strong>Coordinator Remarks:</strong> ${admin_remarks}</p>` : ''}`,
+                }).catch(() => {});
+            }
+        } catch {
+            // Non-blocking email
+        }
 
         res.json({
             success: true,
