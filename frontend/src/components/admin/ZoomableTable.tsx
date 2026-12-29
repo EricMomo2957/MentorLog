@@ -83,7 +83,7 @@ export const ZoomableTable: React.FC<ZoomableTableProps> = ({
     return (
         <div>
             {/* Unified Executive Toolbar: Filter Pills (Left) + Zoom Pill & Search (Right) */}
-            <div className="px-3 sm:px-4 py-2.5 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="ml-page-enter px-3 sm:px-4 py-2.5 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     {toolbarLeft ? (
                         toolbarLeft
