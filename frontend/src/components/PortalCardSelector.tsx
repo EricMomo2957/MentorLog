@@ -76,7 +76,7 @@ export const PortalCardSelector: React.FC<PortalCardSelectorProps> = ({
     return (
         <>
             {/* ROLE CARDS SELECTION */}
-            <div className={`w-full max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 px-4 ${className}`}>
+            <div className={`ml-stagger-grid w-full max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 px-4 ${className}`}>
                 {/* 1. Admin / Staff Card */}
                 <div
                     onClick={() => handleCardClick('admin')}
