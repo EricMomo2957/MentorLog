@@ -62,7 +62,9 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
                     onClick={() => handleClose(false)}
                 >
                     <div
-                        className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-5 animate-in zoom-in-95 duration-150"
+                        role="dialog"
+                        aria-modal="true"
+                        className="ml-modal-enter bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-5"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-start justify-between gap-3">
