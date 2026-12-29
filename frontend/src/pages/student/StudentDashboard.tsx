@@ -512,7 +512,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
 
 
             {/* Executive Page Header Strip */}
-            <div className="exec-header-bar flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="ml-page-enter exec-header-bar flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
                         <Clock className="w-4.5 h-4.5" />
@@ -563,7 +563,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                                         ? 'bg-slate-100 text-slate-500 cursor-not-allowed border border-slate-200'
                                         : hasCompletedShift
                                             ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
-                                            : 'bg-[#0F766E] hover:bg-[#134E4A] text-white shadow-teal-900/15'
+                                            : 'ml-btn-press bg-[#0F766E] hover:bg-[#134E4A] text-white shadow-teal-900/15'
                         }`}
                     >
                         {!isClockedIn && adminSettings.maintenanceMode ? (
@@ -798,7 +798,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
             {(studentTab === 'progress' || studentTab === 'all') && (
                 <>
                     {/* 4 DORA-Style Top KPI Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="ml-stagger-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <KpiCard
                             title="OJT Hours Rendered"
                             value={report.accumulated_hours.toFixed(1)}
@@ -998,7 +998,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
 
             {/* Attendance History Executive Ocean Teal Table */}
             {(studentTab === 'history' || studentTab === 'all') && (
-            <div className="exec-table-card">
+            <div className="exec-table-card ml-page-enter">
                 <div className="p-4 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Attendance History Logs</h4>
