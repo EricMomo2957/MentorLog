@@ -1,5 +1,6 @@
 import express from 'express';
 import { protect } from '../middleware/authMiddleware';
+import { requireFields } from '../middleware/validateMiddleware';
 import {
     createSupervisorSignOffLink,
     getSupervisorSignOffLinks,
@@ -15,6 +16,6 @@ router.get('/links', protect, getSupervisorSignOffLinks);
 
 // Public token-verified endpoints for external Host Company Supervisors (no login needed)
 router.get('/verify/:token', verifySupervisorSignOffToken);
-router.post('/sign/:token', submitSupervisorSignOff);
+router.post('/sign/:token', requireFields(['signedByName', 'signatureData']), submitSupervisorSignOff);
 
 export default router;
