@@ -9,6 +9,7 @@ import {
     updateReply
 } from '../controllers/AskQuestionController';
 import { protect, adminOnly } from '../middleware/authMiddleware';
+import { requireFields, requirePositiveIntParam } from '../middleware/validateMiddleware';
 
 const router = express.Router();
 
@@ -16,12 +17,12 @@ const router = express.Router();
 router.use(protect);
 
 // Student & shared conversation routes
-router.post('/ask', askQuestion);
+router.post('/ask', requireFields(['subject', 'message']), askQuestion);
 router.get('/student/:student_id', getQuestionsByStudent);
-router.get('/thread/:id', getConversation);
-router.post('/reply', postReply);
-router.delete('/delete/:id', deleteQuestion);
-router.put('/reply/:id', updateReply);
+router.get('/thread/:id', requirePositiveIntParam('id'), getConversation);
+router.post('/reply', requireFields(['question_id', 'reply_text']), postReply);
+router.delete('/delete/:id', requirePositiveIntParam('id'), deleteQuestion);
+router.put('/reply/:id', requirePositiveIntParam('id'), updateReply);
 
 // Admin-only global inbox
 router.get('/all', adminOnly, getAllQuestions);
