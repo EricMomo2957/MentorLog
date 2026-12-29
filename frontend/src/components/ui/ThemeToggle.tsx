@@ -109,12 +109,12 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
                 aria-checked={isDark}
                 aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className={`w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0F766E] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${className}`}
+                className={`ml-btn-press w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0F766E] flex items-center justify-center transition-all cursor-pointer shrink-0 ${className}`}
             >
                 {isDark ? (
-                    <Sun className="w-4 h-4 text-amber-400" />
+                    <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300 rotate-0" />
                 ) : (
-                    <Moon className="w-4 h-4 text-slate-600" />
+                    <Moon className="w-4 h-4 text-slate-600 transition-transform duration-300" />
                 )}
             </button>
         );
