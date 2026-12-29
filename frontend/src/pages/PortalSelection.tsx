@@ -1,7 +1,6 @@
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { FiArrowLeft } from 'react-icons/fi';
-import { Sparkles } from 'lucide-react';
+import { ArrowLeft, Sparkles } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import PortalCardSelector from '../components/PortalCardSelector';
 import Footer from '../components/Footer';
@@ -22,7 +21,7 @@ const PortalSelection: React.FC = () => {
                         onClick={() => navigate('/')}
                         className="flex items-center gap-2 text-slate-600 hover:text-slate-900 transition-colors text-xs font-semibold group cursor-pointer bg-[#F6F8FB] hover:bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200/80"
                     >
-                        <FiArrowLeft className="text-sm group-hover:-translate-x-0.5 transition-transform" />
+                        <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
                         <span>Back to Home</span>
                     </button>
 
@@ -39,7 +38,7 @@ const PortalSelection: React.FC = () => {
             </header>
 
             {/* Centered Role Selection Content */}
-            <main className="w-full flex-1 flex flex-col items-center justify-center z-20 px-4 py-12 sm:py-16">
+            <main className="ml-page-enter w-full flex-1 flex flex-col items-center justify-center z-20 px-4 py-12 sm:py-16">
                 <div className="flex flex-col items-center text-center mb-10">
                     <div className="flex items-center gap-2.5 mb-4">
                         <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shadow-2xs">
