@@ -6,6 +6,7 @@ import {
     getMyRequests
 } from '../controllers/requestController';
 import { protect, adminOnly, studentOnly } from '../middleware/authMiddleware';
+import { requirePositiveIntParam } from '../middleware/validateMiddleware';
 
 const router = Router();
 
@@ -36,7 +37,7 @@ router.get('/all', protect, adminOnly, getAllRequests);
  * @desc    Admin updates status of a request
  * @access  Private (Admin Only)
  */
-router.put('/:id/status', protect, adminOnly, updateRequestStatus);
-router.patch('/:id/status', protect, adminOnly, updateRequestStatus);
+router.put('/:id/status', protect, adminOnly, requirePositiveIntParam('id'), updateRequestStatus);
+router.patch('/:id/status', protect, adminOnly, requirePositiveIntParam('id'), updateRequestStatus);
 
 export default router;
