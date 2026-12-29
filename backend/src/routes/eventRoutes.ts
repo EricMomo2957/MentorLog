@@ -9,6 +9,7 @@ import {
     deleteUserEvent
 } from '../controllers/eventController';
 import { protect } from '../middleware/authMiddleware';
+import { requireFields, requirePositiveIntParam } from '../middleware/validateMiddleware';
 
 const router = express.Router();
 
@@ -16,12 +17,12 @@ const router = express.Router();
 router.use(protect);
 
 router.get('/user/:userId', getUserEvents);
-router.post('/add', addEvent);
-router.put('/user/update/:id', updateUserEvent);
-router.delete('/user/delete/:id/:userId', deleteUserEvent);
+router.post('/add', requireFields(['title']), addEvent);
+router.put('/user/update/:id', requirePositiveIntParam('id'), updateUserEvent);
+router.delete('/user/delete/:id/:userId', requirePositiveIntParam('id'), deleteUserEvent);
 
 router.get('/', getEvents);
-router.put('/:id', updateEvent);
-router.delete('/:id', deleteEvent);
+router.put('/:id', requirePositiveIntParam('id'), updateEvent);
+router.delete('/:id', requirePositiveIntParam('id'), deleteEvent);
 
 export default router;
