@@ -19,7 +19,7 @@ export const ServerWakeBanner: React.FC = () => {
         <div
             role="status"
             aria-live="polite"
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-[120] print:hidden px-4 py-2.5 rounded-full bg-[#134E4A] text-white shadow-xl border border-teal-400/30 flex items-center gap-2.5 text-xs font-semibold max-w-[92vw]"
+            className="ml-modal-enter fixed top-4 left-1/2 -translate-x-1/2 z-[120] print:hidden px-4 py-2.5 rounded-full bg-[#134E4A] text-white shadow-xl border border-teal-400/30 flex items-center gap-2.5 text-xs font-semibold max-w-[92vw]"
         >
             <Loader2 className="w-4 h-4 animate-spin text-teal-300 shrink-0" />
             <Cloud className="w-3.5 h-3.5 text-teal-200 shrink-0 hidden sm:block" />
