@@ -106,12 +106,16 @@ export const AdminDailyOpsPanel: React.FC<AdminDailyOpsPanelProps> = ({ onDataCh
     const [reviewingLeaveId, setReviewingLeaveId] = useState<number | null>(null);
     const [drawerIntern, setDrawerIntern] = useState<RollCallIntern | null>(null);
     const [clearanceStudentId, setClearanceStudentId] = useState<number | null>(null);
+    const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
+    const [batchFilter, setBatchFilter] = useState<string>('All');
+    const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
 
     const fetchDailyOps = useCallback(async () => {
         setLoading(true);
         try {
+            const batchParam = batchFilter && batchFilter !== 'All' ? `?batch=${encodeURIComponent(batchFilter)}` : '';
             const [rcRes, stRes, lvRes] = await Promise.allSettled([
-                api.get('/daily/roll-call'),
+                api.get(`/daily/roll-call${batchParam}`),
                 api.get('/daily/work-logs/today'),
                 api.get('/daily/leaves/all'),
             ]);
@@ -125,16 +129,23 @@ export const AdminDailyOpsPanel: React.FC<AdminDailyOpsPanelProps> = ({ onDataCh
             if (lvRes.status === 'fulfilled' && lvRes.value.data?.success) {
                 setLeaves(lvRes.value.data.data || []);
             }
+            setLastSyncedAt(new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }));
         } catch (err) {
             console.error('AdminDailyOpsPanel fetch error:', err);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [batchFilter]);
 
     useEffect(() => {
         fetchDailyOps();
     }, [fetchDailyOps]);
+
+    useEffect(() => {
+        if (!autoRefresh) return;
+        const timer = window.setInterval(fetchDailyOps, 60_000);
+        return () => window.clearInterval(timer);
+    }, [autoRefresh, fetchDailyOps]);
 
     useEffect(() => {
         if (!drawerIntern) return;
@@ -284,13 +295,52 @@ export const AdminDailyOpsPanel: React.FC<AdminDailyOpsPanelProps> = ({ onDataCh
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 flex-wrap shrink-0">
+                        <select
+                            value={batchFilter}
+                            onChange={(e) => setBatchFilter(e.target.value)}
+                            aria-label="Filter roll-call by semester batch"
+                            className="px-2.5 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700 focus:border-[#0F766E] outline-none"
+                        >
+                            <option value="All">All Active Batches</option>
+                            {Array.from(
+                                new Set(
+                                    [
+                                        ...(rollCall?.data.onDuty || []),
+                                        ...(rollCall?.data.onBreak || []),
+                                        ...(rollCall?.data.missingToday || []),
+                                        ...(rollCall?.data.excusedToday || []),
+                                        ...(rollCall?.data.completedToday || []),
+                                    ]
+                                        .map((i) => i.ojt_batch)
+                                        .filter((b): b is string => Boolean(b))
+                                )
+                            ).map((b) => (
+                                <option key={b} value={b}>{b}</option>
+                            ))}
+                        </select>
+
+                        <button
+                            type="button"
+                            onClick={() => setAutoRefresh((v) => !v)}
+                            title="Toggle 60-second automatic live refresh"
+                            className={`ml-btn-press inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[11px] font-bold cursor-pointer transition-all ${
+                                autoRefresh
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                    : 'bg-white border-slate-200 text-slate-500'
+                            }`}
+                        >
+                            <span className={`w-2 h-2 rounded-full ${autoRefresh ? 'bg-emerald-500 ml-live-beacon' : 'bg-slate-300'}`} />
+                            <span>{autoRefresh ? 'Live 60s' : 'Paused'}</span>
+                            {lastSyncedAt && <span className="hidden md:inline opacity-75">· {lastSyncedAt}</span>}
+                        </button>
+
                         {(rollCall?.summary.missingCount || 0) > 0 && (
                             <button
                                 type="button"
                                 disabled={nudgingAll}
                                 onClick={handleNudgeAllMissing}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-60"
+                                className="ml-btn-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-60"
                             >
                                 <BellRing className="w-3.5 h-3.5" />
                                 <span>
@@ -591,7 +641,9 @@ export const AdminDailyOpsPanel: React.FC<AdminDailyOpsPanelProps> = ({ onDataCh
             {drawerIntern && (
                 <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex justify-end" onClick={() => setDrawerIntern(null)}>
                     <div
-                        className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden"
+                        role="dialog"
+                        aria-modal="true"
+                        className="ml-drawer-enter w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
