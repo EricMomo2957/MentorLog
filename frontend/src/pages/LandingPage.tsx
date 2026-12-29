@@ -284,7 +284,7 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 1. STICKY CRISP WHITE NAVIGATION BAR                      */}
             {/* ========================================================= */}
-            <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+            <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-md transition-colors">
                 <nav className="max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-16 h-16 sm:h-18 flex items-center justify-between gap-2">
                     {/* Brand Logo */}
                     <Link to="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0">
