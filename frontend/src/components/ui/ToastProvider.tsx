@@ -111,7 +111,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                         return (
                             <div
                                 key={item.id}
-                                className={`pointer-events-auto bg-white border ${tone.ring} rounded-2xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200`}
+                                className={`ml-modal-enter pointer-events-auto bg-white border ${tone.ring} rounded-2xl shadow-xl overflow-hidden`}
                             >
                                 <div className="p-3.5 flex items-start gap-2.5">
                                     <div className="mt-0.5">{tone.icon}</div>
