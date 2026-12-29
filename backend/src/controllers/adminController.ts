@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import db from '../config/db';
 import { logAction } from '../utils/logger';
 import pool from '../config/db';
+import { sendNotificationEmail } from '../utils/mailer';
 import {
     invalidateServerSettingsCache,
     getAuthoritativeSystemSettings,
@@ -662,5 +663,79 @@ export const getClearancePackData = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Get Clearance Pack Error:', error);
         res.status(500).json({ success: false, message: 'Failed to compile OJT clearance pack.' });
+    }
+};
+
+/**
+ * 14. LIVE SYSTEM DIAGNOSTICS (ADMIN)
+ * GET: /api/admin/diagnostics
+ */
+export const getSystemDiagnostics = async (_req: Request, res: Response) => {
+    const started = Date.now();
+    try {
+        const [userCountRows]: any = await db.execute('SELECT COUNT(*) as total FROM users');
+        const [fileCountRows]: any = await db.execute('SELECT COUNT(*) as total FROM stored_files');
+        const dbLatencyMs = Date.now() - started;
+
+        res.json({
+            success: true,
+            data: {
+                database: 'CONNECTED',
+                dbLatencyMs,
+                smtpConfigured: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS),
+                smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
+                totalUsers: Number(userCountRows?.[0]?.total || 0),
+                persistedFilesCount: Number(fileCountRows?.[0]?.total || 0),
+                uptimeSeconds: Math.floor(process.uptime()),
+                nodeEnv: process.env.NODE_ENV || 'development',
+                checkedAt: new Date().toISOString(),
+            },
+        });
+    } catch (error) {
+        console.error('Diagnostics Error:', error);
+        res.status(500).json({ success: false, message: 'Failed to collect system diagnostics.' });
+    }
+};
+
+/**
+ * 15. SEND TEST EMAIL DIAGNOSTIC (ADMIN)
+ * POST: /api/admin/settings/test-email
+ */
+export const sendTestEmailDiagnostics = async (req: Request, res: Response) => {
+    try {
+        const authUser = (req as any).user;
+        let targetEmail = String(req.body?.email || '').trim().toLowerCase();
+
+        if (!targetEmail && authUser?.id) {
+            const [rows]: any = await db.execute('SELECT email FROM users WHERE id = ? LIMIT 1', [authUser.id]);
+            targetEmail = rows?.[0]?.email || '';
+        }
+
+        if (!targetEmail || !targetEmail.includes('@')) {
+            return res.status(400).json({ success: false, message: 'Please provide a valid recipient email address.' });
+        }
+
+        const sent = await sendNotificationEmail({
+            to: targetEmail,
+            recipientName: authUser?.full_name || 'MentorLog Administrator',
+            subject: 'MentorLog SMTP Diagnostic Test Email',
+            heading: 'Email Delivery Verified!',
+            bodyHtml: `<p>Your MentorLog backend SMTP configuration is working properly.</p><p><strong>Tested at:</strong> ${new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' })} (Asia/Manila)</p>`,
+        });
+
+        if (!sent) {
+            return res.status(503).json({
+                success: false,
+                message: 'Test email failed. Please check SMTP_USER and SMTP_PASS in your Render Environment Variables.',
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: `Test email sent successfully to ${targetEmail}!`,
+        });
+    } catch (error) {
+        console.error('Test Email Error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to dispatch test email.' });
     }
 };
