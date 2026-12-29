@@ -11,6 +11,7 @@ import {
 } from '../controllers/documentSubmissionController';
 import { protect, adminOnly } from '../middleware/authMiddleware';
 import { createPersistentUpload } from '../utils/fileStorage';
+import { requirePositiveIntParam } from '../middleware/validateMiddleware';
 
 const router = express.Router();
 
@@ -45,8 +46,8 @@ router.get('/my-submissions', protect, getMySubmissions);
 
 // Admin-only management routes
 router.get('/all', protect, adminOnly, getAllSubmissions);
-router.put('/update/:id', protect, adminOnly, updateSubmissionStatus);
-router.put('/edit/:id', protect, adminOnly, editDocument);
-router.delete('/delete/:id', protect, adminOnly, deleteDocument);
+router.put('/update/:id', protect, adminOnly, requirePositiveIntParam('id'), updateSubmissionStatus);
+router.put('/edit/:id', protect, adminOnly, requirePositiveIntParam('id'), editDocument);
+router.delete('/delete/:id', protect, adminOnly, requirePositiveIntParam('id'), deleteDocument);
 
 export default router;
