@@ -58,6 +58,60 @@ const format24To12 = (time24: string): string => {
     return `${String(h).padStart(2, '0')}:${m}:00 ${period}`;
 };
 
+/**
+ * GET /api/daily/my-shift-status
+ * Lightweight live status endpoint for the persistent Student Header Shift Pill across all pages.
+ */
+export const getMyLiveShiftStatus = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user?.id;
+        if (!userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+
+        const today = getTodayYmd();
+        const [rows]: any = await db.execute(
+            `SELECT id, clock_in, clock_out, status, on_break, break_minutes
+             FROM attendance
+             WHERE user_id = ? AND date = ?
+             ORDER BY id DESC LIMIT 1`,
+            [userId, today]
+        );
+
+        const [logRows]: any = await db.execute(
+            `SELECT id FROM daily_work_logs WHERE student_id = ? AND log_date = ? LIMIT 1`,
+            [userId, today]
+        );
+
+        const todayLogged = Boolean(logRows && logRows.length > 0);
+
+        if (!rows || rows.length === 0) {
+            return res.json({
+                success: true,
+                data: { state: 'Off Duty', clockIn: null, clockOut: null, breakMinutes: 0, todayLogged },
+            });
+        }
+
+        const shift = rows[0];
+        let state: 'On Duty' | 'On Break' | 'Clocked Out' | 'Excused' = 'On Duty';
+        if (shift.status === 'Excused') state = 'Excused';
+        else if (shift.clock_out) state = 'Clocked Out';
+        else if (Boolean(shift.on_break)) state = 'On Break';
+
+        return res.json({
+            success: true,
+            data: {
+                state,
+                clockIn: shift.clock_in || null,
+                clockOut: shift.clock_out || null,
+                breakMinutes: Number(shift.break_minutes) || 0,
+                todayLogged,
+            },
+        });
+    } catch (error) {
+        console.error('getMyLiveShiftStatus error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to load shift status' });
+    }
+};
+
 // =========================================================================
 // 1. DAILY ACCOMPLISHMENT MICRO-LOGS + WEEKLY JOURNAL AUTO-FILL
 // =========================================================================
