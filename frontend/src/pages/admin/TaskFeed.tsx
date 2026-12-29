@@ -101,9 +101,9 @@ const TaskFeed: React.FC<TaskFeedProps> = ({ tasks, attendanceLogs }) => {
     });
 
     return (
-        <div className="space-y-3">
+        <div className="ml-page-enter space-y-3">
             {/* Executive Table Container */}
-            <div className="rounded-xl border border-slate-200/90 overflow-hidden bg-white">
+            <div className="ml-card-interactive rounded-xl border border-slate-200/90 overflow-hidden bg-white">
                 <ZoomableTable
                     toolbarLeft={
                         <span className="exec-filter-pill exec-filter-pill-active cursor-default">
