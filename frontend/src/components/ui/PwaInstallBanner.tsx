@@ -82,8 +82,8 @@ export const PwaInstallBanner = () => {
     if (!visible) return null;
 
     return (
-        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-40 animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <div className="bg-white border border-teal-200/90 rounded-2xl p-3.5 shadow-[0_12px_32px_-8px_rgba(15,118,110,0.22)] flex items-start gap-3">
+        <div className="ml-modal-enter fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-40">
+            <div className="ml-card-interactive bg-white border border-teal-200/90 rounded-2xl p-3.5 shadow-[0_12px_32px_-8px_rgba(15,118,110,0.22)] flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
                     <Smartphone className="w-5 h-5" />
                 </div>
