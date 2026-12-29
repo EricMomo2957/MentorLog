@@ -13,6 +13,7 @@ import { getAdminSettings, syncAdminSettingsFromServer } from '../admin/AdminSet
 import { getAssetUrl } from '../../utils/assetUrl';
 import { ScrollToTopButton } from '../../components/ui/UiFeedback';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import { LiveShiftStatusPill } from '../../components/ui/LiveShiftStatusPill';
 import { useInactivityLogout } from '../../utils/useInactivityLogout';
 
 interface NavItem {
@@ -499,6 +500,8 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                             <GraduationCap className="w-3.5 h-3.5" />
                             <span>Intern Desk</span>
                         </span>
+
+                        <LiveShiftStatusPill />
                     </div>
 
                     {/* Right Toolbar */}
@@ -555,7 +558,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
 
                 {/* PAGE CONTENT ON UNIFIED #F6F8FB CANVAS */}
                 <main className="flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8 px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0">
-                    <div key={location.pathname} className="w-full max-w-[1220px] mx-auto animate-in fade-in duration-200">
+                    <div key={location.pathname} className="ml-page-enter w-full max-w-[1220px] mx-auto">
                         {children}
                     </div>
                 </main>
