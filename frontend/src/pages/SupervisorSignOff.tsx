@@ -211,7 +211,7 @@ const SupervisorSignOff: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-[#F6F8FB] text-slate-800 py-8 px-4 sm:px-6">
-            <div className="max-w-3xl mx-auto space-y-6">
+            <div className="ml-page-enter max-w-3xl mx-auto space-y-6">
                 {/* Brand Header */}
                 <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
