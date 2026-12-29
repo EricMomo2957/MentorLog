@@ -119,7 +119,7 @@ export const FinalGradeSheetModal = ({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs overflow-y-auto animate-in fade-in">
-            <div className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh]">
+            <div role="dialog" aria-modal="true" className="ml-modal-enter bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh]">
                 
                 {/* Modal Header */}
                 <div className="p-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
