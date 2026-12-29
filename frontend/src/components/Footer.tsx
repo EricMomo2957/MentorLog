@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Globe, Mail, ShieldCheck, FileText, Info, X, CheckCircle2, Lock, Sparkles, UserCheck } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
@@ -288,7 +288,7 @@ const Footer: React.FC = () => {
             {/* FEATURE INFORMATION MODAL */}
             {featureInfo && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-                    <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+                    <div role="dialog" aria-modal="true" className="ml-modal-enter bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
                         <button
                             onClick={() => setFeatureInfo(null)}
                             className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
