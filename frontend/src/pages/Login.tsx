@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import api from '../services/api';
-import Footer from '../components/Footer';
 import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 
@@ -212,10 +211,6 @@ const Login = () => {
                     </div>
                 </div>
             </main>
-
-            <div className="w-full z-20">
-                <Footer />
-            </div>
         </div>
     );
 };
