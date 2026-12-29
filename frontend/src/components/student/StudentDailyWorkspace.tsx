@@ -313,7 +313,7 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
     };
 
     return (
-        <div className="space-y-4">
+        <div className="ml-page-enter space-y-4">
             {/* 6A. MISSED CLOCK-OUT GUARD BANNER */}
             {unclosedShifts.length > 0 && (
                 <div className="bg-amber-50 border border-amber-300/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
