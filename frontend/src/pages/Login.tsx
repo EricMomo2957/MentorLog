@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { FiArrowLeft } from 'react-icons/fi';
 import {
     Eye,
     EyeOff,
     Mail,
     Lock,
     AlertCircle,
+    ArrowLeft,
     ArrowRight
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
@@ -70,7 +70,7 @@ const Login = () => {
                         onClick={() => navigate('/')}
                         className="flex items-center gap-2 text-slate-600 hover:text-slate-900 transition-colors text-xs font-semibold group cursor-pointer bg-[#F6F8FB] hover:bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200/80"
                     >
-                        <FiArrowLeft className="text-sm group-hover:-translate-x-0.5 transition-transform" />
+                        <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
                         <span>Back to Home</span>
                     </button>
 
@@ -104,7 +104,7 @@ const Login = () => {
                 </div>
 
                 {/* Crisp White Card Container */}
-                <div className="w-full max-w-[430px] bg-white border border-slate-200/85 rounded-2xl p-7 sm:p-9 shadow-[0_1px_3px_rgba(16,24,40,0.04),0_12px_32px_-8px_rgba(15,23,42,0.08)] relative">
+                <div className="ml-modal-enter w-full max-w-[430px] bg-white border border-slate-200/85 rounded-2xl p-7 sm:p-9 shadow-[0_1px_3px_rgba(16,24,40,0.04),0_12px_32px_-8px_rgba(15,23,42,0.08)] relative">
                     <div className="mb-6">
                         <h1 className="text-[22px] font-bold text-slate-900 tracking-tight">
                             Welcome back
