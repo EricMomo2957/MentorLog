@@ -1,5 +1,6 @@
 import React from 'react';
 import { MoreVertical } from 'lucide-react';
+import { AnimatedCounter } from './AnimatedCounter';
 import {
     ResponsiveContainer,
     LineChart,
@@ -78,10 +79,10 @@ export const KpiCard: React.FC<KpiCardProps> = ({
     return (
         <div
             onClick={onClick}
-            className={`bg-white rounded-2xl border px-4 py-4 sm:px-5 sm:py-4 transition-all duration-200 ${
+            className={`ml-card-interactive bg-white rounded-2xl border px-4 py-4 sm:px-5 sm:py-4 ${
                 active
                     ? 'border-[#0F766E]/65 ring-2 ring-teal-500/15 shadow-[0_6px_20px_-8px_rgba(15,118,110,0.22)]'
-                    : 'border-slate-200/85 shadow-[0_1px_2px_rgba(16,24,40,0.03)] hover:border-teal-300/80 hover:shadow-[0_4px_16px_-6px_rgba(15,23,42,0.08)]'
+                    : 'border-slate-200/85 shadow-[0_1px_2px_rgba(16,24,40,0.03)]'
             } ${onClick ? 'cursor-pointer active:scale-[0.99]' : ''} ${className}`}
         >
             <div className="flex items-center justify-between gap-2">
@@ -101,7 +102,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({
 
             <div className="mt-2 flex items-baseline gap-1.5 tabular-nums">
                 <span className={`text-[24px] sm:text-[26px] font-black tracking-tight leading-none ${valueColorClass}`}>
-                    {value}
+                    <AnimatedCounter value={value} />
                 </span>
                 {unit && (
                     <span className="text-sm font-bold text-slate-400 leading-none">
