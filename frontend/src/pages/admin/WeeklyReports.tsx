@@ -279,7 +279,7 @@ const WeeklyReports = () => {
             )}
 
             {/* Executive Page Header Strip */}
-            <div className="exec-header-bar flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="ml-page-enter exec-header-bar flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
                         <BookOpen className="w-4.5 h-4.5" />
@@ -343,7 +343,7 @@ const WeeklyReports = () => {
             </div>
 
             {/* 4 DORA-Style KPI Metric Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="ml-stagger-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <KpiCard
                     title="Total Journals"
                     value={totalJournals}
@@ -636,7 +636,7 @@ const WeeklyReports = () => {
                                                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer ${
                                                     journal.status === 'Approved'
                                                         ? 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200'
-                                                        : 'bg-[#0F766E] hover:bg-[#134E4A] text-white shadow-teal-900/15'
+                                                        : 'ml-btn-press bg-[#0F766E] hover:bg-[#134E4A] text-white shadow-teal-900/15'
                                                 }`}
                                             >
                                                 <Award className="w-3.5 h-3.5" />
