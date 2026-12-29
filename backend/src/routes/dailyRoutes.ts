@@ -2,7 +2,9 @@ import express from 'express';
 import path from 'path';
 import { protect, adminOnly } from '../middleware/authMiddleware';
 import { createPersistentUpload } from '../utils/fileStorage';
+import { requireFields, requirePositiveIntParam } from '../middleware/validateMiddleware';
 import {
+    getMyLiveShiftStatus,
     getMyDailyWorkLogs,
     saveDailyWorkLog,
     getAdminStandupFeed,
@@ -35,9 +37,12 @@ const uploadLeaveAttachment = createPersistentUpload({
     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
 });
 
+// 0. Live Student Shift Status Pill (used across all student pages)
+router.get('/my-shift-status', protect, getMyLiveShiftStatus);
+
 // 1. Daily Accomplishment Micro-Logs
 router.get('/work-logs/mine', protect, getMyDailyWorkLogs);
-router.post('/work-logs', protect, saveDailyWorkLog);
+router.post('/work-logs', protect, requireFields(['summary']), saveDailyWorkLog);
 router.get('/work-logs/today', protect, adminOnly, getAdminStandupFeed);
 
 // 2. Morning Roll-Call Board & 1-Click Nudge (Admin)
@@ -48,13 +53,13 @@ router.post('/nudge', protect, adminOnly, sendClockInNudge);
 router.get('/leaves/mine', protect, getMyLeaveRequests);
 router.post('/leaves', protect, uploadLeaveAttachment.single('attachment'), submitLeaveRequest);
 router.get('/leaves/all', protect, adminOnly, getAllLeaveRequests);
-router.put('/leaves/:id/review', protect, adminOnly, reviewLeaveRequest);
+router.put('/leaves/:id/review', protect, adminOnly, requirePositiveIntParam('id'), reviewLeaveRequest);
 
 // 4. Break Timer (Take Break / Resume Shift)
 router.post('/break/toggle', protect, toggleShiftBreak);
 
 // 6. Missed Clock-Out Guard
 router.get('/unclosed-shifts', protect, getUnclosedShifts);
-router.post('/unclosed-shifts/:id/resolve', protect, resolveUnclosedShift);
+router.post('/unclosed-shifts/:id/resolve', protect, requirePositiveIntParam('id'), resolveUnclosedShift);
 
 export default router;
