@@ -1,4 +1,4 @@
-﻿import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { PenTool, Upload, Trash2, Check, X } from 'lucide-react';
 
 interface DigitalSignatureModalProps {
@@ -111,7 +111,7 @@ export const DigitalSignatureModal = ({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-xs animate-in fade-in">
-            <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden space-y-4 p-6">
+            <div role="dialog" aria-modal="true" className="ml-modal-enter bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden space-y-4 p-6">
                 <div className="flex justify-between items-center border-b border-slate-100 pb-3">
                     <div className="flex items-center gap-2">
                         <PenTool className="w-5 h-5 text-[#0F766E]" />
