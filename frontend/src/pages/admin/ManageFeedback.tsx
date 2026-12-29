@@ -195,7 +195,7 @@ const ManageFeedback = () => {
         <div className="space-y-6 max-w-7xl mx-auto">
             
             {/* Executive Page Header Strip */}
-            <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="ml-page-enter exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
                         <Star className="w-4.5 h-4.5" />
@@ -219,7 +219,7 @@ const ManageFeedback = () => {
                 <div className="flex items-center gap-2">
                     <button 
                         onClick={() => handleExportCSV()} 
-                        className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="ml-btn-press bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5" />
                         <span>Export CSV</span>
@@ -228,7 +228,7 @@ const ManageFeedback = () => {
             </div>
 
             {/* 4 DORA-Style KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="ml-stagger-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <KpiCard
                     title="Total Feedbacks"
                     value={totalCount}
@@ -289,7 +289,7 @@ const ManageFeedback = () => {
             </div>
 
             {/* Executive Table Container */}
-            <div className="exec-table-card">
+            <div className="exec-table-card ml-page-enter">
                 <BulkActionBar
                     selectedCount={selectedFeedbacks.length}
                     itemLabel="feedback entry(ies)"
