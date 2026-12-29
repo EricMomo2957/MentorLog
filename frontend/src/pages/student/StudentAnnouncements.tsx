@@ -71,7 +71,7 @@ const StudentAnnouncements = () => {
         <div className="space-y-6 max-w-7xl mx-auto">
             
             {/* Executive Page Header Strip */}
-            <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="ml-page-enter exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
                         <Bell className="w-4.5 h-4.5" />
