@@ -8,6 +8,7 @@ import {
 } from '../controllers/announcementController';
 import { protect, adminOnly } from '../middleware/authMiddleware';
 import { createPersistentUpload } from '../utils/fileStorage';
+import { requirePositiveIntParam } from '../middleware/validateMiddleware';
 
 const router = Router();
 
@@ -31,9 +32,9 @@ router.get('/', getAnnouncements);
 router.get('/all', getAnnouncements);
 
 // PUT: Admin updates an existing announcement (handles text and optional new image)
-router.put('/update/:id', protect, adminOnly, upload.single('image'), updateAnnouncement);
+router.put('/update/:id', protect, adminOnly, requirePositiveIntParam('id'), upload.single('image'), updateAnnouncement);
 
 // DELETE: Admin removes an announcement
-router.delete('/delete/:id', protect, adminOnly, deleteAnnouncement);
+router.delete('/delete/:id', protect, adminOnly, requirePositiveIntParam('id'), deleteAnnouncement);
 
 export const announcementRouter = router;
