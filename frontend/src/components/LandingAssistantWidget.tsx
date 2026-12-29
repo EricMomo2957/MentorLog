@@ -71,7 +71,7 @@ export const LandingAssistantWidget: React.FC = () => {
     return (
         <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex flex-col items-end gap-3">
             {isOpen && (
-                <div className="w-[340px] sm:w-[375px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200/90 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+                <div role="dialog" aria-label="MentorLog Assistant" className="ml-modal-enter w-[340px] sm:w-[375px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200/90 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
                     {/* Header */}
                     <div className="bg-[#134E4A] text-white px-4 py-3.5 flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
