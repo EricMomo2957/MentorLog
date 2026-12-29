@@ -13,6 +13,7 @@ import {
 } from '../controllers/taskController';
 import { verifyToken, adminOnly } from '../middleware/authMiddleware';
 import { createPersistentUpload } from '../utils/fileStorage';
+import { requirePositiveIntParam } from '../middleware/validateMiddleware';
 
 const router = Router();
 
@@ -45,14 +46,14 @@ router.use(verifyToken);
 router.post('/submit', submitTask);
 router.get('/my-tasks', getMyTasks);
 router.put('/status', upload.single('proof_file'), updateTaskStatus);
-router.put('/:id/status', upload.single('proof_file'), updateTaskStatus);
+router.put('/:id/status', requirePositiveIntParam('id'), upload.single('proof_file'), updateTaskStatus);
 
 // --- Admin/Mentor Routes ---
-router.put('/:id/verify', adminOnly, verifyTaskDeliverable);
+router.put('/:id/verify', adminOnly, requirePositiveIntParam('id'), verifyTaskDeliverable);
 router.post('/assign', adminOnly, upload.single('attachment'), assignTask);
 router.get('/all', adminOnly, getAllTasks);
-router.put('/:id', adminOnly, upload.single('attachment'), updateTask);
-router.delete('/:id', adminOnly, deleteTask);
+router.put('/:id', adminOnly, requirePositiveIntParam('id'), upload.single('attachment'), updateTask);
+router.delete('/:id', adminOnly, requirePositiveIntParam('id'), deleteTask);
 
 // --- General/Utility ---
 router.get('/', getTasks);
