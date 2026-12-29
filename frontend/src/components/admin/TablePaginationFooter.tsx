@@ -123,7 +123,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
     if (selectedCount <= 0) return null;
     const labelText = itemLabel || `item${selectedCount === 1 ? '' : 's'}`;
     return (
-        <div className="px-4 py-2.5 bg-teal-50/90 border-b border-teal-200/90 flex flex-wrap items-center justify-between gap-3 animate-in fade-in duration-150">
+        <div className="ml-page-enter px-4 py-2.5 bg-teal-50/90 border-b border-teal-200/90 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-bold text-[#134E4A]">
                 <span className="px-2.5 py-0.5 rounded-full bg-[#0F766E] text-white tabular-nums">
                     {selectedCount}
