@@ -37,7 +37,7 @@ export const OJTCertificateModal: React.FC<OJTCertificateModalProps> = ({
     return (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in">
             {/* Modal Container */}
-            <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-6 flex flex-col">
+            <div role="dialog" aria-modal="true" className="ml-modal-enter bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-6 flex flex-col">
                 
                 {/* Modal Header Bar */}
                 <div className="bg-slate-900 px-6 py-4 flex items-center justify-between text-white border-b border-slate-800 print:hidden">
