@@ -233,7 +233,7 @@ export const HistoryToggleButton: React.FC<HistoryToggleButtonProps> = ({
             title={isOpen ? 'Hide login & attendance history' : 'View login & attendance history'}
             className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
                 isOpen
-                    ? 'bg-[#0F766E] hover:bg-[#134E4A] text-white shadow-xs'
+                    ? 'ml-btn-press bg-[#0F766E] hover:bg-[#134E4A] text-white shadow-xs'
                     : 'bg-teal-50/90 hover:bg-[#0F766E] text-[#0F766E] hover:text-white border border-teal-200/90 hover:border-[#0F766E]'
             }`}
         >
@@ -667,7 +667,7 @@ export const StudentHistoryExpandableRow: React.FC<StudentHistoryExpandableRowPr
 
                         {/* Drawer Table Body */}
                         <div className="flex-1 overflow-y-auto p-4 bg-[#F6F8FB]">
-                            <div className="exec-table-card">
+                            <div className="exec-table-card ml-page-enter">
                                 {drawerFilteredLogs.length === 0 ? (
                                     <div className="py-16 text-center text-xs text-slate-400 flex flex-col items-center gap-2">
                                         <Calendar className="w-7 h-7 text-slate-300" />
