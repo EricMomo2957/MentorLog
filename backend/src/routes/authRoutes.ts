@@ -23,6 +23,7 @@ import {
 } from '../controllers/forgotPasswordController';
 import { protect, adminOnly } from '../middleware/authMiddleware';
 import { createPersistentUpload } from '../utils/fileStorage';
+import { requireFields, requirePositiveIntParam } from '../middleware/validateMiddleware';
 
 const router = express.Router();
 
@@ -42,15 +43,15 @@ const uploadProfile = createPersistentUpload({
 // ==========================================
 
 router.get('/public-stats', getPublicStats);
-router.post('/login', login);
-router.post('/register', register);
-router.post('/send-otp', sendRegistrationOTP);
-router.post('/verify-otp', verifyRegistrationOTP);
-router.post('/resend-otp', resendRegistrationOTP);
-router.post('/forgot-password/send-otp', sendPasswordResetOTP);
-router.post('/forgot-password/verify-otp', verifyPasswordResetOTP);
-router.post('/forgot-password/reset', resetPasswordWithOTP);
-router.post('/forgot-password', forgotPassword);
+router.post('/login', requireFields(['email', 'password']), login);
+router.post('/register', requireFields(['email', 'password']), register);
+router.post('/send-otp', requireFields(['email', 'password']), sendRegistrationOTP);
+router.post('/verify-otp', requireFields(['email', 'otpCode']), verifyRegistrationOTP);
+router.post('/resend-otp', requireFields(['email']), resendRegistrationOTP);
+router.post('/forgot-password/send-otp', requireFields(['email']), sendPasswordResetOTP);
+router.post('/forgot-password/verify-otp', requireFields(['email', 'otpCode']), verifyPasswordResetOTP);
+router.post('/forgot-password/reset', requireFields(['email', 'otpCode', 'newPassword']), resetPasswordWithOTP);
+router.post('/forgot-password', requireFields(['email']), forgotPassword);
 
 // GET & PUT profile with optional image upload
 router.get('/profile', protect, getProfile);
@@ -64,6 +65,6 @@ router.get('/login-history', protect, getMyLoginHistory);
 // ==========================================
 
 router.get('/forgot-password-requests', protect, adminOnly, getForgotPasswordRequests);
-router.put('/resolve-password/:id', protect, adminOnly, resolvePasswordRequest);
+router.put('/resolve-password/:id', protect, adminOnly, requirePositiveIntParam('id'), resolvePasswordRequest);
 
 export default router;
