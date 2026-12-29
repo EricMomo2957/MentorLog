@@ -19,7 +19,7 @@ const NotFoundPage = () => {
             <div className="fixed top-4 right-4 z-30">
                 <ThemeToggle variant="switch" showLabel />
             </div>
-            <div className="bg-white border border-slate-200/90 rounded-3xl shadow-xl max-w-md w-full p-8 text-center space-y-5">
+            <div className="ml-modal-enter bg-white border border-slate-200/90 rounded-3xl shadow-xl max-w-md w-full p-8 text-center space-y-5">
                 <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 border border-teal-200/80 flex items-center justify-center shadow-xs">
                     <img src={logoPhoto} alt="MentorLog" className="w-9 h-9 object-contain" />
                 </div>
