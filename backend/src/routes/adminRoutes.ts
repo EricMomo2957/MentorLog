@@ -13,7 +13,9 @@ import {
     updateSystemSettings,
     bulkImportStudents,
     archiveStudents,
-    getClearancePackData
+    getClearancePackData,
+    getSystemDiagnostics,
+    sendTestEmailDiagnostics
 } from '../controllers/adminController';
 
 // Note: Ensure the function names match your adminCodeController.ts
@@ -24,6 +26,7 @@ import {
 } from '../controllers/adminCodeController';
 
 import { protect } from '../middleware/authMiddleware';
+import { requireFields, requirePositiveIntParam } from '../middleware/validateMiddleware';
 
 const router = express.Router();
 
@@ -44,22 +47,24 @@ router.put('/profile/:id', protect, adminOnly, updateAdminProfile);
  */
 router.get('/settings', protect, getSystemSettings);
 router.put('/settings', protect, adminOnly, updateSystemSettings);
+router.get('/diagnostics', protect, adminOnly, getSystemDiagnostics);
+router.post('/settings/test-email', protect, adminOnly, sendTestEmailDiagnostics);
 
 /**
  * --- STUDENT MANAGEMENT (CRUD) ---
  */
 router.get('/students', protect, adminOnly, getAllStudents);
-router.post('/students', protect, adminOnly, createStudent);
+router.post('/students', protect, adminOnly, requireFields(['full_name', 'email', 'password']), createStudent);
 router.post('/students/bulk-import', protect, adminOnly, bulkImportStudents);
 router.post('/students/archive', protect, adminOnly, archiveStudents);
-router.put('/students/:id', protect, adminOnly, updateStudent);
-router.delete('/students/:id', protect, adminOnly, deleteStudent);
+router.put('/students/:id', protect, adminOnly, requirePositiveIntParam('id'), updateStudent);
+router.delete('/students/:id', protect, adminOnly, requirePositiveIntParam('id'), deleteStudent);
 
 /**
  * --- COMPLETE OJT CLEARANCE PACK ---
  */
 router.get('/clearance-pack/mine', protect, getClearancePackData);
-router.get('/clearance-pack/:studentId', protect, adminOnly, getClearancePackData);
+router.get('/clearance-pack/:studentId', protect, adminOnly, requirePositiveIntParam('studentId'), getClearancePackData);
 
 /**
  * --- ADMIN REGISTRATION CODES ---
@@ -67,6 +72,6 @@ router.get('/clearance-pack/:studentId', protect, adminOnly, getClearancePackDat
  */
 router.get('/admin-codes', protect, adminOnly, getAdminCodes);
 router.post('/admin-codes', protect, adminOnly, createAdminCode);
-router.delete('/admin-codes/:id', protect, adminOnly, deleteAdminCode);
+router.delete('/admin-codes/:id', protect, adminOnly, requirePositiveIntParam('id'), deleteAdminCode);
 
 export default router;
