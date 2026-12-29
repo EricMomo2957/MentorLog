@@ -110,7 +110,7 @@ const AdminProgressTracker = () => {
     return (
         <div className="max-w-7xl mx-auto space-y-6 text-slate-800">
             {/* Executive Page Header Strip */}
-            <div className="exec-header-bar flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="ml-page-enter exec-header-bar flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
                         <Activity className="w-4.5 h-4.5" />
@@ -133,7 +133,7 @@ const AdminProgressTracker = () => {
                 <button
                     onClick={handleExportCSV}
                     disabled={filteredInterns.length === 0}
-                    className="bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 w-fit"
+                    className="ml-btn-press bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 w-fit"
                 >
                     <Download className="w-3.5 h-3.5" />
                     <span>Export Progress CSV</span>
@@ -141,7 +141,7 @@ const AdminProgressTracker = () => {
             </div>
 
             {/* 4 DORA-Style KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="ml-stagger-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <KpiCard title="Active Interns" value={totalInterns} trendText="Tracked" trendSubtext="in progress ledger" trendTone="blue" active={statusFilter === 'All'} onClick={() => setStatusFilter('All')} />
                 <KpiCard title="Completion Rate" value={`${completionRate}%`} trendText={`${completedInterns} finished`} trendSubtext="target hours met" trendTone="positive" active={statusFilter === 'Completed'} onClick={() => setStatusFilter(statusFilter === 'Completed' ? 'All' : 'Completed')} />
                 <KpiCard title="On Track" value={onTrackInterns} trendText="Steady pace" trendSubtext="meeting weekly hours" trendTone="blue" active={statusFilter === 'On Track'} onClick={() => setStatusFilter(statusFilter === 'On Track' ? 'All' : 'On Track')} />
@@ -176,7 +176,7 @@ const AdminProgressTracker = () => {
             </div>
 
             {/* Executive Progress Table */}
-            <div className="exec-table-card">
+            <div className="exec-table-card ml-page-enter">
                 {loading ? (
                     <div className="p-20 text-center text-xs text-slate-400 animate-pulse font-medium">
                         Synchronizing Intern Progress Data...
