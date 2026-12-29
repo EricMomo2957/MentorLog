@@ -24,6 +24,8 @@ import supervisorRoutes from './routes/supervisorRoutes';
 
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import { requestLatencyLogger, sanitizeInputs } from './middleware/validateMiddleware';
+import { globalErrorHandler } from './middleware/errorMiddleware';
 
 // Load environment variables
 dotenv.config();
@@ -67,6 +69,8 @@ app.use(cors({
     credentials: true
 }));
 app.use(express.json({ limit: '2mb' }));
+app.use(requestLatencyLogger);
+app.use(sanitizeInputs);
 
 // 3. Brute-Force Rate Limiter for Auth Routes (30 requests / 15 mins)
 const authLimiter = rateLimit({
@@ -102,12 +106,19 @@ import { startOjtScheduler } from './utils/ojtScheduler';
 // streams from PostgreSQL `stored_files` so uploads persist across Render restarts.
 app.use('/uploads', servePersistentUploads, express.static(path.resolve(__dirname, '../uploads')));
 
-// Health Check Endpoint
+// Health Check Endpoint with live DB latency, uptime, and SMTP readiness telemetry
 app.get('/api/health', async (_req, res) => {
+    const started = Date.now();
     const isDbConnected = await checkDbConnection();
+    const dbLatencyMs = Date.now() - started;
+    const memMb = Math.round(process.memoryUsage().rss / (1024 * 1024));
     res.status(isDbConnected ? 200 : 503).json({
-        status: 'UP',
+        status: isDbConnected ? 'UP' : 'DEGRADED',
         database: isDbConnected ? 'CONNECTED' : 'DISCONNECTED',
+        dbLatencyMs,
+        smtpConfigured: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS),
+        uptimeSeconds: Math.floor(process.uptime()),
+        memoryMb: memMb,
         timestamp: new Date().toISOString()
     });
 });
@@ -138,6 +149,9 @@ app.use('/api/evaluations', evaluationRoutes);
 app.use('/api/journals', journalRoutes);
 app.use('/api/daily', dailyRoutes);
 app.use('/api/supervisor', supervisorRoutes);
+
+// Global JSON Error Handler (must remain after all routes)
+app.use(globalErrorHandler);
 
 // ==========================================
 // Server Configuration
