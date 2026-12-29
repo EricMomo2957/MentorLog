@@ -263,7 +263,7 @@ export const DashboardActionableSuite: React.FC<DashboardActionableSuiteProps> =
     const hasComplianceData = complianceOverview.total > 0;
 
     return (
-        <div className="space-y-5">
+        <div className="ml-page-enter space-y-5">
             {/* ROW A: Side-by-Side Vibrant Multi-Color Donut/Pie Cards (Reference Style) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Donut 1: Interns by Course / Program */}
