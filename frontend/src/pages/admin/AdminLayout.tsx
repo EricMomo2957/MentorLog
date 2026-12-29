@@ -229,13 +229,13 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
 
     const matchedQuickStudents = quickQuery.trim()
         ? quickStudents
-              .filter(
-                  (s) =>
-                      s.full_name?.toLowerCase().includes(quickQuery.toLowerCase()) ||
-                      s.student_id?.toLowerCase().includes(quickQuery.toLowerCase()) ||
-                      s.course?.toLowerCase().includes(quickQuery.toLowerCase())
-              )
-              .slice(0, 5)
+            .filter(
+                (s) =>
+                    s.full_name?.toLowerCase().includes(quickQuery.toLowerCase()) ||
+                    s.student_id?.toLowerCase().includes(quickQuery.toLowerCase()) ||
+                    s.course?.toLowerCase().includes(quickQuery.toLowerCase())
+            )
+            .slice(0, 5)
         : [];
 
     const flatCommandItems: Array<{ key: string; label: string; sub: string; path: string; state?: any; isStudent?: boolean }> = [
@@ -309,25 +309,22 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                             <Link
                                                 key={link.path}
                                                 to={link.path}
-                                                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] transition-all ${
-                                                    isActive
+                                                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] transition-all ${isActive
                                                         ? 'bg-[#0F766E] text-white font-semibold shadow-sm shadow-teal-900/15'
                                                         : 'text-slate-600 font-medium hover:bg-teal-50/60 hover:text-[#134E4A]'
-                                                }`}
+                                                    }`}
                                             >
                                                 <IconComponent
-                                                    className={`w-[17px] h-[17px] shrink-0 ${
-                                                        isActive ? 'text-teal-50' : 'text-slate-400'
-                                                    }`}
+                                                    className={`w-[17px] h-[17px] shrink-0 ${isActive ? 'text-teal-50' : 'text-slate-400'
+                                                        }`}
                                                 />
                                                 <span className="truncate flex-1">{link.label}</span>
                                                 {(badgeCounts[link.path] || 0) > 0 && (
                                                     <span
-                                                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${
-                                                            isActive
+                                                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${isActive
                                                                 ? 'bg-white/20 text-white'
                                                                 : 'bg-amber-100 text-amber-800 border border-amber-200'
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {badgeCounts[link.path]}
                                                     </span>
@@ -374,15 +371,13 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
 
             {/* --- CRISP WHITE DORA-STYLE DESKTOP SIDEBAR --- */}
             <aside
-                className={`hidden lg:flex bg-white text-slate-600 flex-col sticky top-0 h-screen z-50 shrink-0 border-r border-slate-200/80 transition-all duration-300 ${
-                    isCollapsed ? 'w-[76px]' : 'w-[252px]'
-                }`}
+                className={`hidden lg:flex bg-white text-slate-600 flex-col sticky top-0 h-screen z-50 shrink-0 border-r border-slate-200/80 transition-all duration-300 ${isCollapsed ? 'w-[76px]' : 'w-[252px]'
+                    }`}
             >
                 {/* Brand Header */}
                 <div
-                    className={`h-16 flex items-center border-b border-slate-100 shrink-0 ${
-                        isCollapsed ? 'px-3 justify-center gap-1' : 'px-5 justify-between'
-                    }`}
+                    className={`h-16 flex items-center border-b border-slate-100 shrink-0 ${isCollapsed ? 'px-3 justify-center gap-1' : 'px-5 justify-between'
+                        }`}
                 >
                     {!isCollapsed ? (
                         <Link to="/admin-dashboard" className="flex items-center gap-2.5 overflow-hidden group">
@@ -440,29 +435,25 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                         key={link.path}
                                         to={link.path}
                                         title={isCollapsed ? link.label : undefined}
-                                        className={`flex items-center gap-3 ${
-                                            isCollapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2'
-                                        } rounded-xl text-[13px] transition-all group ${
-                                            isActive
+                                        className={`flex items-center gap-3 ${isCollapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2'
+                                            } rounded-xl text-[13px] transition-all group ${isActive
                                                 ? 'bg-[#0F766E] text-white font-semibold shadow-sm shadow-teal-900/15'
                                                 : 'text-slate-600 font-medium hover:bg-teal-50/60 hover:text-[#134E4A]'
-                                        }`}
+                                            }`}
                                     >
                                         <IconComponent
-                                            className={`w-[17px] h-[17px] transition-colors shrink-0 ${
-                                                isActive
+                                            className={`w-[17px] h-[17px] transition-colors shrink-0 ${isActive
                                                     ? 'text-teal-50'
                                                     : 'text-slate-400 group-hover:text-[#0F766E]'
-                                            }`}
+                                                }`}
                                         />
                                         {!isCollapsed && <span className="truncate flex-1">{link.label}</span>}
                                         {!isCollapsed && (badgeCounts[link.path] || 0) > 0 && (
                                             <span
-                                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${
-                                                    isActive
+                                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${isActive
                                                         ? 'bg-white/20 text-white'
                                                         : 'bg-amber-100 text-amber-800 border border-amber-200'
-                                                }`}
+                                                    }`}
                                             >
                                                 {badgeCounts[link.path]}
                                             </span>
@@ -521,9 +512,8 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                     <button
                         onClick={() => setShowLogoutModal(true)}
                         title={isCollapsed ? 'Log out' : undefined}
-                        className={`w-full flex items-center justify-center gap-2 ${
-                            isCollapsed ? 'p-2.5' : 'px-3 py-2.5'
-                        } rounded-xl text-xs font-semibold text-slate-700 bg-slate-100/90 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer`}
+                        className={`w-full flex items-center justify-center gap-2 ${isCollapsed ? 'p-2.5' : 'px-3 py-2.5'
+                            } rounded-xl text-xs font-semibold text-slate-700 bg-slate-100/90 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer`}
                     >
                         {!isCollapsed && <span>Log out</span>}
                         <LogOut className="w-3.5 h-3.5 shrink-0" />
@@ -567,7 +557,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                         </span>
 
                         <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 border border-teal-200/80 text-[#0F766E] text-[11.5px] font-bold">
-                            <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
+                            <span className="w-2 h-2 rounded-full bg-teal-500 ml-live-beacon" />
                             <span>Live Sync</span>
                         </span>
 
@@ -622,11 +612,10 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                 <Link
                                     key={tab.path}
                                     to={tab.path}
-                                    className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-colors ${
-                                        active
+                                    className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-colors ${active
                                             ? 'text-[#0F766E] bg-teal-50/90'
                                             : 'text-slate-500 hover:text-slate-800'
-                                    }`}
+                                        }`}
                                 >
                                     <div className="relative">
                                         <IconComp className="w-4.5 h-4.5" />
@@ -709,11 +698,10 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                                 setIsQuickSearchOpen(false);
                                                 setQuickQuery('');
                                             }}
-                                            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
-                                                active
+                                            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${active
                                                     ? 'bg-teal-50 text-[#0F766E]'
                                                     : 'text-slate-700 hover:bg-teal-50/70'
-                                            }`}
+                                                }`}
                                         >
                                             <span className="flex items-center gap-2.5 text-xs font-semibold truncate">
                                                 <Icon className="w-4 h-4 opacity-80 shrink-0" />
