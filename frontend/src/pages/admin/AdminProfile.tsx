@@ -231,7 +231,7 @@ const AdminProfile = () => {
         <>
             <div className="max-w-6xl mx-auto space-y-6 text-slate-800">
                 {/* Executive Page Header Strip */}
-                <div className="exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="ml-page-enter exec-header-bar flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
                             <ShieldCheck className="w-4.5 h-4.5" />
@@ -321,7 +321,7 @@ const AdminProfile = () => {
                                     setSelectedFile(null);
                                     setIsEditModalOpen(true);
                                 }}
-                                className="px-5 py-2.5 bg-[#0F766E] hover:bg-[#134E4A] text-white rounded-xl font-semibold text-xs transition-all shadow-xs shadow-teal-900/20 cursor-pointer"
+                                className="px-5 py-2.5 ml-btn-press bg-[#0F766E] hover:bg-[#134E4A] text-white rounded-xl font-semibold text-xs transition-all shadow-xs shadow-teal-900/20 cursor-pointer"
                             >
                                 Edit Profile Details
                             </button>
@@ -370,7 +370,7 @@ const AdminProfile = () => {
                 </div>
 
                 {/* Admin Login & Logout Session History */}
-                <div className="exec-table-card">
+                <div className="exec-table-card ml-page-enter">
                     <ZoomableTable
                         toolbarLeft={
                             <div className="flex items-center gap-2 flex-wrap">
