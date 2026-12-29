@@ -154,12 +154,62 @@ const AdminSettings: React.FC = () => {
     const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
     const [testingNotification, setTestingNotification] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
+    const [diagLoading, setDiagLoading] = useState(false);
+    const [diagnostics, setDiagnostics] = useState<{
+        database: string;
+        dbLatencyMs: number;
+        smtpConfigured: boolean;
+        smtpHost: string;
+        totalUsers: number;
+        persistedFilesCount: number;
+        uptimeSeconds: number;
+        nodeEnv: string;
+        checkedAt: string;
+    } | null>(null);
+    const [testEmailTarget, setTestEmailTarget] = useState('');
+    const [sendingTestEmail, setSendingTestEmail] = useState(false);
+
+    const fetchDiagnostics = async () => {
+        setDiagLoading(true);
+        try {
+            const res = await api.get('/admin/diagnostics');
+            if (res.data?.success) {
+                setDiagnostics(res.data.data);
+            }
+        } catch {
+            setToastMessage({ text: 'Could not reach backend diagnostics endpoint.', type: 'error' });
+        } finally {
+            setDiagLoading(false);
+        }
+    };
+
+    const handleSendTestEmail = async () => {
+        setSendingTestEmail(true);
+        try {
+            const res = await api.post('/admin/settings/test-email', {
+                email: testEmailTarget.trim() || undefined,
+            });
+            setToastMessage({
+                text: res.data?.message || 'Diagnostic test email dispatched!',
+                type: 'success',
+            });
+        } catch (err: any) {
+            setToastMessage({
+                text: err?.response?.data?.message || 'Test email failed. Verify SMTP_USER and SMTP_PASS on Render.',
+                type: 'error',
+            });
+        } finally {
+            setSendingTestEmail(false);
+            setTimeout(() => setToastMessage(null), 4000);
+        }
+    };
 
     useEffect(() => {
         syncAdminSettingsFromServer().then((loaded) => {
             setSettings(loaded);
             setSavedSettings(loaded);
         });
+        fetchDiagnostics();
     }, []);
 
     const persistSettings = async (next: AdminSettingsState, successMsg?: string, toastType: 'success' | 'info' = 'success') => {
@@ -807,6 +857,67 @@ const AdminSettings: React.FC = () => {
                                         className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs text-slate-800 focus:border-[#0F766E] outline-none resize-none"
                                     />
                                 </div>
+                            </div>
+                        </div>
+
+                        {/* Live System Health & SMTP Test Email Diagnostics */}
+                        <div className="ml-card-interactive bg-slate-50/70 p-5 rounded-2xl border border-slate-200/85 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                                    <Activity className="w-4 h-4 text-[#0F766E]" />
+                                    <span>Cloud System Health &amp; SMTP Email Diagnostics</span>
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={diagLoading}
+                                    onClick={fetchDiagnostics}
+                                    className="ml-btn-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-teal-300 text-slate-700 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                    <RotateCcw className={`w-3.5 h-3.5 text-[#0F766E] ${diagLoading ? 'animate-spin' : ''}`} />
+                                    <span>{diagLoading ? 'Checking...' : 'Run Health Check'}</span>
+                                </button>
+                            </div>
+
+                            {diagnostics && (
+                                <div className="ml-stagger-grid grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                                    <div className="bg-white border border-slate-200 rounded-xl p-3">
+                                        <p className="text-[10px] font-bold uppercase text-slate-400">PostgreSQL Ping</p>
+                                        <p className="text-sm font-extrabold text-emerald-700 mt-0.5">{diagnostics.dbLatencyMs} ms</p>
+                                    </div>
+                                    <div className="bg-white border border-slate-200 rounded-xl p-3">
+                                        <p className="text-[10px] font-bold uppercase text-slate-400">SMTP Email</p>
+                                        <p className={`text-sm font-extrabold mt-0.5 ${diagnostics.smtpConfigured ? 'text-emerald-700' : 'text-amber-600'}`}>
+                                            {diagnostics.smtpConfigured ? 'Configured' : 'Not Set'}
+                                        </p>
+                                    </div>
+                                    <div className="bg-white border border-slate-200 rounded-xl p-3">
+                                        <p className="text-[10px] font-bold uppercase text-slate-400">Stored Cloud Files</p>
+                                        <p className="text-sm font-extrabold text-slate-800 mt-0.5">{diagnostics.persistedFilesCount}</p>
+                                    </div>
+                                    <div className="bg-white border border-slate-200 rounded-xl p-3">
+                                        <p className="text-[10px] font-bold uppercase text-slate-400">Server Uptime</p>
+                                        <p className="text-sm font-extrabold text-slate-800 mt-0.5">{Math.floor(diagnostics.uptimeSeconds / 60)} min</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                                <input
+                                    type="email"
+                                    value={testEmailTarget}
+                                    onChange={(e) => setTestEmailTarget(e.target.value)}
+                                    placeholder="Recipient email (leave blank to send to your Admin email)"
+                                    className="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:border-[#0F766E] outline-none"
+                                />
+                                <button
+                                    type="button"
+                                    disabled={sendingTestEmail}
+                                    onClick={handleSendTestEmail}
+                                    className="ml-btn-press inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                    <Send className="w-3.5 h-3.5" />
+                                    <span>{sendingTestEmail ? 'Sending Test...' : 'Send Test Email'}</span>
+                                </button>
                             </div>
                         </div>
                     </div>
