@@ -433,7 +433,7 @@ export const StudentOnboardingChecklist = ({
                                     <button
                                         type="button"
                                         onClick={() => setTourStep((s) => Math.min(tourSlides.length - 1, s + 1))}
-                                        className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold cursor-pointer transition-colors"
+                                        className="inline-flex items-center gap-1 px-4 py-2 rounded-xl ml-btn-press bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold cursor-pointer transition-colors"
                                     >
                                         <span>Next</span>
                                         <ChevronRight className="w-3.5 h-3.5" />
