@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { FiArrowLeft } from 'react-icons/fi';
 import {
     UserCircle,
     Mail,
@@ -20,6 +19,7 @@ import {
     RotateCw,
     AlertCircle,
     CheckCircle2,
+    ArrowLeft,
     ArrowRight
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
@@ -323,7 +323,7 @@ const Register = () => {
                         onClick={() => navigate('/')}
                         className="flex items-center gap-2 text-slate-600 hover:text-slate-900 transition-colors text-xs font-semibold group cursor-pointer bg-[#F6F8FB] hover:bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200/80"
                     >
-                        <FiArrowLeft className="text-sm group-hover:-translate-x-0.5 transition-transform" />
+                        <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
                         <span>Back to Home</span>
                     </button>
 
