@@ -15,7 +15,14 @@ import {
     archiveStudents,
     getClearancePackData,
     getSystemDiagnostics,
-    sendTestEmailDiagnostics
+    sendTestEmailDiagnostics,
+    getHolidays,
+    addHoliday,
+    seedPhilippineHolidays,
+    deleteHoliday,
+    exportFullDatabaseBackup,
+    getCoordinatorScope,
+    updateCoordinatorScope
 } from '../controllers/adminController';
 
 // Note: Ensure the function names match your adminCodeController.ts
@@ -49,6 +56,17 @@ router.get('/settings', protect, getSystemSettings);
 router.put('/settings', protect, adminOnly, updateSystemSettings);
 router.get('/diagnostics', protect, adminOnly, getSystemDiagnostics);
 router.post('/settings/test-email', protect, adminOnly, sendTestEmailDiagnostics);
+router.get('/backup/export', protect, adminOnly, exportFullDatabaseBackup);
+router.get('/coordinator-scope', protect, adminOnly, getCoordinatorScope);
+router.put('/coordinator-scope', protect, adminOnly, updateCoordinatorScope);
+
+/**
+ * --- HOLIDAYS & CLASS/TYPHOON SUSPENSIONS (NO-ABSENCE DAYS) ---
+ */
+router.get('/holidays', protect, getHolidays);
+router.post('/holidays', protect, adminOnly, addHoliday);
+router.post('/holidays/seed-ph', protect, adminOnly, seedPhilippineHolidays);
+router.delete('/holidays/:id', protect, adminOnly, requirePositiveIntParam('id'), deleteHoliday);
 
 /**
  * --- STUDENT MANAGEMENT (CRUD) ---
