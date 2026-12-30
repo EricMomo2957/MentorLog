@@ -202,6 +202,7 @@ export const runSchemaMigrations = async (): Promise<void> => {
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS feedback TEXT DEFAULT NULL;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT NULL;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS original_name VARCHAR(255) DEFAULT NULL;
+                ALTER TABLE announcements ADD COLUMN IF NOT EXISTS audience VARCHAR(30) DEFAULT 'public';
 
                 CREATE TABLE IF NOT EXISTS weekly_journals (
                     id SERIAL PRIMARY KEY,
