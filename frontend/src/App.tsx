@@ -20,6 +20,7 @@ const PortalSelection = lazy(() => import('./pages/PortalSelection'));
 const SupervisorSignOff = lazy(() => import('./pages/SupervisorSignOff'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
+const PublicAnnouncementsPage = lazy(() => import('./pages/PublicAnnouncementsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // Admin Pages
@@ -69,6 +70,8 @@ const ROUTE_TITLES: Record<string, string> = {
   '/privacy-policy': 'Privacy Policy — MentorLog',
   '/terms': 'Terms & Conditions — MentorLog',
   '/terms-of-service': 'Terms & Conditions — MentorLog',
+  '/public-announcements': 'Public Announcements & Advisories — MentorLog',
+  '/news': 'Public Announcements & Advisories — MentorLog',
   '/admin-dashboard': 'Control Center — MentorLog Admin',
   '/manage-students': 'OJT Intern Directory — MentorLog Admin',
   '/manage-attendance': 'Attendance Ledger — MentorLog Admin',
@@ -109,6 +112,7 @@ const ROUTE_DESCRIPTIONS: Record<string, string> = {
   '/forgot-password': 'Recover your MentorLog portal password securely using email OTP verification.',
   '/privacy': 'Learn how MentorLog protects student intern records, DTR logs, compliance files, and personal data.',
   '/terms': 'Read the MentorLog OJT Platform terms and conditions for interns, coordinators, and host supervisors.',
+  '/public-announcements': 'Read official public OJT advisories, schedules, and announcements posted by MentorLog administrators.',
 };
 
 const RouteMetaSync = () => {
@@ -181,6 +185,8 @@ function App() {
             <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/terms-of-service" element={<TermsPage />} />
+            <Route path="/public-announcements" element={<PublicAnnouncementsPage />} />
+            <Route path="/news" element={<PublicAnnouncementsPage />} />
             <Route path="/supervisor-signoff/:token" element={<SupervisorSignOff />} />
 
           {/* --- Admin Protected Routes --- */}
