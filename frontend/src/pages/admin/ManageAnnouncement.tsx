@@ -1,9 +1,10 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { 
     Image, Trash2, Edit3, 
-    Search, Download, Megaphone, CheckCircle2, AlertCircle
+    Search, Download, Megaphone, CheckCircle2, AlertCircle, Globe, Lock, ExternalLink
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { KpiCard } from '../../components/ui/DashboardWidgets';
 import { exportToCSV } from '../../utils/exportCsv';
 import { getAssetUrl } from '../../utils/assetUrl';
@@ -14,6 +15,7 @@ interface Announcement {
     title: string;
     content: string;
     image_url: string;
+    audience?: 'public' | 'students' | string;
     created_at: string;
 }
 
@@ -21,6 +23,7 @@ const ManageAnnouncement = () => {
     const confirm = useConfirm();
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
+    const [audience, setAudience] = useState<'public' | 'students'>('public');
     const [image, setImage] = useState<File | null>(null);
     const [announcements, setAnnouncements] = useState<Announcement[]>([]);
     const [loading, setLoading] = useState(false);
@@ -49,6 +52,7 @@ const ManageAnnouncement = () => {
         setEditingId(ann.id);
         setTitle(ann.title);
         setContent(ann.content);
+        setAudience(ann.audience === 'students' ? 'students' : 'public');
         setImage(null);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -79,6 +83,7 @@ const ManageAnnouncement = () => {
         const formData = new FormData();
         formData.append('title', title);
         formData.append('content', content);
+        formData.append('audience', audience);
         if (image) formData.append('image', image);
 
         const endpoint = editingId 
@@ -92,7 +97,7 @@ const ManageAnnouncement = () => {
 
             if (res.data?.success) {
                 const wasEditing = !!editingId;
-                setTitle(''); setContent(''); setImage(null); setEditingId(null);
+                setTitle(''); setContent(''); setAudience('public'); setImage(null); setEditingId(null);
                 showToast(wasEditing ? 'Bulletin updated!' : 'New bulletin published!');
                 fetchAnnouncements();
             }
@@ -153,6 +158,15 @@ const ManageAnnouncement = () => {
                 </div>
 
                 <div className="flex items-center gap-2">
+                    <Link
+                        to="/public-announcements"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-full shadow-2xs transition-all flex items-center gap-1.5"
+                    >
+                        <ExternalLink className="w-3.5 h-3.5 text-[#0F766E]" />
+                        <span>View Public Board</span>
+                    </Link>
                     <button 
                         onClick={handleExportCSV} 
                         className="ml-btn-press bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xs shadow-teal-900/15 transition-all flex items-center gap-1.5 cursor-pointer"
@@ -223,6 +237,41 @@ const ManageAnnouncement = () => {
                         />
                     </div>
 
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-slate-600">Visibility / Audience</label>
+                        <div className="grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setAudience('public')}
+                                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-[11px] font-bold transition-all cursor-pointer ${
+                                    audience === 'public'
+                                        ? 'bg-teal-50 border-[#0F766E] text-[#0F766E]'
+                                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                                }`}
+                            >
+                                <Globe className="w-3.5 h-3.5" />
+                                <span>Public &amp; Visitors</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setAudience('students')}
+                                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-[11px] font-bold transition-all cursor-pointer ${
+                                    audience === 'students'
+                                        ? 'bg-indigo-50 border-indigo-600 text-indigo-700'
+                                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                                }`}
+                            >
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>Students Only</span>
+                            </button>
+                        </div>
+                        <p className="text-[10.5px] text-slate-500">
+                            {audience === 'public'
+                                ? 'Visible on the public Landing Page & /public-announcements board as well as Student Portal.'
+                                : 'Private internal bulletin — visible only to logged-in students and admins.'}
+                        </p>
+                    </div>
+
                     <div className="border border-dashed border-slate-200 hover:border-blue-500 p-4 rounded-xl text-center bg-slate-50 transition-colors">
                         <Image className="w-5 h-5 mx-auto text-slate-400 mb-1" />
                         <p className="text-[11px] font-semibold text-slate-600 mb-1">Optional Header Banner</p>
@@ -279,9 +328,20 @@ const ManageAnnouncement = () => {
                                         />
                                     )}
                                     <div className="p-5 flex-1 space-y-1.5">
-                                        <div className="flex justify-between items-start">
-                                            <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#0F766E] transition-colors">{ann.title}</h3>
-                                            <span className="text-[10px] text-slate-400 font-mono">{new Date(ann.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                                        <div className="flex justify-between items-start gap-2">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#0F766E] transition-colors">{ann.title}</h3>
+                                                {ann.audience === 'students' ? (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold">
+                                                        <Lock className="w-2.5 h-2.5" /> Students Only
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[#0F766E] text-[10px] font-bold">
+                                                        <Globe className="w-2.5 h-2.5" /> Public (Visitors)
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <span className="text-[10px] text-slate-400 font-mono shrink-0">{new Date(ann.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                                         </div>
                                         <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">{ann.content}</p>
                                     </div>
