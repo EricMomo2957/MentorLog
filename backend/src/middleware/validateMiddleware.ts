@@ -65,6 +65,24 @@ export const sanitizeInputs = (req: Request, _res: Response, next: NextFunction)
 };
 
 /**
+ * Honeypot spam-protection middleware — rejects automated bots that blindly
+ * populate hidden trap fields (website, company_url, hp_field).
+ */
+export const rejectHoneypotSpam = (req: Request, res: Response, next: NextFunction) => {
+    const body = req.body;
+    if (body && typeof body === 'object') {
+        const trapValue = body.website || body.company_url || body.hp_field;
+        if (typeof trapValue === 'string' && trapValue.trim().length > 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid request detected.',
+            });
+        }
+    }
+    return next();
+};
+
+/**
  * Lightweight request latency monitor — logs slow API requests (> 2000ms) for Render/Neon diagnostics
  */
 export const requestLatencyLogger = (req: Request, res: Response, next: NextFunction) => {
