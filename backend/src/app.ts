@@ -24,7 +24,7 @@ import supervisorRoutes from './routes/supervisorRoutes';
 
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import { requestLatencyLogger, sanitizeInputs } from './middleware/validateMiddleware';
+import { requestLatencyLogger, sanitizeInputs, rejectHoneypotSpam } from './middleware/validateMiddleware';
 import { globalErrorHandler } from './middleware/errorMiddleware';
 
 // Load environment variables
@@ -32,6 +32,20 @@ dotenv.config();
 
 // Initialize Express
 const app = express();
+app.set('trust proxy', 1);
+
+// Force HTTPS in production behind reverse proxies (Render / Vercel / Nginx)
+app.use((req, res, next) => {
+    if (process.env.NODE_ENV === 'production') {
+        const proto = req.headers['x-forwarded-proto'];
+        const host = req.headers.host || '';
+        const isLocal = host.startsWith('localhost') || host.startsWith('127.0.0.1');
+        if (proto && proto !== 'https' && !isLocal) {
+            return res.redirect(301, `https://${host}${req.originalUrl}`);
+        }
+    }
+    return next();
+});
 
 // ==========================================
 // Security & Core Middleware
@@ -71,14 +85,23 @@ app.use(cors({
 app.use(express.json({ limit: '2mb' }));
 app.use(requestLatencyLogger);
 app.use(sanitizeInputs);
+app.use(rejectHoneypotSpam);
 
-// 3. Brute-Force Rate Limiter for Auth Routes (30 requests / 15 mins)
+// 3. Brute-Force & Spam Rate Limiters
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 30,
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: "Too many attempts from this IP. Please try again in 15 minutes." }
+});
+
+const otpSpamLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 12,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Too many verification code requests. Please wait 15 minutes before retrying." }
 });
 
 // 4. Global API Rate Limiter for General Endpoints (400 requests / 15 mins)
@@ -92,10 +115,10 @@ const globalApiLimiter = rateLimit({
 
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
-app.use('/api/auth/send-otp', authLimiter);
+app.use('/api/auth/send-otp', otpSpamLimiter);
 app.use('/api/auth/verify-otp', authLimiter);
-app.use('/api/auth/resend-otp', authLimiter);
-app.use('/api/auth/forgot-password', authLimiter);
+app.use('/api/auth/resend-otp', otpSpamLimiter);
+app.use('/api/auth/forgot-password', otpSpamLimiter);
 app.use('/api/', globalApiLimiter);
 
 import { checkDbConnection } from './config/db';
