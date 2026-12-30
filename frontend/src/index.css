@@ -729,19 +729,19 @@ html.dark .dark-preview-frame img {
 }
 
 .ml-page-enter {
-  animation: mlFadeSlideUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mlFadeSlideUp 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .ml-modal-enter {
-  animation: mlScaleIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mlScaleIn 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .ml-drawer-enter {
-  animation: mlSlideInRight 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mlSlideInRight 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .ml-stagger-grid > * {
-  animation: mlFadeSlideUp 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mlFadeSlideUp 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .ml-stagger-grid > *:nth-child(1) { animation-delay: 20ms; }
