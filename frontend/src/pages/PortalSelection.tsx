@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import PortalCardSelector from '../components/PortalCardSelector';
-import Footer from '../components/Footer';
 import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 
@@ -82,10 +81,6 @@ const PortalSelection: React.FC = () => {
                     </span>
                 </div>
             </main>
-
-            <div className="w-full z-20">
-                <Footer />
-            </div>
         </div>
     );
 };
