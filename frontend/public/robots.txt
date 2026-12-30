@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+Allow: /portal
+Allow: /login
+Allow: /register
+Allow: /forgot-password
+Allow: /privacy
+Allow: /terms
+
+Disallow: /admin-dashboard
+Disallow: /admin/
+Disallow: /manage-
+Disallow: /student-dashboard
+Disallow: /student-profile
+Disallow: /student-request
+Disallow: /tasks
+Disallow: /submissions
+Disallow: /weekly-journal
+Disallow: /my-evaluations
+Disallow: /supervisor-signoff/
+
+Sitemap: https://mentor-log-two.vercel.app/sitemap.xml
