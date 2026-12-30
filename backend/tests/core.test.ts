@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateCreditHours, evaluateClockInWindow } from '../src/controllers/attendanceController';
+import { buildPhilippineHolidaysForYear, shouldCountAsMissedWeekday } from '../src/utils/holidays';
 import {
     DEFAULT_SERVER_SETTINGS,
     resolveRequiredHoursForCourse,
@@ -198,4 +199,25 @@ test('14. evaluateClockInWindow allows Wednesday 7:30 AM / 7:31 AM clock-in as P
     // 6:30 AM before 7:00 AM early check-in window is restricted
     const res630TooEarly = evaluateClockInWindow(6, 30, 3, { shiftStart: '08:00', shiftEnd: '17:00', gracePeriod: 0, allowWeekendAttendance: false });
     assert.equal(res630TooEarly.allowed, false);
+});
+
+test('15. shouldCountAsMissedWeekday excludes holidays, suspensions, and weekends from absences', () => {
+    const holidays = new Set(['2026-12-25', '2026-12-30']);
+    const logged = new Set(['2026-12-28']);
+
+    // Christmas Day (Fri, dow 5) is a holiday -> NOT absent
+    assert.equal(shouldCountAsMissedWeekday('2026-12-25', 5, '2026-12-30', 10, logged, holidays), false);
+    // Saturday (dow 6) -> NOT absent
+    assert.equal(shouldCountAsMissedWeekday('2026-12-26', 6, '2026-12-30', 10, logged, holidays), false);
+    // Logged weekday -> NOT absent
+    assert.equal(shouldCountAsMissedWeekday('2026-12-28', 1, '2026-12-30', 10, logged, holidays), false);
+    // Unlogged regular weekday -> IS absent
+    assert.equal(shouldCountAsMissedWeekday('2026-12-29', 2, '2026-12-30', 10, logged, holidays), true);
+});
+
+test('16. buildPhilippineHolidaysForYear generates expected Philippine regular holidays', () => {
+    const list = buildPhilippineHolidaysForYear(2026);
+    assert.ok(list.length >= 14);
+    assert.ok(list.some((h) => h.holiday_date === '2026-12-25' && h.title.includes('Christmas')));
+    assert.ok(list.some((h) => h.holiday_date === '2026-12-30' && h.title.includes('Rizal')));
 });
