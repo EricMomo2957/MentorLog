@@ -64,7 +64,11 @@ const Login = () => {
                 }
             }
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Invalid credentials or connection error');
+            if (!err.response || err.response.status >= 502) {
+                setError('Cannot connect to the MentorLog server right now (it may be waking up or redeploying). Please wait 15–30 seconds and try again.');
+            } else {
+                setError(err.response?.data?.message || 'Invalid email or password.');
+            }
         } finally {
             setLoading(false);
         }

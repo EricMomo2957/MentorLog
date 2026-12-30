@@ -34,28 +34,10 @@ dotenv.config();
 const app = express();
 app.set('trust proxy', 1);
 
-// Force HTTPS in production behind reverse proxies (Render / Vercel / Nginx)
-app.use((req, res, next) => {
-    if (process.env.NODE_ENV === 'production') {
-        const proto = req.headers['x-forwarded-proto'];
-        const host = req.headers.host || '';
-        const isLocal = host.startsWith('localhost') || host.startsWith('127.0.0.1');
-        if (proto && proto !== 'https' && !isLocal) {
-            return res.redirect(301, `https://${host}${req.originalUrl}`);
-        }
-    }
-    return next();
-});
-
 // ==========================================
 // Security & Core Middleware
 // ==========================================
-// 1. Helmet Security Headers (configured to allow static image uploads)
-app.use(helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" }
-}));
-
-// 2. Dynamic CORS & Body Parser (Explicit production origin whitelist — no blanket *.vercel.app wildcard)
+// 1. Dynamic CORS FIRST (must run before HTTPS redirects, helmet, and rate limiters so OPTIONS preflights always get Access-Control-Allow-Origin)
 const defaultOrigins = [
     'https://mentor-log-two.vercel.app',
     'http://localhost:5173',
@@ -66,7 +48,7 @@ const envOrigins = process.env.CLIENT_URL
     : [];
 const allowedOrigins = Array.from(new Set([...defaultOrigins, ...envOrigins]));
 
-app.use(cors({
+const corsOptions: cors.CorsOptions = {
     origin: (origin, callback) => {
         const cleanOrigin = origin ? origin.replace(/\/+$/, '') : '';
         if (
@@ -80,7 +62,36 @@ app.use(cors({
             callback(new Error(`CORS policy violation: ${origin} is not allowed`));
         }
     },
-    credentials: true
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    optionsSuccessStatus: 204,
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
+
+// 2. Force HTTPS in production for non-OPTIONS requests behind reverse proxies (Render / Vercel / Nginx)
+app.use((req, res, next) => {
+    if (process.env.NODE_ENV === 'production' && req.method !== 'OPTIONS') {
+        const rawProto = Array.isArray(req.headers['x-forwarded-proto'])
+            ? req.headers['x-forwarded-proto'][0]
+            : req.headers['x-forwarded-proto'];
+        const firstProto = typeof rawProto === 'string'
+            ? rawProto.split(',')[0].trim().toLowerCase()
+            : '';
+        const host = req.headers.host || '';
+        const isLocal = host.startsWith('localhost') || host.startsWith('127.0.0.1');
+        if (firstProto === 'http' && !isLocal) {
+            return res.redirect(301, `https://${host}${req.originalUrl}`);
+        }
+    }
+    return next();
+});
+
+// 3. Helmet Security Headers (configured to allow static image uploads & cross-origin API calls)
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 app.use(express.json({ limit: '2mb' }));
 app.use(requestLatencyLogger);
