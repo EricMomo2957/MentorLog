@@ -4,6 +4,7 @@ Allow: /portal
 Allow: /login
 Allow: /register
 Allow: /forgot-password
+Allow: /public-announcements
 Allow: /privacy
 Allow: /terms
 
