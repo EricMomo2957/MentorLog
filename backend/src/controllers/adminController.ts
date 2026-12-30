@@ -54,18 +54,155 @@ export const getStudentSummary = async (req: Request, res: Response) => {
 };
 
 /**
- * 3. STUDENT DIRECTORY (FETCH ONLY STUDENTS)
+ * 3. STUDENT DIRECTORY (FETCH ONLY STUDENTS WITH RENDERED HOURS, ABSENCES & SCHEDULE METADATA)
  */
 export const getAllStudents = async (req: Request, res: Response) => {
     try {
         const [rows]: any = await db.execute(
             'SELECT * FROM users WHERE role = "student" ORDER BY created_at DESC'
         );
-        // Omit password hashes
-        const cleanedRows = rows.map((user: any) => {
-            delete user.password;
-            return user;
+
+        // Fetch attendance aggregates & logged dates in one lightweight query
+        const [attRows]: any = await db.execute(
+            `SELECT user_id, date, status, total_hours, approval_status
+             FROM attendance`
+        );
+
+        const tz = 'Asia/Manila';
+        const formatYmdTz = (val: any): string => {
+            if (!val) return '';
+            if (typeof val === 'string') return val.split('T')[0];
+            if (val instanceof Date) {
+                try {
+                    const parts = new Intl.DateTimeFormat('en-CA', {
+                        timeZone: tz,
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                    }).formatToParts(val);
+                    const p: Record<string, string> = {};
+                    parts.forEach((pt) => { p[pt.type] = pt.value; });
+                    return `${p.year}-${p.month}-${p.day}`;
+                } catch {
+                    return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, '0')}-${String(val.getDate()).padStart(2, '0')}`;
+                }
+            }
+            return String(val).split('T')[0];
+        };
+
+        const nowParts = new Intl.DateTimeFormat('en-US', {
+            timeZone: tz,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            hour12: false,
+        }).formatToParts(new Date());
+        const np: Record<string, string> = {};
+        nowParts.forEach((pt) => { np[pt.type] = pt.value; });
+        const todayStr = `${np.year}-${np.month}-${np.day}`;
+        const currentHour = parseInt(np.hour || '0', 10) % 24;
+        const currentMonthPrefix = todayStr.slice(0, 7);
+
+        // Group attendance stats by student user_id
+        const statsByUser = new Map<
+            number,
+            {
+                renderedHours: number;
+                loggedDates: Set<string>;
+                explicitAbsentDates: Set<string>;
+                lastLogDate: string | null;
+            }
+        >();
+
+        (attRows || []).forEach((a: any) => {
+            const uid = Number(a.user_id);
+            if (!statsByUser.has(uid)) {
+                statsByUser.set(uid, {
+                    renderedHours: 0,
+                    loggedDates: new Set(),
+                    explicitAbsentDates: new Set(),
+                    lastLogDate: null,
+                });
+            }
+            const bucket = statsByUser.get(uid)!;
+            const dStr = formatYmdTz(a.date);
+            if (dStr) {
+                bucket.loggedDates.add(dStr);
+                if (!bucket.lastLogDate || dStr > bucket.lastLogDate) {
+                    bucket.lastLogDate = dStr;
+                }
+            }
+            if (!a.approval_status || a.approval_status === 'Approved') {
+                bucket.renderedHours += Number(a.total_hours) || 0;
+            }
+            if (String(a.status || '').toLowerCase() === 'absent' && dStr) {
+                bucket.explicitAbsentDates.add(dStr);
+            }
         });
+
+        const MONTH_NAMES = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December',
+        ];
+
+        const deriveSemester = (batch: string | null | undefined, monthIdx: number, yearNum: number): string => {
+            if (batch && batch.trim()) return batch.trim();
+            if (monthIdx >= 7 && monthIdx <= 11) return `1st Sem AY ${yearNum}-${yearNum + 1}`;
+            if (monthIdx >= 0 && monthIdx <= 4) return `2nd Sem AY ${yearNum - 1}-${yearNum}`;
+            return `Summer Term ${yearNum}`;
+        };
+
+        // Omit password hashes & attach schedule/hours/absence metadata
+        const cleanedRows = (rows || []).map((user: any) => {
+            delete user.password;
+            const uid = Number(user.id);
+            const bucket = statsByUser.get(uid);
+            const createdYmd = user.created_at ? formatYmdTz(user.created_at) : todayStr;
+            const [yStr, mStr] = createdYmd.split('-');
+            const yearNum = parseInt(yStr, 10) || new Date().getFullYear();
+            const monthIdx = Math.max(0, Math.min(11, (parseInt(mStr, 10) || 1) - 1));
+            const enrollmentMonth = MONTH_NAMES[monthIdx];
+            const semesterLabel = deriveSemester(user.ojt_batch, monthIdx, yearNum);
+
+            // Compute lifetime & current-month absences from account creation to today (weekdays only)
+            let totalAbsences = 0;
+            let thisMonthAbsences = 0;
+            const startD = new Date(`${createdYmd}T12:00:00Z`);
+            const endD = new Date(`${todayStr}T12:00:00Z`);
+            const iter = new Date(startD);
+            const loggedSet = bucket?.loggedDates || new Set<string>();
+            const explicitAbsSet = bucket?.explicitAbsentDates || new Set<string>();
+
+            while (iter <= endD) {
+                const dow = iter.getUTCDay();
+                const dStr = `${iter.getUTCFullYear()}-${String(iter.getUTCMonth() + 1).padStart(2, '0')}-${String(iter.getUTCDate()).padStart(2, '0')}`;
+                const isToday = dStr === todayStr;
+                if (dow !== 0 && dow !== 6) {
+                    const isMissed = (!isToday || currentHour >= 18) && !loggedSet.has(dStr);
+                    if (isMissed || explicitAbsSet.has(dStr)) {
+                        totalAbsences += 1;
+                        if (dStr.startsWith(currentMonthPrefix)) {
+                            thisMonthAbsences += 1;
+                        }
+                    }
+                }
+                iter.setUTCDate(iter.getUTCDate() + 1);
+            }
+
+            return {
+                ...user,
+                rendered_hours: parseFloat((bucket?.renderedHours || 0).toFixed(2)),
+                total_absences: totalAbsences,
+                this_month_absences: thisMonthAbsences,
+                enrollment_date: createdYmd,
+                enrollment_month: enrollmentMonth,
+                enrollment_year: yearNum,
+                semester: semesterLabel,
+                last_log_date: bucket?.lastLogDate || null,
+            };
+        });
+
         res.status(200).json({ success: true, data: cleanedRows });
     } catch (error) {
         console.error("Fetch Students Error:", error);
