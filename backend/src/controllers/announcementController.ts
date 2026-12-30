@@ -10,6 +10,8 @@ import { deleteStoredFile } from '../utils/fileStorage';
  */
 export const createAnnouncement = async (req: AuthRequest, res: Response) => {
     const { title, content } = req.body;
+    const rawAudience = String(req.body?.audience || 'public').trim().toLowerCase();
+    const audience = rawAudience === 'students' ? 'students' : 'public';
     const adminId = req.user?.id;
     
     const imageUrl = req.file ? `/uploads/announcements/${req.file.filename}` : null;
@@ -21,18 +23,18 @@ export const createAnnouncement = async (req: AuthRequest, res: Response) => {
 
     try {
         const query = `
-            INSERT INTO announcements (title, content, image_url, admin_id) 
-            VALUES (?, ?, ?, ?)
+            INSERT INTO announcements (title, content, image_url, admin_id, audience) 
+            VALUES (?, ?, ?, ?, ?)
         `;
         
-        await db.execute(query, [title, content, imageUrl, adminId]);
+        await db.execute(query, [title, content, imageUrl, adminId, audience]);
 
         // --- LOG THE ACTION ---
         await logAction(
             adminId!, 
             'CREATE', 
             'Announcements', 
-            `Published new announcement: ${title}`
+            `Published new ${audience === 'public' ? 'public (visitors & students)' : 'internal (students only)'} announcement: ${title}`
         );
         
         res.status(201).json({ success: true, message: "Announcement published successfully!" });
@@ -44,7 +46,7 @@ export const createAnnouncement = async (req: AuthRequest, res: Response) => {
 };
 
 /**
- * 2. Get All Announcements
+ * 2. Get All Announcements (Portal: Students & Admins)
  */
 export const getAnnouncements = async (_req: AuthRequest, res: Response) => {
     try {
@@ -53,6 +55,25 @@ export const getAnnouncements = async (_req: AuthRequest, res: Response) => {
         res.status(200).json({ success: true, data: rows });
     } catch (error) {
         res.status(500).json({ success: false, message: "Error fetching announcements" });
+    }
+};
+
+/**
+ * 2B. Get Public Announcements (No Login Required — Visible to Visitors & Outsiders)
+ */
+export const getPublicAnnouncements = async (_req: AuthRequest, res: Response) => {
+    try {
+        const query = `
+            SELECT id, title, content, image_url, COALESCE(audience, 'public') AS audience, created_at
+            FROM announcements
+            WHERE audience IS NULL OR LOWER(audience) = 'public'
+            ORDER BY created_at DESC
+        `;
+        const [rows] = await db.execute(query);
+        res.status(200).json({ success: true, data: rows || [] });
+    } catch (error) {
+        console.error('Public Announcements Error:', error);
+        res.status(500).json({ success: false, message: 'Error fetching public announcements' });
     }
 };
 
@@ -98,6 +119,8 @@ export const deleteAnnouncement = async (req: AuthRequest, res: Response) => {
 export const updateAnnouncement = async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { title, content } = req.body;
+    const rawAudience = String(req.body?.audience || 'public').trim().toLowerCase();
+    const audience = rawAudience === 'students' ? 'students' : 'public';
     const adminId = req.user?.id;
 
     try {
@@ -119,11 +142,11 @@ export const updateAnnouncement = async (req: AuthRequest, res: Response) => {
 
         const query = `
             UPDATE announcements 
-            SET title = ?, content = ?, image_url = ? 
+            SET title = ?, content = ?, image_url = ?, audience = ? 
             WHERE id = ?
         `;
         
-        await db.execute(query, [title, content, newImageUrl, id]);
+        await db.execute(query, [title, content, newImageUrl, audience, id]);
 
         // --- LOG THE ACTION ---
         await logAction(
