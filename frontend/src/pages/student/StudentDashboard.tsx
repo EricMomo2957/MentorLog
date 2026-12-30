@@ -88,6 +88,13 @@ const StudentDashboard = () => {
         localStorage.setItem('mentorlog_student_dashboard_tab', studentTab);
     }, [studentTab]);
     const [studentProfile, setStudentProfile] = useState<any>(null);
+    const [absenceSummary, setAbsenceSummary] = useState<{
+        account_created_at?: string;
+        total_absences: number;
+        this_month_absences: number;
+        current_month_key?: string;
+        monthly_breakdown: { monthKey: string; monthLabel: string; count: number; dates: string[] }[];
+    } | null>(null);
     const [isReasonModalOpen, setIsReasonModalOpen] = useState(false);
     const [overtimeReason, setOvertimeReason] = useState('');
     const [isTourOpen, setIsTourOpen] = useState(false);
@@ -205,6 +212,9 @@ const StudentDashboard = () => {
 
             const rawHistory = historyRes.status === 'fulfilled' ? historyRes.value.data : [];
             const historyData: AttendanceLog[] = Array.isArray(rawHistory) ? rawHistory : (rawHistory?.data || []);
+            if (rawHistory && !Array.isArray(rawHistory) && rawHistory.absence_summary) {
+                setAbsenceSummary(rawHistory.absence_summary);
+            }
             const reportData = reportRes.status === 'fulfilled' ? (reportRes.value.data?.data || reportRes.value.data) : null;
             const profileData = profileRes.status === 'fulfilled' ? (profileRes.value.data?.user || profileRes.value.data) : null;
             if (profileData) {
@@ -742,7 +752,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                         onCloseTour={() => setIsTourOpen(false)}
                     />
 
-                    {/* Daily Student Workspace: Missed Clock-Out Guard, Break Timer, Streak & Projection, Today's Work Log & Leave Slips */}
+                    {/* Daily Student Workspace: Missed Clock-Out Guard, Break Timer, Streak, Absences Preview, Work Log & Leave Slips */}
                     <StudentDailyWorkspace
                         logs={logs}
                         pendingTasks={pendingTasks}
@@ -751,6 +761,8 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                         isClockedIn={isClockedIn}
                         activeLogItem={activeLogItem}
                         currentTime={currentTime}
+                        accountCreatedAt={studentProfile?.created_at}
+                        absenceSummary={absenceSummary}
                         onRefreshDashboard={refreshDashboardData}
                         onEndShiftClick={() => handleClockToggle()}
                     />
