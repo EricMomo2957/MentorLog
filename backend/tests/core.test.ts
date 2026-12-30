@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCreditHours } from '../src/controllers/attendanceController';
+import { calculateCreditHours, evaluateClockInWindow } from '../src/controllers/attendanceController';
 import {
     DEFAULT_SERVER_SETTINGS,
     resolveRequiredHoursForCourse,
@@ -11,6 +11,7 @@ import {
     requireFields,
     requirePositiveIntParam,
     sanitizeInputs,
+    rejectHoneypotSpam,
 } from '../src/middleware/validateMiddleware';
 import { globalErrorHandler } from '../src/middleware/errorMiddleware';
 
@@ -159,4 +160,42 @@ test('12. globalErrorHandler returns 403 for CORS policy violations', () => {
     globalErrorHandler(new Error('CORS policy violation: https://evil.test is not allowed'), {} as any, res, () => {});
     assert.equal(res.getStatus(), 403);
     assert.equal(res.getBody().success, false);
+});
+
+test('13. rejectHoneypotSpam blocks populated hidden trap fields and allows clean payloads', () => {
+    const resBot = createMockRes();
+    let called = false;
+    rejectHoneypotSpam({ body: { email: 'bot@spam.test', website: 'http://spam.test' } } as any, resBot, () => {
+        called = true;
+    });
+    assert.equal(called, false);
+    assert.equal(resBot.getStatus(), 400);
+
+    const resHuman = createMockRes();
+    called = false;
+    rejectHoneypotSpam({ body: { email: 'intern@edu.ph', website: '' } } as any, resHuman, () => {
+        called = true;
+    });
+    assert.equal(called, true);
+});
+
+test('14. evaluateClockInWindow allows Wednesday 7:30 AM / 7:31 AM clock-in as Present before 8:00 AM', () => {
+    // Wednesday = dayOfWeek 3, time = 07:30 and 07:31
+    const res730Default = evaluateClockInWindow(7, 30, 3, { shiftStart: '07:30', shiftEnd: '17:00', gracePeriod: 30, allowWeekendAttendance: false });
+    assert.equal(res730Default.allowed, true);
+    assert.equal(res730Default.status, 'Present');
+
+    // Even when Admin sets shiftStart to 08:00, 7:30 AM / 7:31 AM early check-in is valid Present
+    const res731EightAm = evaluateClockInWindow(7, 31, 3, { shiftStart: '08:00', shiftEnd: '17:00', gracePeriod: 0, allowWeekendAttendance: false });
+    assert.equal(res731EightAm.allowed, true);
+    assert.equal(res731EightAm.status, 'Present');
+
+    // 8:01 AM with 07:30 + 30m grace (= 08:00 cutoff) is allowed but tagged Late
+    const res801Late = evaluateClockInWindow(8, 1, 3, { shiftStart: '07:30', shiftEnd: '17:00', gracePeriod: 30, allowWeekendAttendance: false });
+    assert.equal(res801Late.allowed, true);
+    assert.equal(res801Late.status, 'Late');
+
+    // 6:30 AM before 7:00 AM early check-in window is restricted
+    const res630TooEarly = evaluateClockInWindow(6, 30, 3, { shiftStart: '08:00', shiftEnd: '17:00', gracePeriod: 0, allowWeekendAttendance: false });
+    assert.equal(res630TooEarly.allowed, false);
 });
