@@ -410,25 +410,28 @@ const LandingPage = () => {
                             MentorLog connects interns, mentors, and administrators in one clean workspace. Track DTR attendance, review weekly narrative journals, and monitor OJT hours in real time.
                         </p>
 
-                        {/* Action CTAs */}
-                        <div className="flex flex-col sm:flex-row items-center lg:items-start justify-center lg:justify-start gap-3">
+                        {/* Focused Single Primary Call-to-Action */}
+                        <div className="flex flex-col items-center lg:items-start gap-3">
                             <Link
                                 to="/register"
-                                className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-sm transition-all shadow-md shadow-teal-900/20 flex items-center justify-center gap-2 group cursor-pointer"
+                                className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-sm transition-all shadow-md shadow-teal-900/20 flex items-center justify-center gap-2 group cursor-pointer"
                             >
                                 <span>Get Started Free</span>
                                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                             </Link>
-                            <Link
-                                to="/portal"
-                                className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-white hover:bg-[#F0FDFA] border border-slate-200/90 hover:border-teal-300 text-slate-700 hover:text-[#0F766E] font-semibold text-sm transition-all shadow-2xs flex items-center justify-center gap-2"
-                            >
-                                <span>Access Portals</span>
-                            </Link>
+                            <p className="text-xs font-medium text-slate-600">
+                                Already registered?{' '}
+                                <Link
+                                    to="/portal"
+                                    className="text-[#0F766E] hover:text-[#134E4A] font-semibold underline-offset-4 hover:underline transition-colors"
+                                >
+                                    Sign in via Portal Gateway →
+                                </Link>
+                            </p>
                         </div>
 
                         {/* Quick Trust Highlights */}
-                        <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-[11.5px] font-semibold text-slate-500">
+                        <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-[11.5px] font-semibold text-slate-600">
                             <span className="inline-flex items-center gap-1.5">
                                 <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" />
                                 Form 48 DTR Ready
@@ -456,6 +459,8 @@ const LandingPage = () => {
                             <img
                                 src={isDark ? heroInternVisualDarkImg : heroInternVisualImg}
                                 alt="Smiling OJT student intern using MentorLog dashboard with floating attendance, OJT progress, and weekly hours analytics"
+                                fetchPriority="high"
+                                decoding="async"
                                 className="w-full h-auto object-cover block transition-opacity duration-300"
                             />
                             {/* Soft edge ring matching active theme */}
@@ -516,6 +521,8 @@ const LandingPage = () => {
                                     <img
                                         src={slide.image}
                                         alt={slide.title}
+                                        loading={idx === 0 ? 'eager' : 'lazy'}
+                                        decoding="async"
                                         className="w-full h-full object-cover object-top transition-all duration-700"
                                     />
                                     <div className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-slate-900/60 via-slate-900/15 to-transparent pointer-events-none" />
@@ -526,7 +533,7 @@ const LandingPage = () => {
                             <div className="hidden sm:flex absolute top-4 left-4 z-20 px-3.5 py-2 rounded-xl bg-white/95 border border-slate-200/80 backdrop-blur-md items-center gap-2.5 shadow-md">
                                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                                 <div>
-                                    <p className="text-[9px] uppercase font-bold tracking-wider text-slate-400">
+                                    <p className="text-[9px] uppercase font-bold tracking-wider text-slate-500">
                                         Live Module
                                     </p>
                                     <p className="text-xs font-bold text-slate-900">{heroSlides[currentSlide].badge}</p>
@@ -604,11 +611,11 @@ const LandingPage = () => {
                             key={idx}
                             className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-teal-200 transition-all"
                         >
-                            <p className="text-xs font-medium text-slate-500">{s.label}</p>
+                            <p className="text-xs font-medium text-slate-600">{s.label}</p>
                             <h3 className={`text-3xl font-bold tracking-tight mt-2 tabular-nums ${s.tone}`}>
                                 {s.value}
                             </h3>
-                            <p className="text-[11px] text-slate-400 font-medium mt-2">{s.sub}</p>
+                            <p className="text-[11px] text-slate-500 font-medium mt-2">{s.sub}</p>
                         </div>
                     ))}
                 </div>
@@ -784,7 +791,7 @@ const LandingPage = () => {
                                 ))}
                             </div>
                             <p className="text-xs font-bold text-slate-800">Overall Student Satisfaction Rating</p>
-                            <p className="text-[11px] text-slate-400 font-medium">
+                            <p className="text-[11px] text-slate-600 font-medium">
                                 Based on verified intern logbook entries &amp; attendance reviews
                             </p>
                         </div>
@@ -830,7 +837,7 @@ const LandingPage = () => {
                                     </div>
                                     <div className="min-w-0">
                                         <h5 className="text-xs font-bold text-slate-900 truncate">{r.name}</h5>
-                                        <p className="text-[11px] text-slate-400 truncate">{r.role}</p>
+                                        <p className="text-[11px] text-slate-600 truncate">{r.role}</p>
                                     </div>
                                 </div>
                                 <span className="text-[10px] font-semibold text-[#0F766E] bg-[#F0FDFA] px-2.5 py-1 rounded-full shrink-0">
@@ -857,19 +864,23 @@ const LandingPage = () => {
                         <p className="text-teal-100 text-sm sm:text-base font-medium mb-8">
                             Join student interns and administrators using MentorLog to track DTRs, weekly journals, and OJT milestones seamlessly.
                         </p>
-                        <div className="flex flex-col sm:flex-row justify-center gap-3.5">
+                        <div className="flex flex-col items-center gap-3">
                             <Link
                                 to="/register"
-                                className="px-7 py-3.5 rounded-xl bg-white hover:bg-teal-50 text-[#0F766E] font-bold text-sm transition-all shadow-sm"
+                                className="px-8 py-3.5 rounded-xl bg-white hover:bg-teal-50 text-[#0F766E] font-bold text-sm transition-all shadow-sm inline-flex items-center gap-2"
                             >
-                                Create Account
+                                <span>Get Started Free</span>
+                                <ArrowRight className="w-4 h-4" />
                             </Link>
-                            <Link
-                                to="/login"
-                                className="px-7 py-3.5 rounded-xl bg-[#134E4A]/60 hover:bg-[#134E4A] border border-teal-400/40 text-white font-semibold text-sm transition-all"
-                            >
-                                Sign In
-                            </Link>
+                            <p className="text-xs text-teal-100 font-medium">
+                                Already have an account?{' '}
+                                <Link
+                                    to="/login"
+                                    className="text-white font-bold underline underline-offset-4 hover:text-teal-50 transition-colors"
+                                >
+                                    Sign in here
+                                </Link>
+                            </p>
                         </div>
                     </div>
                 </div>
