@@ -117,6 +117,27 @@ export const getAuthoritativeSystemSettings = async (): Promise<ServerSystemSett
 };
 
 /**
+ * Resolves the optional Department/Course scope assigned to an Admin coordinator.
+ * Returns null when the coordinator is unscoped (sees all departments).
+ */
+export const getCoordinatorAssignedCourse = async (adminId?: number | null): Promise<string | null> => {
+    if (!adminId) return null;
+    try {
+        const [rows]: any = await db.execute(
+            'SELECT assigned_course FROM users WHERE id = ? LIMIT 1',
+            [adminId]
+        );
+        const val = rows && rows[0]?.assigned_course;
+        if (typeof val === 'string' && val.trim().length > 0) {
+            return val.trim();
+        }
+    } catch {
+        // Ignore when column/DB unavailable
+    }
+    return null;
+};
+
+/**
  * Resolves required OJT hours from Admin's course presets when no explicit override is supplied.
  */
 export const resolveRequiredHoursForCourse = (
