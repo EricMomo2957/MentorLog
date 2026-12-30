@@ -114,7 +114,10 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
     // 3. Leave & Excuse Slip state
     const [leaves, setLeaves] = useState<LeaveItem[]>([]);
     const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
-    const [leaveDate, setLeaveDate] = useState(new Date().toISOString().split('T')[0]);
+    const [leaveDate, setLeaveDate] = useState(() => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    });
     const [leaveType, setLeaveType] = useState<string>('Sick Leave');
     const [leaveReason, setLeaveReason] = useState('');
     const [leaveFile, setLeaveFile] = useState<File | null>(null);
