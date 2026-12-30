@@ -47,6 +47,14 @@ interface Student {
     it_position?: string;
     profile_pic?: string;
     ojt_hours_required: number;
+    rendered_hours?: number;
+    total_absences?: number;
+    this_month_absences?: number;
+    enrollment_date?: string;
+    enrollment_month?: string;
+    enrollment_year?: number;
+    semester?: string;
+    last_log_date?: string | null;
     ojt_batch?: string;
     is_archived?: boolean;
     is_active: boolean;
@@ -107,6 +115,34 @@ const getInitials = (name?: string) => {
 
 const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
+const MONTH_NAMES = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const resolveStudentScheduleMeta = (s: Student) => {
+    const rawDate = s.enrollment_date || (s.created_at ? String(s.created_at).split('T')[0] : '');
+    let dateObj = rawDate ? new Date(`${rawDate}T00:00:00`) : new Date();
+    if (isNaN(dateObj.getTime())) dateObj = new Date();
+
+    const year = s.enrollment_year || dateObj.getFullYear();
+    const month = s.enrollment_month || MONTH_NAMES[dateObj.getMonth()] || 'January';
+    const monthIdx = dateObj.getMonth();
+    const semester =
+        (s.semester || s.ojt_batch || '').trim() ||
+        (monthIdx >= 7 && monthIdx <= 11
+            ? `1st Sem AY ${year}-${year + 1}`
+            : monthIdx <= 4
+                ? `2nd Sem AY ${year - 1}-${year}`
+                : `Summer Term ${year}`);
+
+    const formattedDate = rawDate
+        ? dateObj.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
+        : 'N/A';
+
+    return { month, year, semester, rawDate, formattedDate };
+};
+
 const ManageStudents = () => {
     const confirm = useConfirm();
     const [students, setStudents] = useState<Student[]>([]);
@@ -114,6 +150,8 @@ const ManageStudents = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<string>('All');
     const [filterBatch, setFilterBatch] = useState<string>('All');
+    const [filterMonth, setFilterMonth] = useState<string>('All');
+    const [filterYear, setFilterYear] = useState<string>('All');
     const [archiveView, setArchiveView] = useState<'active' | 'archived'>('active');
     const [selectedStudents, setSelectedStudents] = useState<number[]>([]);
     const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(null);
@@ -244,18 +282,29 @@ const ManageStudents = () => {
     const handleExportSelectedCSV = () => {
         const chosen = filteredStudents.filter(s => selectedStudents.includes(s.id));
         if (!chosen.length) return;
-        const exportData = chosen.map(s => ({
-            ID: s.id,
-            Name: s.full_name,
-            'Student ID': s.id_number || s.student_id,
-            Email: s.email,
-            School: s.school_name || 'N/A',
-            Course: s.course || 'N/A',
-            Position: s.it_position || 'N/A',
-            Supervisor: s.supervisor_name || 'N/A',
-            'Required Hours': s.ojt_hours_required || 600,
-            Status: s.is_active ? 'Active' : 'Inactive'
-        }));
+        const exportData = chosen.map((s, idx) => {
+            const meta = resolveStudentScheduleMeta(s);
+            return {
+                '#': idx + 1,
+                ID: s.id,
+                Name: s.full_name,
+                'Student ID': s.id_number || s.student_id,
+                Email: s.email,
+                School: s.school_name || 'N/A',
+                Course: s.course || 'N/A',
+                Position: s.it_position || 'N/A',
+                Supervisor: s.supervisor_name || 'N/A',
+                Month: meta.month,
+                Year: meta.year,
+                Semester: meta.semester,
+                Date: meta.formattedDate,
+                'Rendered Hours': Number(s.rendered_hours || 0).toFixed(2),
+                'Required Hours': s.ojt_hours_required || 600,
+                'Total Absences': s.total_absences ?? 0,
+                'This Month Absences': s.this_month_absences ?? 0,
+                Status: s.is_active ? 'Active' : 'Inactive'
+            };
+        });
         exportToCSV(`student_roster_selected_${new Date().toISOString().split('T')[0]}`, exportData);
         showToast(`Exported ${chosen.length} intern record(s) to CSV.`);
     };
@@ -300,14 +349,24 @@ const ManageStudents = () => {
     };
 
     const availableBatches = Array.from(
-        new Set(students.map((s) => (s.ojt_batch || '2nd Sem AY 2025-2026').trim()))
+        new Set(students.map((s) => resolveStudentScheduleMeta(s).semester))
     ).sort();
+
+    const availableYears = Array.from(
+        new Set(students.map((s) => String(resolveStudentScheduleMeta(s).year)))
+    ).sort((a, b) => b.localeCompare(a));
+
+    const availableMonths = MONTH_NAMES.filter((m) =>
+        students.some((s) => resolveStudentScheduleMeta(s).month === m)
+    );
 
     const filteredStudents = students.filter(s => {
         const isArchivedRow = Boolean(s.is_archived);
         const matchesArchive = archiveView === 'archived' ? isArchivedRow : !isArchivedRow;
-        const rowBatch = (s.ojt_batch || '2nd Sem AY 2025-2026').trim();
-        const matchesBatch = filterBatch === 'All' || rowBatch === filterBatch;
+        const meta = resolveStudentScheduleMeta(s);
+        const matchesBatch = filterBatch === 'All' || meta.semester === filterBatch;
+        const matchesMonth = filterMonth === 'All' || meta.month === filterMonth;
+        const matchesYear = filterYear === 'All' || String(meta.year) === filterYear;
 
         const matchesSearch = s.full_name.toLowerCase().includes(searchTerm.toLowerCase()) || 
             (s.email && s.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -316,24 +375,29 @@ const ManageStudents = () => {
             (s.id_number && s.id_number.toLowerCase().includes(searchTerm.toLowerCase())) ||
             (s.school_name && s.school_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
             (s.it_position && s.it_position.toLowerCase().includes(searchTerm.toLowerCase())) ||
-            (s.supervisor_name && s.supervisor_name.toLowerCase().includes(searchTerm.toLowerCase()));
+            (s.supervisor_name && s.supervisor_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+            meta.semester.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            meta.month.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            String(meta.year).includes(searchTerm.trim());
         
         const matchesStatus = filterStatus === 'All' || 
             (filterStatus === 'Active' && s.is_active) || 
             (filterStatus === 'Disabled' && !s.is_active);
 
-        return matchesArchive && matchesBatch && matchesSearch && matchesStatus;
+        return matchesArchive && matchesBatch && matchesMonth && matchesYear && matchesSearch && matchesStatus;
     });
 
     const tableCtrl = useTableControls<Student>(filteredStudents, {
         initialPageSize: 10,
-        initialSortKey: 'full_name',
-        initialSortDir: 'asc',
+        initialSortKey: 'enrollment_date',
+        initialSortDir: 'desc',
         getSortValue: (s, key) => {
+            const meta = resolveStudentScheduleMeta(s);
             if (key === 'full_name') return s.full_name;
             if (key === 'school_name') return s.school_name || '';
-            if (key === 'it_position') return s.it_position || '';
-            if (key === 'student_id') return s.id_number || s.student_id || '';
+            if (key === 'semester') return `${meta.year}-${meta.month}-${meta.semester}`;
+            if (key === 'enrollment_date') return meta.rawDate || '';
+            if (key === 'rendered_hours') return Number(s.rendered_hours) || 0;
             if (key === 'ojt_hours_required') return Number(s.ojt_hours_required) || 0;
             if (key === 'is_active') return s.is_active ? 1 : 0;
             return '';
@@ -407,17 +471,29 @@ const ManageStudents = () => {
                 <div className="flex items-center gap-2">
                     <button 
                         onClick={() => {
-                            if (!students.length) return;
-                            const exportData = students.map(s => ({
-                                ID: s.id,
-                                Name: s.full_name,
-                                'Student ID': s.student_id,
-                                Email: s.email,
-                                Course: s.course || 'N/A',
-                                Position: s.it_position || 'N/A',
-                                Supervisor: s.supervisor_name || 'N/A',
-                                Status: s.is_active ? 'Active' : 'Inactive'
-                            }));
+                            if (!filteredStudents.length) return;
+                            const exportData = filteredStudents.map((s, idx) => {
+                                const meta = resolveStudentScheduleMeta(s);
+                                return {
+                                    '#': idx + 1,
+                                    ID: s.id,
+                                    Name: s.full_name,
+                                    'Student ID': s.id_number || s.student_id,
+                                    Email: s.email,
+                                    Course: s.course || 'N/A',
+                                    Position: s.it_position || 'N/A',
+                                    Supervisor: s.supervisor_name || 'N/A',
+                                    Month: meta.month,
+                                    Year: meta.year,
+                                    Semester: meta.semester,
+                                    Date: meta.formattedDate,
+                                    'Rendered Hours': Number(s.rendered_hours || 0).toFixed(2),
+                                    'Required Hours': s.ojt_hours_required || 600,
+                                    'Total Absences': s.total_absences ?? 0,
+                                    'This Month Absences': s.this_month_absences ?? 0,
+                                    Status: s.is_active ? 'Active' : 'Inactive'
+                                };
+                            });
                             exportToCSV('student_roster', exportData);
                         }} 
                         className="bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-full shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
@@ -484,11 +560,47 @@ const ManageStudents = () => {
                         onChange={(e) => setFilterBatch(e.target.value)}
                         className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:border-[#0F766E] outline-none"
                     >
-                        <option value="All">All Batches / Semesters</option>
+                        <option value="All">All Semesters / Batches</option>
                         {availableBatches.map((b) => (
                             <option key={b} value={b}>{b}</option>
                         ))}
                     </select>
+
+                    <select
+                        value={filterMonth}
+                        onChange={(e) => setFilterMonth(e.target.value)}
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:border-[#0F766E] outline-none"
+                    >
+                        <option value="All">All Months</option>
+                        {availableMonths.map((m) => (
+                            <option key={m} value={m}>{m}</option>
+                        ))}
+                    </select>
+
+                    <select
+                        value={filterYear}
+                        onChange={(e) => setFilterYear(e.target.value)}
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:border-[#0F766E] outline-none"
+                    >
+                        <option value="All">All Years</option>
+                        {availableYears.map((y) => (
+                            <option key={y} value={y}>{y}</option>
+                        ))}
+                    </select>
+
+                    {(filterBatch !== 'All' || filterMonth !== 'All' || filterYear !== 'All') && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setFilterBatch('All');
+                                setFilterMonth('All');
+                                setFilterYear('All');
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 cursor-pointer"
+                        >
+                            Reset Term Filters
+                        </button>
+                    )}
                 </div>
 
                 {filterBatch !== 'All' && (
@@ -580,7 +692,7 @@ const ManageStudents = () => {
                     ]}
                 />
                 {loading ? (
-                    <TableSkeleton rows={6} cols={6} />
+                    <TableSkeleton rows={6} cols={9} />
                 ) : (
                     <ZoomableTable
                         toolbarLeft={
@@ -634,20 +746,21 @@ const ManageStudents = () => {
                                             className="rounded border-teal-400/50 accent-teal-400 cursor-pointer"
                                         />
                                     </th>
+                                    <th className="w-12 text-center">#</th>
                                     <th onClick={() => tableCtrl.toggleSort('full_name')} className="cursor-pointer select-none hover:text-teal-200">
-                                        Student Info & Photo <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('full_name')}</span>
+                                        Student Info &amp; Photo <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('full_name')}</span>
                                     </th>
                                     <th onClick={() => tableCtrl.toggleSort('school_name')} className="cursor-pointer select-none hover:text-teal-200">
-                                        School & Course <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('school_name')}</span>
+                                        School, Course &amp; ID <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('school_name')}</span>
                                     </th>
-                                    <th onClick={() => tableCtrl.toggleSort('it_position')} className="cursor-pointer select-none hover:text-teal-200">
-                                        IT Track & Supervisor <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('it_position')}</span>
+                                    <th onClick={() => tableCtrl.toggleSort('semester')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Month / Year &amp; Semester <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('semester')}</span>
                                     </th>
-                                    <th onClick={() => tableCtrl.toggleSort('student_id')} className="cursor-pointer select-none hover:text-teal-200">
-                                        I.D / Student ID <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('student_id')}</span>
+                                    <th onClick={() => tableCtrl.toggleSort('enrollment_date')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Date <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('enrollment_date')}</span>
                                     </th>
-                                    <th onClick={() => tableCtrl.toggleSort('ojt_hours_required')} className="cursor-pointer select-none hover:text-teal-200">
-                                        Hours <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('ojt_hours_required')}</span>
+                                    <th onClick={() => tableCtrl.toggleSort('rendered_hours')} className="cursor-pointer select-none hover:text-teal-200">
+                                        Hours &amp; Absences <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('rendered_hours')}</span>
                                     </th>
                                     <th onClick={() => tableCtrl.toggleSort('is_active')} className="cursor-pointer select-none hover:text-teal-200">
                                         Status <span className="opacity-70 text-[10px]">{tableCtrl.getSortIndicator('is_active')}</span>
@@ -656,12 +769,19 @@ const ManageStudents = () => {
                                 </tr>
                             </thead>
                             <tbody className="text-xs text-slate-700">
-                                {tableCtrl.paginatedItems.map((student) => {
+                                {tableCtrl.paginatedItems.map((student, idx) => {
+                                    const rowNumber = tableCtrl.startIndex + idx + 1;
+                                    const meta = resolveStudentScheduleMeta(student);
                                     const avatarStyle = getAvatarStyle(student.id);
                                     const initials = getInitials(student.full_name);
                                     const isChecked = selectedStudents.includes(student.id);
                                     const picUrl = student.profile_pic ? getFullPicUrl(student.profile_pic) : null;
                                     const isHistoryOpen = expandedHistoryId === student.id;
+                                    const renderedHrs = Number(student.rendered_hours || 0);
+                                    const requiredHrs = Number(student.ojt_hours_required || 600);
+                                    const hrsPct = Math.min(100, Math.round((renderedHrs / Math.max(1, requiredHrs)) * 100));
+                                    const totalAbs = student.total_absences ?? 0;
+                                    const monthAbs = student.this_month_absences ?? 0;
 
                                     return (
                                         <Fragment key={student.id}>
@@ -673,6 +793,13 @@ const ManageStudents = () => {
                                                     onChange={() => toggleSelectStudent(student.id)}
                                                     className="rounded border-slate-300 accent-teal-700 cursor-pointer"
                                                 />
+                                            </td>
+
+                                            {/* Sequential Row Number (#1, #2, #3...) */}
+                                            <td className="py-3.5 px-2 text-center">
+                                                <span className="inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-[11px] font-extrabold text-slate-700 tabular-nums">
+                                                    {rowNumber}
+                                                </span>
                                             </td>
                                             
                                             {/* Contact Column with Photo or Avatar */}
@@ -696,44 +823,89 @@ const ManageStudents = () => {
                                                             )}
                                                             <p className="font-bold text-slate-900 leading-tight">{student.full_name}</p>
                                                         </div>
-                                                        <p className="text-[11px] text-slate-400 font-mono">{student.email}</p>
+                                                        <p className="text-[11px] text-slate-500 font-mono">{student.email}</p>
                                                     </div>
                                                 </div>
                                             </td>
 
-                                            {/* School & Course */}
+                                            {/* School, Course, Track & Student ID */}
                                             <td className="py-3.5 px-4">
                                                 <p className="font-bold text-slate-800 leading-tight">{student.school_name || 'School Unspecified'}</p>
                                                 <p className="text-[11px] text-slate-500">{student.course || 'IT Track'} — {student.year_level || 'N/A'}</p>
-                                                <span className="inline-block mt-0.5 text-[10px] font-semibold text-[#0F766E] bg-teal-50 px-1.5 py-0.5 rounded">
-                                                    {student.ojt_batch || '2nd Sem AY 2025-2026'}
-                                                </span>
+                                                <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-semibold">
+                                                        ID: {student.id_number || student.student_id || 'NOT_SET'}
+                                                    </span>
+                                                    {student.it_position && (
+                                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/80 text-[10px] font-semibold">
+                                                            <Briefcase className="w-2.5 h-2.5 text-amber-600 shrink-0" />
+                                                            <span className="truncate max-w-[130px]">{student.it_position}</span>
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {student.supervisor_name && (
+                                                    <p className="text-[10px] text-indigo-700 font-medium flex items-center gap-1 truncate mt-0.5">
+                                                        <Building2 className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
+                                                        <span>Sup: {student.supervisor_name}</span>
+                                                    </p>
+                                                )}
                                             </td>
 
-                                            {/* IT Specialization & Supervisor */}
+                                            {/* Month, Year & Semester */}
                                             <td className="py-3.5 px-4">
                                                 <div className="space-y-1">
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">
-                                                        <Briefcase className="w-3 h-3 text-amber-600 shrink-0" />
-                                                        {student.it_position || 'Software Engineer'}
+                                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                                        <span className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200/80 text-sky-800 text-[10.5px] font-bold">
+                                                            {meta.month}
+                                                        </span>
+                                                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200/80 text-indigo-800 text-[10.5px] font-bold tabular-nums">
+                                                            {meta.year}
+                                                        </span>
+                                                    </div>
+                                                    <span className="inline-block text-[10.5px] font-semibold text-[#0F766E] bg-teal-50 border border-teal-200/70 px-2 py-0.5 rounded-md">
+                                                        {meta.semester}
                                                     </span>
-                                                    {student.supervisor_name && (
-                                                        <p className="text-[10px] text-indigo-700 font-medium flex items-center gap-1 truncate">
-                                                            <Building2 className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
-                                                            <span>Sup: {student.supervisor_name}</span>
-                                                        </p>
-                                                    )}
                                                 </div>
                                             </td>
 
-                                            {/* Student ID */}
-                                            <td className="py-3.5 px-4 font-mono text-slate-700">
-                                                {student.id_number || student.student_id || 'NOT_SET'}
+                                            {/* Date (Account Created + Last Shift Logged) */}
+                                            <td className="py-3.5 px-4">
+                                                <p className="font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                                                    {meta.formattedDate}
+                                                </p>
+                                                <p className="text-[10.5px] text-slate-500 mt-0.5 whitespace-nowrap">
+                                                    {student.last_log_date
+                                                        ? `Last shift: ${new Date(`${student.last_log_date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}`
+                                                        : 'No shift logged yet'}
+                                                </p>
                                             </td>
 
-                                            {/* OJT Hours */}
-                                            <td className="py-3.5 px-4 font-mono">
-                                                <span className="font-bold text-slate-900">{student.ojt_hours_required || 600}</span> <span className="text-slate-400 text-[10px]">hrs</span>
+                                            {/* Hours (Rendered / Required) & Absences */}
+                                            <td className="py-3.5 px-4 min-w-[145px]">
+                                                <div className="space-y-1">
+                                                    <div className="flex items-baseline justify-between gap-1.5 font-mono">
+                                                        <span className="font-extrabold text-[#0F766E] tabular-nums">
+                                                            {renderedHrs.toFixed(1)}
+                                                        </span>
+                                                        <span className="text-[10px] text-slate-500 tabular-nums">
+                                                            / {requiredHrs} hrs ({hrsPct}%)
+                                                        </span>
+                                                    </div>
+                                                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                                        <div
+                                                            className="h-full bg-[#0F766E] rounded-full transition-all"
+                                                            style={{ width: `${hrsPct}%` }}
+                                                        />
+                                                    </div>
+                                                    <p className="text-[10.5px] font-semibold text-slate-600 tabular-nums">
+                                                        Absent:{' '}
+                                                        <span className={totalAbs > 0 ? 'text-rose-600 font-bold' : 'text-emerald-700 font-bold'}>
+                                                            {totalAbs} total
+                                                        </span>
+                                                        <span className="text-slate-400"> • </span>
+                                                        <span>{monthAbs} this mo</span>
+                                                    </p>
+                                                </div>
                                             </td>
 
                                             {/* Status */}
@@ -831,7 +1003,7 @@ const ManageStudents = () => {
                                         </tr>
                                         {isHistoryOpen && (
                                             <StudentHistoryExpandableRow
-                                                colSpan={8}
+                                                colSpan={9}
                                                 userId={student.id}
                                                 studentName={student.full_name}
                                                 studentRef={student.id_number || student.student_id || student.email}
