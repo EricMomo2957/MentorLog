@@ -146,6 +146,7 @@ const resolveStudentScheduleMeta = (s: Student) => {
 const ManageStudents = () => {
     const confirm = useConfirm();
     const [students, setStudents] = useState<Student[]>([]);
+    const [coordinatorScope, setCoordinatorScope] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState<string>('All');
@@ -196,7 +197,10 @@ const ManageStudents = () => {
         setLoading(true);
         try {
             const response = await api.get('/admin/students');
-            if (response.data?.success) setStudents(response.data.data || []);
+            if (response.data?.success) {
+                setStudents(response.data.data || []);
+                setCoordinatorScope(response.data.coordinator_scope || null);
+            }
         } catch (error) {
             console.error("Error fetching students:", error);
         } finally {
@@ -461,6 +465,12 @@ const ManageStudents = () => {
                                 <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
                                 Live Roster
                             </span>
+                            {coordinatorScope && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-indigo-700 text-[10px] font-extrabold uppercase tracking-wider">
+                                    <Building2 className="w-3 h-3" />
+                                    Dept Scope: {coordinatorScope}
+                                </span>
+                            )}
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
                             Manage enrolled OJT students, inspect full profile verification details, and edit records
