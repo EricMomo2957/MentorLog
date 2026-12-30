@@ -198,6 +198,7 @@ export const runSchemaMigrations = async (): Promise<void> => {
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_contact_address TEXT DEFAULT NULL;
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS ojt_batch VARCHAR(100) DEFAULT '2nd Sem AY 2025-2026';
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT FALSE;
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS assigned_course VARCHAR(255) DEFAULT NULL;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS feedback TEXT DEFAULT NULL;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT NULL;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS original_name VARCHAR(255) DEFAULT NULL;
@@ -307,7 +308,17 @@ export const runSchemaMigrations = async (): Promise<void> => {
                     UNIQUE (path, view_date, viewport)
                 );
 
+                CREATE TABLE IF NOT EXISTS ojt_holidays (
+                    id SERIAL PRIMARY KEY,
+                    holiday_date DATE UNIQUE NOT NULL,
+                    title VARCHAR(255) NOT NULL,
+                    category VARCHAR(60) NOT NULL DEFAULT 'Public Holiday',
+                    created_by INT DEFAULT NULL,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_site_pageviews_date ON site_pageviews (view_date);
+                CREATE INDEX IF NOT EXISTS idx_ojt_holidays_date ON ojt_holidays (holiday_date);
 
                 CREATE INDEX IF NOT EXISTS idx_attendance_user_date ON attendance (user_id, date);
                 CREATE INDEX IF NOT EXISTS idx_daily_work_logs_student_date ON daily_work_logs (student_id, log_date);
