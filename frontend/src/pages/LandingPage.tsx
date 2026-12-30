@@ -4,7 +4,7 @@ import {
     Clock, ShieldCheck, FileText,
     ArrowRight, Sparkles, BarChart3, ChevronRight, ChevronLeft,
     UserCheck, Calendar, Award, Zap,
-    Star, Quote, CheckCircle2, Maximize2, X, Menu
+    Star, Quote, CheckCircle2, Maximize2, X, Menu, Megaphone
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import heroInternVisualImg from '../assets/hero_intern_visual.jpg';
@@ -77,6 +77,9 @@ const LandingPage = () => {
     ];
 
     const [reviews, setReviews] = useState(defaultReviews);
+    const [publicBulletins, setPublicBulletins] = useState<
+        { id: number; title: string; content: string; created_at: string }[]
+    >([]);
 
     // 8-Photo Modern Ocean Teal Hero Showcase Carousel Data
     const heroSlides = [
@@ -202,6 +205,17 @@ const LandingPage = () => {
             }
         };
         fetchStats();
+
+        const fetchPublicBulletins = async () => {
+            try {
+                const res = await api.get('/announcements/public');
+                const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+                setPublicBulletins(list);
+            } catch {
+                // Silent fallback if backend is waking up
+            }
+        };
+        fetchPublicBulletins();
     }, [navigate]);
 
     const stats = [
@@ -322,6 +336,14 @@ const LandingPage = () => {
                         <a href="#workflow" className="hover:text-[#0F766E] transition-colors">How It Works</a>
                         <a href="#metrics" className="hover:text-[#0F766E] transition-colors">Impact</a>
                         <a href="#reviews" className="hover:text-[#0F766E] transition-colors">Reviews</a>
+                        <Link to="/public-announcements" className="hover:text-[#0F766E] transition-colors inline-flex items-center gap-1.5">
+                            <span>Announcements</span>
+                            {publicBulletins.length > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[#0F766E] text-[10px] font-extrabold tabular-nums">
+                                    {publicBulletins.length}
+                                </span>
+                            )}
+                        </Link>
                     </div>
 
                     {/* Action Buttons + Theme Switch + Mobile Menu Toggle */}
@@ -384,6 +406,19 @@ const LandingPage = () => {
                             >
                                 Reviews
                             </a>
+                            <Link
+                                to="/public-announcements"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="col-span-2 px-3.5 py-2.5 rounded-xl bg-[#F0FDFA] hover:bg-teal-100/70 border border-teal-200/70 text-xs font-bold text-[#0F766E] flex items-center justify-between transition-colors"
+                            >
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Megaphone className="w-3.5 h-3.5" />
+                                    Public Announcements
+                                </span>
+                                <span className="text-[10.5px] font-extrabold">
+                                    {publicBulletins.length > 0 ? `${publicBulletins.length} Posted →` : 'View Board →'}
+                                </span>
+                            </Link>
                         </div>
                         <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
                             <Link
@@ -409,7 +444,38 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 2. SPLIT HERO SECTION (LEFT COPY + RIGHT HUMAN VISUAL)    */}
             {/* ========================================================= */}
-            <section className="relative z-10 pt-8 sm:pt-14 lg:pt-16 pb-16 px-4 sm:px-8 lg:px-16 max-w-[1280px] mx-auto">
+            <section className="relative z-10 pt-6 sm:pt-10 lg:pt-12 pb-16 px-4 sm:px-8 lg:px-16 max-w-[1280px] mx-auto">
+                {/* Public Visitor Announcements Strip — Directly Above Hero Headline */}
+                <div className="mb-8 sm:mb-10">
+                    <Link
+                        to="/public-announcements"
+                        className="group flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 sm:px-5 py-3 rounded-2xl bg-white/90 hover:bg-white border border-teal-200/80 hover:border-[#0F766E] shadow-[0_2px_10px_rgba(15,118,110,0.06)] transition-all"
+                    >
+                        <div className="flex items-center gap-3 min-w-0">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0F766E] text-white text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                                <Megaphone className="w-3 h-3" />
+                                <span>Announcements</span>
+                            </span>
+                            <p className="text-xs sm:text-[13px] font-semibold text-slate-800 group-hover:text-[#0F766E] transition-colors truncate">
+                                {publicBulletins.length > 0
+                                    ? publicBulletins[0].title
+                                    : 'View official public OJT advisories, schedules, and bulletins posted by MentorLog Admins'}
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                            {publicBulletins.length > 0 && (
+                                <span className="text-[11px] font-semibold text-slate-500 hidden md:inline">
+                                    {publicBulletins.length} public {publicBulletins.length === 1 ? 'post' : 'posts'}
+                                </span>
+                            )}
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0F766E]">
+                                <span>Open Bulletin Board</span>
+                                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                            </span>
+                        </div>
+                    </Link>
+                </div>
+
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center mb-20">
                     {/* Left Column: Pill Badge, Headline, Subtitle & CTAs */}
                     <div className="lg:col-span-5 text-center lg:text-left">
