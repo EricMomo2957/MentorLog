@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { ZoomableTable } from '../../components/admin/ZoomableTable';
 import { exportToCSV } from '../../utils/exportCsv';
@@ -7,7 +7,7 @@ import { TablePaginationFooter } from '../../components/admin/TablePaginationFoo
 import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { 
     ChevronLeft, ChevronRight, Plus, 
-    MapPin, Clock, Edit2, Trash2, Search, Download, X, CheckCircle2, AlertCircle
+    MapPin, Clock, Edit2, Trash2, Search, Download, X, CheckCircle2, AlertCircle, CalendarOff, Sparkles
 } from 'lucide-react';
 import { 
   format, 
@@ -31,10 +31,26 @@ interface CalendarEvent {
     end_time: string;
 }
 
+interface HolidayEntry {
+    id: number;
+    holiday_date: string;
+    title: string;
+    category: string;
+}
+
 const AdminCalendar = () => {
     const confirm = useConfirm();
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [events, setEvents] = useState<CalendarEvent[]>([]);
+    const [holidays, setHolidays] = useState<HolidayEntry[]>([]);
+    const [holidayDate, setHolidayDate] = useState(() => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    });
+    const [holidayTitle, setHolidayTitle] = useState('');
+    const [holidayCategory, setHolidayCategory] = useState('Public Holiday');
+    const [savingHoliday, setSavingHoliday] = useState(false);
+    const [seedingHolidays, setSeedingHolidays] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [editId, setEditId] = useState<number | null>(null);
@@ -80,9 +96,75 @@ const AdminCalendar = () => {
         }
     }, []);
 
+    const fetchHolidays = useCallback(async () => {
+        try {
+            const res = await api.get('/admin/holidays');
+            if (res.data?.success) {
+                setHolidays(res.data.data || []);
+            }
+        } catch (err) {
+            console.error('Error fetching holidays', err);
+        }
+    }, []);
+
     useEffect(() => {
         fetchEvents();
-    }, [fetchEvents]);
+        fetchHolidays();
+    }, [fetchEvents, fetchHolidays]);
+
+    const handleAddHoliday = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!holidayDate || !holidayTitle.trim()) return;
+        setSavingHoliday(true);
+        try {
+            const res = await api.post('/admin/holidays', {
+                holiday_date: holidayDate,
+                title: holidayTitle.trim(),
+                category: holidayCategory,
+            });
+            if (res.data?.success) {
+                showToast(res.data.message || 'Holiday/suspension saved!');
+                setHolidayTitle('');
+                fetchHolidays();
+            }
+        } catch (err: any) {
+            showToast(err?.response?.data?.message || 'Failed to save holiday date.', 'error');
+        } finally {
+            setSavingHoliday(false);
+        }
+    };
+
+    const handleSeedPhHolidays = async () => {
+        const year = currentMonth.getFullYear();
+        setSeedingHolidays(true);
+        try {
+            const res = await api.post('/admin/holidays/seed-ph', { year });
+            if (res.data?.success) {
+                showToast(res.data.message || `Loaded Philippine holidays for ${year}!`);
+                fetchHolidays();
+            }
+        } catch (err: any) {
+            showToast(err?.response?.data?.message || 'Failed to load PH holidays.', 'error');
+        } finally {
+            setSeedingHolidays(false);
+        }
+    };
+
+    const handleDeleteHoliday = async (id: number) => {
+        const ok = await confirm({
+            title: 'Remove Holiday / Suspension?',
+            message: 'Removing this date means interns without attendance on this weekday will be evaluated normally.',
+            confirmLabel: 'Remove Date',
+        });
+        if (!ok) return;
+        try {
+            await api.delete(`/admin/holidays/${id}`);
+            showToast('Holiday/suspension date removed.');
+            fetchHolidays();
+        } catch {
+            showToast('Failed to remove holiday date.', 'error');
+        }
+    };
 
     const handleSaveEvent = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -293,6 +375,8 @@ const AdminCalendar = () => {
 
                 <div className="grid grid-cols-7">
                     {calendarDays.map((day, idx) => {
+                        const dayYmd = format(day, 'yyyy-MM-dd');
+                        const dayHoliday = holidays.find((h) => h.holiday_date === dayYmd);
                         const dayEvents = events.filter(event => isSameDay(new Date(event.start_time), day));
                         const isCurrentMonth = isSameMonth(day, monthStart);
                         const isToday = isSameDay(day, new Date());
@@ -301,8 +385,18 @@ const AdminCalendar = () => {
                             <div
                                 key={idx}
                                 onClick={() => handleDayQuickCreate(day)}
-                                title={`Click to schedule event on ${format(day, 'MMM dd, yyyy')}`}
-                                className={`min-h-24 p-2 border-r border-b border-slate-200/60 transition-all cursor-pointer ${!isCurrentMonth ? 'bg-slate-50/50 opacity-40' : 'hover:bg-teal-50/40'}`}
+                                title={
+                                    dayHoliday
+                                        ? `${dayHoliday.category}: ${dayHoliday.title} (Excluded from Absences)`
+                                        : `Click to schedule event on ${format(day, 'MMM dd, yyyy')}`
+                                }
+                                className={`min-h-24 p-2 border-r border-b border-slate-200/60 transition-all cursor-pointer ${
+                                    !isCurrentMonth
+                                        ? 'bg-slate-50/50 opacity-40'
+                                        : dayHoliday
+                                            ? 'bg-amber-50/50 hover:bg-amber-50'
+                                            : 'hover:bg-teal-50/40'
+                                }`}
                             >
                                 <div className="flex justify-between items-start mb-1.5">
                                     <span className={`text-xs font-mono font-bold w-5 h-5 rounded-md flex items-center justify-center ${
@@ -310,8 +404,21 @@ const AdminCalendar = () => {
                                     }`}>
                                         {format(day, 'd')}
                                     </span>
+                                    {dayHoliday && (
+                                        <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                                            No Duty
+                                        </span>
+                                    )}
                                 </div>
                                 <div className="space-y-1">
+                                    {dayHoliday && (
+                                        <div
+                                            onClick={(ev) => ev.stopPropagation()}
+                                            className="text-[10px] bg-amber-100/90 text-amber-900 p-1 px-1.5 rounded-md border border-amber-300/80 font-bold truncate"
+                                        >
+                                            {dayHoliday.title}
+                                        </div>
+                                    )}
                                     {dayEvents.map((event, eIdx) => (
                                         <div 
                                             key={eIdx} 
@@ -328,6 +435,99 @@ const AdminCalendar = () => {
                 </div>
                 </div>
                 </div>
+            </div>
+
+            {/* Holidays & Class/Typhoon Suspensions (No-Absence Exclusion Manager) */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                            <CalendarOff className="w-4.5 h-4.5" />
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-bold text-slate-900">
+                                Holidays &amp; Class/Typhoon Suspensions (No-Absence Days)
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                                Dates listed here are automatically excluded from intern absence counts (e.g., Dec 25, Rizal Day, typhoon suspensions).
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        disabled={seedingHolidays}
+                        onClick={handleSeedPhHolidays}
+                        className="ml-btn-press inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer shrink-0 disabled:opacity-60"
+                    >
+                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                        <span>{seedingHolidays ? 'Loading...' : `Load PH Holidays (${currentMonth.getFullYear()})`}</span>
+                    </button>
+                </div>
+
+                <form onSubmit={handleAddHoliday} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-[#F6F8FB] p-3.5 rounded-xl border border-slate-200/80">
+                    <input
+                        type="date"
+                        required
+                        value={holidayDate}
+                        onChange={(e) => setHolidayDate(e.target.value)}
+                        className="sm:col-span-3 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 outline-none focus:border-[#0F766E]"
+                    />
+                    <input
+                        type="text"
+                        required
+                        value={holidayTitle}
+                        onChange={(e) => setHolidayTitle(e.target.value)}
+                        placeholder="e.g. Typhoon Suspension / Christmas Day"
+                        className="sm:col-span-4 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#0F766E]"
+                    />
+                    <select
+                        value={holidayCategory}
+                        onChange={(e) => setHolidayCategory(e.target.value)}
+                        className="sm:col-span-3 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#0F766E]"
+                    >
+                        <option value="Public Holiday">Public Holiday</option>
+                        <option value="Typhoon / Weather Suspension">Typhoon / Weather Suspension</option>
+                        <option value="University No-Duty Day">University No-Duty Day</option>
+                    </select>
+                    <button
+                        type="submit"
+                        disabled={savingHoliday}
+                        className="sm:col-span-2 bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold rounded-xl px-3 py-2 transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                        {savingHoliday ? 'Saving...' : '+ Mark Date'}
+                    </button>
+                </form>
+
+                {holidays.length === 0 ? (
+                    <p className="text-xs text-slate-500 text-center py-3">
+                        No holidays or suspensions configured yet. Click <strong>Load PH Holidays</strong> above or add a date manually.
+                    </p>
+                ) : (
+                    <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-1">
+                        {holidays.map((h) => (
+                            <div
+                                key={h.id}
+                                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs"
+                            >
+                                <span className="font-mono font-bold text-amber-900">{h.holiday_date}</span>
+                                <span className="font-semibold text-slate-800">{h.title}</span>
+                                <span className="text-[10px] font-bold text-amber-700 bg-white px-1.5 py-0.5 rounded-md border border-amber-200/70">
+                                    {h.category}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => handleDeleteHoliday(h.id)}
+                                    className="p-0.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                                    title="Remove date"
+                                    aria-label={`Remove ${h.title}`}
+                                >
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
 
             {/* Executive Table Container for Events */}
