@@ -213,32 +213,52 @@ const LandingPage = () => {
 
     const features = [
         {
+            number: '01',
             icon: <Clock className="w-5 h-5 text-[#0F766E]" />,
             badge: 'Daily Time Record',
             image: featureDtrImg,
             title: 'Automated DTR & Attendance',
             desc: 'Effortlessly clock in and clock out daily. MentorLog automatically calculates total hours worked, applies grace windows and lunch deductions, and maintains accurate history.',
+            highlights: ['Asia/Manila Time Sync', 'Auto 1-Hr Lunch Rule', 'Form 48 DTR Ready'],
+            dotColor: 'bg-[#0F766E]',
+            offsetClass: 'lg:pt-0',
+            cardAlignClass: 'lg:items-start',
         },
         {
+            number: '02',
             icon: <FileText className="w-5 h-5 text-sky-600" />,
             badge: 'Weekly Journal',
             image: featureJournalImg,
             title: 'Journal & Accomplishment Logs',
             desc: 'Keep detailed weekly records of completed tasks, acquired skills, and milestones. Mentors and coordinators review, rate, and sign off in real time.',
+            highlights: ['1-Click Weekly Auto-Fill', 'Mentor Ratings', 'Supervisor Sign-Off'],
+            dotColor: 'bg-sky-600',
+            offsetClass: 'lg:pt-6',
+            cardAlignClass: 'lg:items-center',
         },
         {
+            number: '03',
             icon: <BarChart3 className="w-5 h-5 text-indigo-600" />,
             badge: 'Admin Control Center',
             image: featureAnalyticsImg,
             title: 'Real-Time Admin Oversight',
             desc: 'Administrators gain full visibility into intern attendance trends, completion progress, early-warning alerts, and audit logs from a modern analytics workspace.',
+            highlights: ['At-Risk Pace Alerts', 'Morning Roll-Call Board', 'Holiday Exclusions'],
+            dotColor: 'bg-indigo-600',
+            offsetClass: 'lg:pt-2',
+            cardAlignClass: 'lg:items-end',
         },
         {
+            number: '04',
             icon: <ShieldCheck className="w-5 h-5 text-emerald-600" />,
             badge: 'Security & RBAC',
             image: featureSecurityImg,
             title: 'Secure & Role-Based Access',
             desc: 'Tailored portals for Student Interns and Administrators with OTP verification, admin reference codes, and protected institutional compliance records.',
+            highlights: ['OTP Email Verification', 'Dept-Scoped Admins', 'Full Semester Backups'],
+            dotColor: 'bg-emerald-600',
+            offsetClass: 'lg:pt-8',
+            cardAlignClass: 'lg:items-center',
         },
     ];
 
@@ -622,69 +642,144 @@ const LandingPage = () => {
             </section>
 
             {/* ========================================================= */}
-            {/* 4. KEY FEATURES SECTION                                   */}
+            {/* 4. KEY FEATURES SECTION (STAGGERED VERTICAL TIMELINE)     */}
             {/* ========================================================= */}
-            <section id="features" className="relative z-10 py-20 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
-                <div className="text-center max-w-2xl mx-auto mb-12">
-                    <span className="inline-block text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] px-3 py-1 rounded-full mb-3">
+            <section id="features" className="relative z-10 py-20 px-4 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
+                <div className="text-center max-w-2xl mx-auto mb-14 sm:mb-16">
+                    <span className="inline-block text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] border border-teal-200/70 px-3.5 py-1 rounded-full mb-3">
                         Designed for Efficiency
                     </span>
                     <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                         Everything you need for OJT management.
                     </h2>
-                    <p className="text-slate-500 text-sm mt-2">
+                    <p className="text-slate-600 text-sm mt-2">
                         Built for universities, host companies, supervisors, and student interns.
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {features.map((f, idx) => (
-                        <div
-                            key={idx}
-                            className="rounded-2xl bg-white border border-slate-200/80 hover:border-teal-300 shadow-[0_1px_3px_rgba(16,24,40,0.04)] hover:shadow-lg transition-all group overflow-hidden flex flex-col"
-                        >
-                            {/* Virtual MentorLog UI Mockup Preview */}
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    setActivePreview({
-                                        image: f.image,
-                                        title: f.title,
-                                        badge: f.badge,
-                                        desc: f.desc,
-                                    })
-                                }
-                                className="dark-preview-frame relative aspect-16/10 w-full bg-[#F6F8FB] border-b border-slate-200/75 overflow-hidden text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
-                                aria-label={`Inspect ${f.title} virtual preview`}
-                            >
-                                <img
-                                    src={f.image}
-                                    alt={`${f.title} — MentorLog virtual interface preview`}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-                                />
-                                <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-slate-200/80 text-[10px] font-bold text-[#0F766E] shadow-xs">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E]" />
-                                    <span>{f.badge}</span>
-                                </div>
-                                <div className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[10px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xs">
-                                    <Maximize2 className="w-3 h-3" />
-                                    <span>Preview</span>
-                                </div>
-                            </button>
+                {/* Vertical Timeline Container */}
+                <div className="relative">
+                    {/* Continuous Vertical Spine (Left edge on mobile, Center on lg+) */}
+                    <div
+                        className="pointer-events-none absolute top-4 bottom-4 left-4 lg:left-1/2 lg:-translate-x-1/2 w-[2px] bg-linear-to-b from-teal-300/80 via-[#0F766E]/45 to-indigo-300/80"
+                        aria-hidden="true"
+                    />
 
-                            <div className="p-6 sm:p-7 flex-1 flex flex-col">
-                                <div className="flex items-center gap-3 mb-3">
-                                    <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                                        {f.icon}
+                    <div className="space-y-12 lg:space-y-16">
+                        {features.map((f, idx) => {
+                            const isReversed = idx % 2 === 1;
+                            const isVisualLifted = idx === 0 || idx === 2;
+                            return (
+                                <div
+                                    key={f.number}
+                                    className={`relative grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-16 pl-12 lg:pl-0 ${f.cardAlignClass}`}
+                                >
+                                    {/* Center / Left Timeline Milestone Node */}
+                                    <div className="absolute left-0 top-5 lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 z-20 flex items-center justify-center">
+                                        <div className="relative flex items-center justify-center w-8 h-8 lg:w-11 lg:h-11 rounded-full bg-white border-2 border-teal-200 shadow-md">
+                                            <span
+                                                className={`w-6 h-6 lg:w-8 lg:h-8 rounded-full ${f.dotColor} text-white text-[10px] lg:text-xs font-extrabold flex items-center justify-center tabular-nums shadow-xs`}
+                                            >
+                                                {f.number}
+                                            </span>
+                                        </div>
+                                        {/* Subtle horizontal connector stem on desktop */}
+                                        <span
+                                            aria-hidden="true"
+                                            className={`hidden lg:block absolute top-1/2 -translate-y-1/2 h-[2px] w-7 bg-teal-300/80 ${
+                                                isReversed ? 'right-full' : 'left-full'
+                                            }`}
+                                        />
                                     </div>
-                                    <h3 className="text-lg font-bold text-slate-900 leading-snug">{f.title}</h3>
+
+                                    {/* Visual Preview Card (Alternates Left / Right on Desktop) */}
+                                    <div
+                                        className={`${isReversed ? 'lg:order-2' : 'lg:order-1'} ${
+                                            isVisualLifted ? 'lg:-mt-2' : 'lg:mt-6'
+                                        }`}
+                                    >
+                                        <div className="rounded-3xl bg-white border border-slate-200/85 hover:border-teal-300 shadow-[0_2px_10px_rgba(16,24,40,0.05),0_14px_34px_-18px_rgba(15,118,110,0.2)] hover:shadow-xl transition-all duration-300 group overflow-hidden p-2.5 sm:p-3">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setActivePreview({
+                                                        image: f.image,
+                                                        title: f.title,
+                                                        badge: f.badge,
+                                                        desc: f.desc,
+                                                    })
+                                                }
+                                                className="dark-preview-frame relative aspect-16/10 w-full rounded-2xl bg-[#F6F8FB] border border-slate-200/75 overflow-hidden text-left cursor-pointer block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+                                                aria-label={`Inspect ${f.title} virtual preview`}
+                                            >
+                                                <img
+                                                    src={f.image}
+                                                    alt={`${f.title} — MentorLog virtual interface preview`}
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                                                />
+                                                <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-slate-200/80 text-[10px] font-bold text-[#0F766E] shadow-xs">
+                                                    <span className={`w-1.5 h-1.5 rounded-full ${f.dotColor}`} />
+                                                    <span>{f.badge}</span>
+                                                </div>
+                                                <div className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[10px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xs">
+                                                    <Maximize2 className="w-3 h-3" />
+                                                    <span>Preview</span>
+                                                </div>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Feature Details Card (Staggered Opposite Side on Desktop) */}
+                                    <div
+                                        className={`${isReversed ? 'lg:order-1 lg:text-right' : 'lg:order-2 lg:text-left'} ${f.offsetClass}`}
+                                    >
+                                        <div className="rounded-3xl bg-white border border-slate-200/85 hover:border-teal-300/90 p-6 sm:p-7 shadow-[0_1px_3px_rgba(16,24,40,0.04)] hover:shadow-md transition-all group">
+                                            <div
+                                                className={`flex items-center gap-3 mb-3.5 ${
+                                                    isReversed ? 'lg:flex-row-reverse' : ''
+                                                }`}
+                                            >
+                                                <div className="w-11 h-11 rounded-2xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                                    {f.icon}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#0F766E]">
+                                                        Module {f.number} • {f.badge}
+                                                    </span>
+                                                    <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                                                        {f.title}
+                                                    </h3>
+                                                </div>
+                                            </div>
+
+                                            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-4">
+                                                {f.desc}
+                                            </p>
+
+                                            {/* Quick Feature Highlight Pills */}
+                                            <div
+                                                className={`flex flex-wrap items-center gap-2 ${
+                                                    isReversed ? 'lg:justify-end' : 'lg:justify-start'
+                                                }`}
+                                            >
+                                                {f.highlights.map((tag) => (
+                                                    <span
+                                                        key={tag}
+                                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F6F8FB] border border-slate-200/80 text-[11px] font-semibold text-slate-700"
+                                                    >
+                                                        <CheckCircle2 className="w-3 h-3 text-[#0F766E] shrink-0" />
+                                                        <span>{tag}</span>
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">{f.desc}</p>
-                            </div>
-                        </div>
-                    ))}
+                            );
+                        })}
+                    </div>
                 </div>
             </section>
 
