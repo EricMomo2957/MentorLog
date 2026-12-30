@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { 
     createAnnouncement, 
     getAnnouncements, 
+    getPublicAnnouncements,
     deleteAnnouncement,
     updateAnnouncement
 } from '../controllers/announcementController';
@@ -26,6 +27,9 @@ const upload = createPersistentUpload({
 
 // POST: Admin creates announcement
 router.post('/create', protect, adminOnly, upload.single('image'), createAnnouncement);
+
+// GET: Public announcements for visitors & outsiders (no login required)
+router.get('/public', getPublicAnnouncements);
 
 // GET: All users (Students & Admins) see the news
 router.get('/', getAnnouncements);
