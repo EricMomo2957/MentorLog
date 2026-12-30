@@ -15,7 +15,7 @@ import { FloatingOjtBackground } from '../components/ui/FloatingOjtBackground';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 const Login = () => {
-    const [formData, setFormData] = useState({ email: '', password: '' });
+    const [formData, setFormData] = useState({ email: '', password: '', website: '' });
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -30,12 +30,24 @@ const Login = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
+
+        const cleanEmail = formData.email.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            setError('Please enter a valid email address.');
+            return;
+        }
+        if (formData.password.length < 4) {
+            setError('Please enter your account password.');
+            return;
+        }
+
         setLoading(true);
 
         try {
             const response = await api.post('/auth/login', {
-                email: formData.email.trim().toLowerCase(),
+                email: cleanEmail,
                 password: formData.password,
+                website: formData.website,
             });
 
             if (response.data?.success) {
@@ -97,7 +109,7 @@ const Login = () => {
                             MENTOR<span className="text-slate-900">LOG</span>
                         </span>
                     </div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-600">
                         Modern OJT &amp; Internship Management
                     </p>
                 </div>
@@ -123,7 +135,7 @@ const Login = () => {
 
                     {/* Error Banner */}
                     {error && (
-                        <div className="mb-5 bg-rose-50 border border-rose-200/90 text-rose-700 p-3.5 rounded-xl text-xs flex items-center gap-2.5">
+                        <div role="alert" className="mb-5 bg-rose-50 border border-rose-200/90 text-rose-700 p-3.5 rounded-xl text-xs flex items-center gap-2.5">
                             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                             <span className="font-medium">{error}</span>
                         </div>
@@ -131,6 +143,19 @@ const Login = () => {
 
                     {/* Login Form */}
                     <form onSubmit={handleSubmit} className="space-y-4">
+                        {/* Hidden Honeypot Anti-Spam Field */}
+                        <div className="sr-only" aria-hidden="true">
+                            <label htmlFor="login-website">Website</label>
+                            <input
+                                id="login-website"
+                                type="text"
+                                name="website"
+                                tabIndex={-1}
+                                autoComplete="off"
+                                value={formData.website}
+                                onChange={handleChange}
+                            />
+                        </div>
                         <div className="space-y-1.5">
                             <label className="text-[11px] font-semibold text-slate-600 block">
                                 Email Address
