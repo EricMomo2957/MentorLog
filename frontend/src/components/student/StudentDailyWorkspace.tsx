@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useToast } from '../ui/ToastProvider';
@@ -792,10 +793,10 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
                 </div>
             </div>
 
-            {/* MODAL: File Excuse / Leave Notice */}
-            {isLeaveModalOpen && (
+            {/* MODAL: File Excuse / Leave Notice (Portaled to document.body so backdrop covers full viewport) */}
+            {isLeaveModalOpen && createPortal(
                 <div
-                    className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
                     onClick={() => setIsLeaveModalOpen(false)}
                 >
                     <div
@@ -890,13 +891,14 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
                             </div>
                         </form>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
-            {/* MODAL: Fix Yesterday's Unclosed Shift */}
-            {fixingShift && (
+            {/* MODAL: Fix Yesterday's Unclosed Shift (Portaled to document.body) */}
+            {fixingShift && createPortal(
                 <div
-                    className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
                     onClick={() => setFixingShift(null)}
                 >
                     <div
@@ -961,13 +963,14 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
                             </div>
                         </form>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
-            {/* LIFETIME & MONTHLY ABSENCES PREVIEW MODAL */}
-            {isAbsencePreviewOpen && (
+            {/* LIFETIME & MONTHLY ABSENCES PREVIEW MODAL (Portaled to document.body) */}
+            {isAbsencePreviewOpen && createPortal(
                 <div
-                    className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4"
+                    className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
                     onClick={() => setIsAbsencePreviewOpen(false)}
                 >
                     <div
@@ -1093,7 +1096,8 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );
