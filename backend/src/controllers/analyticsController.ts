@@ -207,3 +207,48 @@ export const getSystemStats = async (req: AuthRequest, res: Response) => {
         });
     }
 };
+
+/**
+ * Privacy-first aggregate pageview counter (zero PII — no IP or user agent stored).
+ */
+export const recordSitePageview = async (req: AuthRequest, res: Response) => {
+    try {
+        const rawPath = typeof req.body?.path === 'string' ? req.body.path.trim() : '/';
+        const safePath = rawPath.startsWith('/') ? rawPath.slice(0, 140) : '/';
+        const rawRef = typeof req.body?.referrer === 'string' ? req.body.referrer.trim().slice(0, 120) : 'direct';
+        const allowedViewports = new Set(['mobile', 'tablet', 'desktop']);
+        const viewport = allowedViewports.has(req.body?.viewport) ? req.body.viewport : 'desktop';
+
+        await db.execute(
+            `INSERT INTO site_pageviews (path, referrer, viewport, view_date, views)
+             VALUES (?, ?, ?, CURRENT_DATE, 1)
+             ON CONFLICT (path, view_date, viewport)
+             DO UPDATE SET views = site_pageviews.views + 1`,
+            [safePath, rawRef || 'direct', viewport]
+        );
+
+        res.status(204).send();
+    } catch {
+        // Non-critical telemetry should never break page navigation
+        res.status(204).send();
+    }
+};
+
+/**
+ * Admin summary of privacy-friendly site traffic over the past 30 days.
+ */
+export const getSiteTrafficSummary = async (_req: AuthRequest, res: Response) => {
+    try {
+        const [rows]: any = await db.execute(
+            `SELECT path, viewport, SUM(views) as total_views
+             FROM site_pageviews
+             WHERE view_date >= CURRENT_DATE - INTERVAL '30 days'
+             GROUP BY path, viewport
+             ORDER BY total_views DESC
+             LIMIT 30`
+        );
+        res.status(200).json({ success: true, data: rows || [] });
+    } catch {
+        res.status(200).json({ success: true, data: [] });
+    }
+};
