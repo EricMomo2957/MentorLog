@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Globe, Mail, ShieldCheck, FileText, Info, X, CheckCircle2, Lock, Sparkles, UserCheck } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 
@@ -245,12 +245,20 @@ const Footer: React.FC = () => {
                                         </a>
                                     </li>
                                     <li>
-                                        <button
-                                            onClick={() => setActiveModal('terms')}
-                                            className="hover:text-[#0F766E] transition-colors text-left cursor-pointer"
+                                        <Link
+                                            to="/terms"
+                                            className="hover:text-[#0F766E] transition-colors text-left"
                                         >
                                             Terms &amp; Conditions
-                                        </button>
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            to="/privacy"
+                                            className="hover:text-[#0F766E] transition-colors text-left"
+                                        >
+                                            Privacy Policy
+                                        </Link>
                                     </li>
                                 </ul>
                             </div>
@@ -258,28 +266,28 @@ const Footer: React.FC = () => {
                     </div>
 
                     {/* Bottom Line Divider */}
-                    <div className="border-t border-slate-100 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400 font-medium">
+                    <div className="border-t border-slate-100 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-600 font-medium">
                         <div className="space-y-1 text-center sm:text-left">
                             <p>© 2026 MentorLog OJT Platform. All rights reserved.</p>
-                            <p className="flex items-center justify-center sm:justify-start gap-1.5 text-slate-500 font-medium">
+                            <p className="flex items-center justify-center sm:justify-start gap-1.5 text-slate-600 font-medium">
                                 <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
                                 Engineered &amp; Maintained by <strong className="text-slate-800 font-semibold">MentorLog Solutions</strong>
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-6 text-slate-500 font-semibold">
-                            <button
-                                onClick={() => setActiveModal('terms')}
-                                className="hover:text-[#0F766E] transition-colors cursor-pointer"
+                        <div className="flex items-center gap-6 text-slate-600 font-semibold">
+                            <Link
+                                to="/terms"
+                                className="hover:text-[#0F766E] transition-colors"
                             >
                                 Terms
-                            </button>
-                            <button
-                                onClick={() => setActiveModal('privacy')}
-                                className="hover:text-[#0F766E] transition-colors cursor-pointer"
+                            </Link>
+                            <Link
+                                to="/privacy"
+                                className="hover:text-[#0F766E] transition-colors"
                             >
                                 Privacy
-                            </button>
+                            </Link>
                         </div>
                     </div>
                 </div>
