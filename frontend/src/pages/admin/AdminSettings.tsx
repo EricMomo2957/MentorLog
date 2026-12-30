@@ -17,7 +17,10 @@ import {
     Lock,
     Send,
     Activity,
-    Info
+    Info,
+    Database,
+    Download,
+    Building2
 } from 'lucide-react';
 
 export interface AdminSettingsState {
@@ -168,6 +171,84 @@ const AdminSettings: React.FC = () => {
     } | null>(null);
     const [testEmailTarget, setTestEmailTarget] = useState('');
     const [sendingTestEmail, setSendingTestEmail] = useState(false);
+    const [exportingBackup, setExportingBackup] = useState(false);
+    const [lastBackupTime, setLastBackupTime] = useState<string | null>(() =>
+        localStorage.getItem('mentorlog_last_backup_at')
+    );
+    const [coordinatorScope, setCoordinatorScope] = useState<string>('');
+    const [availableCourses, setAvailableCourses] = useState<string[]>([]);
+    const [savingScope, setSavingScope] = useState(false);
+
+    const fetchCoordinatorScope = async () => {
+        try {
+            const res = await api.get('/admin/coordinator-scope');
+            if (res.data?.success && res.data.data) {
+                setCoordinatorScope(res.data.data.assigned_course || '');
+                setAvailableCourses(res.data.data.available_courses || []);
+            }
+        } catch {
+            // Optional endpoint fallback
+        }
+    };
+
+    const handleSaveCoordinatorScope = async () => {
+        setSavingScope(true);
+        try {
+            const res = await api.put('/admin/coordinator-scope', {
+                assigned_course: coordinatorScope,
+            });
+            setToastMessage({
+                text: res.data?.message || 'Coordinator department scope updated!',
+                type: 'success',
+            });
+            setTimeout(() => setToastMessage(null), 3500);
+        } catch (err: any) {
+            setToastMessage({
+                text: err?.response?.data?.message || 'Failed to update department scope.',
+                type: 'error',
+            });
+        } finally {
+            setSavingScope(false);
+        }
+    };
+
+    const handleDownloadSemesterBackup = async () => {
+        setExportingBackup(true);
+        try {
+            const res = await api.get('/admin/backup/export');
+            const payload = res.data;
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const todayTag = new Date().toISOString().split('T')[0];
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `mentorlog-semester-backup-${todayTag}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            const stamp = new Date().toLocaleString();
+            localStorage.setItem('mentorlog_last_backup_at', stamp);
+            setLastBackupTime(stamp);
+
+            const sum = payload?.summary;
+            setToastMessage({
+                text: sum
+                    ? `Backup downloaded! (${sum.users} users, ${sum.attendance} attendance logs, ${sum.weekly_journals} journals)`
+                    : 'Full semester JSON backup downloaded!',
+                type: 'success',
+            });
+            setTimeout(() => setToastMessage(null), 4500);
+        } catch (err: any) {
+            setToastMessage({
+                text: err?.response?.data?.message || 'Failed to export database backup.',
+                type: 'error',
+            });
+        } finally {
+            setExportingBackup(false);
+        }
+    };
 
     const fetchDiagnostics = async () => {
         setDiagLoading(true);
@@ -210,6 +291,7 @@ const AdminSettings: React.FC = () => {
             setSavedSettings(loaded);
         });
         fetchDiagnostics();
+        fetchCoordinatorScope();
     }, []);
 
     const persistSettings = async (next: AdminSettingsState, successMsg?: string, toastType: 'success' | 'info' = 'success') => {
@@ -689,6 +771,58 @@ const AdminSettings: React.FC = () => {
                                 </ul>
                             </div>
                         </div>
+
+                        {/* Department / Course-Scoped Coordinator Control */}
+                        <div className="bg-indigo-50/50 border border-indigo-200/80 rounded-2xl p-5 space-y-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-9 h-9 rounded-xl bg-white border border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0">
+                                        <Building2 className="w-4.5 h-4.5" />
+                                    </div>
+                                    <div>
+                                        <h4 className="text-xs font-extrabold text-slate-900">
+                                            Coordinator Department / Course Scope
+                                        </h4>
+                                        <p className="text-[11px] text-slate-500">
+                                            Leave as &ldquo;All Departments&rdquo; for Super Coordinator access, or scope your roster, attendance, and analytics to one academic program.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                                <select
+                                    value={coordinatorScope}
+                                    onChange={(e) => setCoordinatorScope(e.target.value)}
+                                    className="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-[#0F766E] outline-none"
+                                >
+                                    <option value="">All Departments (Super Coordinator — View All Interns)</option>
+                                    {Array.from(
+                                        new Set([
+                                            ...Object.keys(settings.courseHourPresets || {}),
+                                            ...availableCourses,
+                                            ...(coordinatorScope ? [coordinatorScope] : []),
+                                        ])
+                                    )
+                                        .filter(Boolean)
+                                        .sort()
+                                        .map((courseName) => (
+                                            <option key={courseName} value={courseName}>
+                                                {courseName} Only
+                                            </option>
+                                        ))}
+                                </select>
+                                <button
+                                    type="button"
+                                    disabled={savingScope}
+                                    onClick={handleSaveCoordinatorScope}
+                                    className="ml-btn-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                                >
+                                    <Save className="w-3.5 h-3.5" />
+                                    <span>{savingScope ? 'Saving Scope...' : 'Apply Scope'}</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 )}
 
@@ -919,6 +1053,38 @@ const AdminSettings: React.FC = () => {
                                     <span>{sendingTestEmail ? 'Sending Test...' : 'Send Test Email'}</span>
                                 </button>
                             </div>
+                        </div>
+
+                        {/* 1-Click Full Semester Database Backup Card */}
+                        <div className="bg-teal-50/50 border border-teal-200/80 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-start gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-white border border-teal-200 text-[#0F766E] flex items-center justify-center shrink-0">
+                                    <Database className="w-5 h-5" />
+                                </div>
+                                <div>
+                                    <h4 className="text-xs font-extrabold text-slate-900">
+                                        Full Semester Database Backup (.json)
+                                    </h4>
+                                    <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                                        Download a complete, password-sanitized snapshot of all interns, DTR attendance logs, weekly journals, daily logs, leave slips, tasks, evaluations, holidays, and audit logs.
+                                    </p>
+                                    {lastBackupTime && (
+                                        <p className="text-[10.5px] font-semibold text-[#0F766E] mt-1">
+                                            Last backup exported: {lastBackupTime}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                disabled={exportingBackup}
+                                onClick={handleDownloadSemesterBackup}
+                                className="ml-btn-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50 shrink-0"
+                            >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>{exportingBackup ? 'Exporting Backup...' : 'Download Backup (.json)'}</span>
+                            </button>
                         </div>
                     </div>
                 )}
