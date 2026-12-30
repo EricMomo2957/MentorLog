@@ -63,6 +63,19 @@ interface UnclosedShift {
     status: string;
 }
 
+interface AbsenceSummaryData {
+    account_created_at?: string;
+    total_absences: number;
+    this_month_absences: number;
+    current_month_key?: string;
+    monthly_breakdown: {
+        monthKey: string;
+        monthLabel: string;
+        count: number;
+        dates: string[];
+    }[];
+}
+
 interface StudentDailyWorkspaceProps {
     logs: AttendanceItem[];
     pendingTasks: PendingTaskItem[];
@@ -71,6 +84,8 @@ interface StudentDailyWorkspaceProps {
     isClockedIn: boolean;
     activeLogItem: AttendanceItem | null;
     currentTime: Date;
+    accountCreatedAt?: string;
+    absenceSummary?: AbsenceSummaryData | null;
     onRefreshDashboard: () => void;
     onEndShiftClick: () => void;
 }
@@ -97,11 +112,14 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
     isClockedIn,
     activeLogItem,
     currentTime,
+    accountCreatedAt,
+    absenceSummary,
     onRefreshDashboard,
     onEndShiftClick,
 }) => {
     const navigate = useNavigate();
     const { toast } = useToast();
+    const [isAbsencePreviewOpen, setIsAbsencePreviewOpen] = useState(false);
 
     // 1. Daily Micro-Log state
     const [workLogs, setWorkLogs] = useState<DailyWorkLog[]>([]);
@@ -205,6 +223,64 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
         }
         return streak;
     }, [logs]);
+
+    // Lifetime & Current-Month Absences Preview (from account creation to today)
+    const computedAbsences = useMemo(() => {
+        const now = new Date();
+        const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const currentMonthShort = now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+
+        if (absenceSummary) {
+            return {
+                total: absenceSummary.total_absences,
+                thisMonth: absenceSummary.this_month_absences,
+                currentMonthShort,
+                sinceDate: absenceSummary.account_created_at || accountCreatedAt || '',
+                monthlyBreakdown: absenceSummary.monthly_breakdown || [],
+            };
+        }
+
+        // Client-side fallback directly from attendance history logs
+        const absentDates = logs
+            .filter((l) => String(l.status || '').toLowerCase() === 'absent' && l.date)
+            .map((l) => String(l.date).split('T')[0]);
+
+        const map = new Map<string, string[]>();
+        absentDates.forEach((d) => {
+            const mk = d.slice(0, 7);
+            if (!map.has(mk)) map.set(mk, []);
+            map.get(mk)!.push(d);
+        });
+
+        const monthlyBreakdown = Array.from(map.entries())
+            .sort((a, b) => b[0].localeCompare(a[0]))
+            .map(([monthKey, dates]) => {
+                const [y, m] = monthKey.split('-').map(Number);
+                const labelDate = new Date(y || now.getFullYear(), (m || 1) - 1, 15);
+                return {
+                    monthKey,
+                    monthLabel: labelDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+                    count: dates.length,
+                    dates: dates.sort((a, b) => b.localeCompare(a)),
+                };
+            });
+
+        return {
+            total: absentDates.length,
+            thisMonth: absentDates.filter((d) => d.startsWith(currentMonthKey)).length,
+            currentMonthShort,
+            sinceDate: accountCreatedAt ? String(accountCreatedAt).split('T')[0] : '',
+            monthlyBreakdown,
+        };
+    }, [absenceSummary, logs, accountCreatedAt]);
+
+    const formatReadableDate = (ymd?: string) => {
+        if (!ymd) return 'Account Start';
+        const clean = String(ymd).split('T')[0];
+        const parsed = new Date(`${clean}T00:00:00`);
+        if (isNaN(parsed.getTime())) return clean;
+        return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    };
 
     // Live Break elapsed MM:SS
     const breakElapsedLabel = useMemo(() => {
@@ -428,15 +504,15 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
                 </div>
             )}
 
-            {/* 5. PROJECTED FINISH DATE + ON-TIME STREAK + TODAY'S PRIORITY TASKS */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* 5. PROJECTED FINISH DATE + ON-TIME STREAK + LIFETIME ABSENCES + TODAY'S PRIORITY TASKS */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {/* Estimated OJT Graduation / Finish Date */}
                 <div className="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex items-start gap-3">
                     <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
                         <CalendarCheck className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                             Projected OJT Finish
                         </p>
                         <p className="text-base font-extrabold text-slate-900 mt-0.5 tabular-nums">
@@ -456,7 +532,7 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
                         <Flame className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                             On-Time Present Streak
                         </p>
                         <p className="text-base font-extrabold text-slate-900 mt-0.5 tabular-nums">
@@ -467,6 +543,52 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
                                 ? 'Awesome consistency! Keep clocking in by 8:00 AM.'
                                 : 'Clock in between 7:30–8:00 AM to build your streak.'}
                         </p>
+                    </div>
+                </div>
+
+                {/* Lifetime & Monthly Absences Preview Card (From Account Start) */}
+                <div className="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-3 min-w-0">
+                            <div
+                                className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                                    computedAbsences.total > 0
+                                        ? 'bg-rose-50 border-rose-200/80 text-rose-600'
+                                        : 'bg-emerald-50 border-emerald-200/80 text-emerald-600'
+                                }`}
+                            >
+                                <CalendarOff className="w-5 h-5" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                                    Total Absences
+                                </p>
+                                <p className="text-base font-extrabold text-slate-900 mt-0.5 tabular-nums">
+                                    {computedAbsences.total}{' '}
+                                    <span className="text-xs font-bold text-slate-500">
+                                        {computedAbsences.total === 1 ? 'Day' : 'Days'} All-Time
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setIsAbsencePreviewOpen(true)}
+                            className="text-[11px] font-bold text-[#0F766E] hover:underline shrink-0 cursor-pointer"
+                        >
+                            Preview →
+                        </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] pt-1 border-t border-slate-100">
+                        <span className="text-slate-600 font-medium truncate">
+                            {computedAbsences.currentMonthShort}:{' '}
+                            <strong className={computedAbsences.thisMonth > 0 ? 'text-rose-600' : 'text-emerald-700'}>
+                                {computedAbsences.thisMonth}
+                            </strong>
+                        </span>
+                        <span className="text-slate-500 truncate">
+                            Since {formatReadableDate(computedAbsences.sinceDate)}
+                        </span>
                     </div>
                 </div>
 
@@ -838,6 +960,138 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* LIFETIME & MONTHLY ABSENCES PREVIEW MODAL */}
+            {isAbsencePreviewOpen && (
+                <div
+                    className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setIsAbsencePreviewOpen(false)}
+                >
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Lifetime Absence History Preview"
+                        onClick={(e) => e.stopPropagation()}
+                        className="ml-modal-enter bg-white border border-slate-200 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[85vh] flex flex-col"
+                    >
+                        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-[#F6F8FB]">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                                    <CalendarOff className="w-4.5 h-4.5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900">
+                                        Absence Preview (Since Account Start)
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500">
+                                        Tracked from {formatReadableDate(computedAbsences.sinceDate)} to today (weekdays only)
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsAbsencePreviewOpen(false)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                                aria-label="Close absence preview"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="p-5 overflow-y-auto space-y-4">
+                            {/* Summary Strip */}
+                            <div className="grid grid-cols-3 gap-2.5">
+                                <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200/80 text-center">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-rose-700">
+                                        All-Time
+                                    </p>
+                                    <p className="text-xl font-black text-rose-700 mt-0.5 tabular-nums">
+                                        {computedAbsences.total}
+                                    </p>
+                                    <p className="text-[10px] text-rose-600">Total Absent</p>
+                                </div>
+                                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-center">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                                        {computedAbsences.currentMonthShort}
+                                    </p>
+                                    <p className="text-xl font-black text-amber-700 mt-0.5 tabular-nums">
+                                        {computedAbsences.thisMonth}
+                                    </p>
+                                    <p className="text-[10px] text-amber-700">This Month</p>
+                                </div>
+                                <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200/80 text-center">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#0F766E]">
+                                        Account Since
+                                    </p>
+                                    <p className="text-xs font-extrabold text-[#0F766E] mt-1.5">
+                                        {formatReadableDate(computedAbsences.sinceDate)}
+                                    </p>
+                                    <p className="text-[10px] text-slate-600 mt-0.5">Start Date</p>
+                                </div>
+                            </div>
+
+                            {/* Month-by-Month Breakdown */}
+                            {computedAbsences.monthlyBreakdown.length === 0 ? (
+                                <div className="p-6 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-center space-y-1.5">
+                                    <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
+                                    <p className="text-sm font-bold text-emerald-900">Zero Absences Recorded!</p>
+                                    <p className="text-xs text-emerald-700">
+                                        Perfect attendance since {formatReadableDate(computedAbsences.sinceDate)}. Keep up the great work!
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    {computedAbsences.monthlyBreakdown.map((group) => (
+                                        <div
+                                            key={group.monthKey}
+                                            className="p-3.5 rounded-xl bg-[#F6F8FB] border border-slate-200/85 space-y-2.5"
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-bold text-slate-900">
+                                                    {group.monthLabel}
+                                                </span>
+                                                <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10.5px] font-bold tabular-nums">
+                                                    {group.count} {group.count === 1 ? 'absent' : 'absents'}
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {group.dates.map((dStr) => (
+                                                    <button
+                                                        key={dStr}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setLeaveDate(dStr);
+                                                            setIsAbsencePreviewOpen(false);
+                                                            setIsLeaveModalOpen(true);
+                                                        }}
+                                                        title="Click to file an Excuse / Leave Slip for this date"
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-rose-200/80 hover:border-[#0F766E] text-[11px] font-semibold text-slate-700 hover:text-[#0F766E] transition-colors cursor-pointer"
+                                                    >
+                                                        <span>{formatReadableDate(dStr)}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <p className="text-[11px] text-slate-500 text-center">
+                                        Tip: Click any absent date above to file an official Excuse / Leave Slip for that day.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="px-5 py-3 border-t border-slate-100 bg-white flex items-center justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setIsAbsencePreviewOpen(false)}
+                                className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold cursor-pointer"
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
