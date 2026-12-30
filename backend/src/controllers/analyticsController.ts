@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import db from '../config/db';
 import { AuthRequest } from '../middleware/authMiddleware';
+import { getCoordinatorAssignedCourse } from '../utils/systemSettings';
 
 // Define an interface for database count results to avoid 'any'
 interface CountResult {
@@ -81,10 +82,11 @@ export const getSystemStats = async (req: AuthRequest, res: Response) => {
             getStatusCount('service_requests', 'Rejected')
         ]);
 
-        // E. Fetch Student Progress & Pace Analytics (At-Risk Early Warning Tracker)
+        // E. Fetch Student Progress & Pace Analytics (At-Risk Early Warning Tracker — respects Coordinator Department Scope)
+        const assignedCourse = await getCoordinatorAssignedCourse(req.user?.id);
         let studentPaceList: any[] = [];
         try {
-            const [studentRows]: any = await db.execute(`
+            const [rawStudentRows]: any = await db.execute(`
                 SELECT 
                     u.id, 
                     u.full_name, 
@@ -102,9 +104,15 @@ export const getSystemStats = async (req: AuthRequest, res: Response) => {
                     COUNT(DISTINCT a.date) as active_days
                 FROM users u
                 LEFT JOIN attendance a ON u.id = a.user_id
-                WHERE u.role = 'student' AND (u.is_active IS NOT FALSE)
+                WHERE u.role = 'student' AND (u.is_active IS NOT FALSE) AND (u.is_archived IS NOT TRUE)
                 GROUP BY u.id, u.full_name, u.email, u.student_id, u.course, u.supervisor_department, u.school_name, u.ojt_hours_required, u.created_at
             `);
+
+            const studentRows = assignedCourse
+                ? (rawStudentRows || []).filter(
+                    (s: any) => String(s.course || '').trim().toLowerCase() === assignedCourse.toLowerCase()
+                )
+                : (rawStudentRows || []);
 
             const now = new Date();
             studentPaceList = (studentRows || []).map((s: any) => {
@@ -196,7 +204,8 @@ export const getSystemStats = async (req: AuthRequest, res: Response) => {
                 },
                 studentPaceList,
                 atRiskStudents: atRiskOnly,
-                atRiskCount: atRiskOnly.length
+                atRiskCount: atRiskOnly.length,
+                coordinatorScope: assignedCourse
             }
         });
     } catch (error) {
