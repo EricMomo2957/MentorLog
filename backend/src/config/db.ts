@@ -297,6 +297,18 @@ export const runSchemaMigrations = async (): Promise<void> => {
                     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
 
+                CREATE TABLE IF NOT EXISTS site_pageviews (
+                    id SERIAL PRIMARY KEY,
+                    path VARCHAR(160) NOT NULL,
+                    referrer VARCHAR(160) NOT NULL DEFAULT 'direct',
+                    viewport VARCHAR(20) NOT NULL DEFAULT 'desktop',
+                    view_date DATE NOT NULL DEFAULT CURRENT_DATE,
+                    views INT NOT NULL DEFAULT 1,
+                    UNIQUE (path, view_date, viewport)
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_site_pageviews_date ON site_pageviews (view_date);
+
                 CREATE INDEX IF NOT EXISTS idx_attendance_user_date ON attendance (user_id, date);
                 CREATE INDEX IF NOT EXISTS idx_daily_work_logs_student_date ON daily_work_logs (student_id, log_date);
                 CREATE INDEX IF NOT EXISTS idx_leave_requests_student_date ON leave_requests (student_id, leave_date);
