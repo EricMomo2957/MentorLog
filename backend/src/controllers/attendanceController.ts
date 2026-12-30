@@ -453,12 +453,41 @@ export const getMyAttendanceHistory = async (req: AuthRequest, res: Response) =>
         // Auto-fix any historical logs that exceed company closing time (6:30 PM)
         await autoCapOvertimeAttendanceLogs();
 
+        const serverSettings = await getAuthoritativeSystemSettings();
+        const officialTimezone = serverSettings.timezone || 'Asia/Manila';
+        const nowManila = getClientTime(officialTimezone);
+        const todayStr = nowManila.dateStr;
+        const currentMonthPrefix = todayStr.slice(0, 7); // YYYY-MM
+
+        const formatYmdInTz = (val: any): string => {
+            if (!val) return todayStr;
+            if (typeof val === 'string') return val.split('T')[0];
+            if (val instanceof Date) {
+                try {
+                    const parts = new Intl.DateTimeFormat('en-CA', {
+                        timeZone: officialTimezone,
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                    }).formatToParts(val);
+                    const p: Record<string, string> = {};
+                    parts.forEach((pt) => { p[pt.type] = pt.value; });
+                    return `${p.year}-${p.month}-${p.day}`;
+                } catch {
+                    return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, '0')}-${String(val.getDate()).padStart(2, '0')}`;
+                }
+            }
+            return String(val).split('T')[0];
+        };
+
         // 1. Fetch student registration date
         const [userRows]: any = await db.execute(
             'SELECT created_at FROM users WHERE id = ?',
             [userId]
         );
-        const userCreatedAt = userRows && userRows[0]?.created_at ? new Date(userRows[0].created_at) : new Date();
+        const createdYmd = userRows && userRows[0]?.created_at
+            ? formatYmdInTz(userRows[0].created_at)
+            : todayStr;
 
         // 2. Fetch all real logs for this student
         const [rows]: any = await db.execute(
@@ -470,44 +499,35 @@ export const getMyAttendanceHistory = async (req: AuthRequest, res: Response) =>
             [userId]
         );
 
-        // Map existing dates logged
+        // Normalize row dates & map existing dates logged
         const loggedDates = new Set<string>();
-        rows.forEach((log: any) => {
-            if (log.date) {
-                const cleanDate = typeof log.date === 'string' ? log.date.split('T')[0] : String(log.date);
-                loggedDates.add(cleanDate);
-            }
+        const normalizedRows = (rows || []).map((log: any) => {
+            const cleanDate = log.date ? formatYmdInTz(log.date) : '';
+            if (cleanDate) loggedDates.add(cleanDate);
+            return { ...log, date: cleanDate || log.date };
         });
 
         // 3. Synthesize Absent records for past weekdays (Mon-Fri) from student account creation to today
         const absentLogs: any[] = [];
-        const now = new Date();
-        const currentHour = now.getHours();
-
-        const startDate = new Date(userCreatedAt);
-        startDate.setHours(0, 0, 0, 0);
-
-        const endDate = new Date(now);
-        endDate.setHours(0, 0, 0, 0);
+        const startDate = new Date(`${createdYmd}T12:00:00Z`);
+        const endDate = new Date(`${todayStr}T12:00:00Z`);
 
         let iterDate = new Date(startDate);
         let synthId = -100;
 
-        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
         while (iterDate <= endDate) {
-            const dayOfWeek = iterDate.getDay(); // 0 = Sun, 6 = Sat
-            const year = iterDate.getFullYear();
-            const month = String(iterDate.getMonth() + 1).padStart(2, '0');
-            const day = String(iterDate.getDate()).padStart(2, '0');
+            const dayOfWeek = iterDate.getUTCDay(); // 0 = Sun, 6 = Sat
+            const year = iterDate.getUTCFullYear();
+            const month = String(iterDate.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(iterDate.getUTCDate()).padStart(2, '0');
             const dateStr = `${year}-${month}-${day}`;
 
             const isToday = dateStr === todayStr;
 
             // Exclude weekends (Sunday=0, Saturday=6)
             if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-                // If today, only mark as Absent if past duty cutoff (6:00 PM / 18:00) and no clock-in occurred
-                const shouldMarkAbsent = !isToday || (isToday && currentHour >= 18);
+                // If today, only mark as Absent if past duty cutoff (6:00 PM / 18:00 Manila time) and no clock-in occurred
+                const shouldMarkAbsent = !isToday || (isToday && nowManila.hour >= 18);
 
                 if (shouldMarkAbsent && !loggedDates.has(dateStr)) {
                     absentLogs.push({
@@ -525,17 +545,59 @@ export const getMyAttendanceHistory = async (req: AuthRequest, res: Response) =>
                 }
             }
 
-            iterDate.setDate(iterDate.getDate() + 1);
+            iterDate.setUTCDate(iterDate.getUTCDate() + 1);
         }
 
         // Combine real logs and absent records, sorted DESC by date
-        const combined = [...rows, ...absentLogs].sort((a, b) => {
+        const combined = [...normalizedRows, ...absentLogs].sort((a, b) => {
             const dateA = typeof a.date === 'string' ? a.date.split('T')[0] : String(a.date);
             const dateB = typeof b.date === 'string' ? b.date.split('T')[0] : String(b.date);
             return dateB.localeCompare(dateA);
         });
 
-        res.json({ success: true, data: combined });
+        // 4. Build lifetime + monthly absence summary from account creation to today
+        const allAbsentDates = combined
+            .filter((entry: any) => String(entry.status || '').toLowerCase() === 'absent' && entry.date)
+            .map((entry: any) => String(entry.date).split('T')[0]);
+
+        const monthMap = new Map<string, string[]>();
+        allAbsentDates.forEach((dStr: string) => {
+            const mk = dStr.slice(0, 7);
+            if (!monthMap.has(mk)) monthMap.set(mk, []);
+            monthMap.get(mk)!.push(dStr);
+        });
+
+        const monthlyBreakdown = Array.from(monthMap.entries())
+            .sort((a, b) => b[0].localeCompare(a[0]))
+            .map(([monthKey, dates]) => {
+                const [y, m] = monthKey.split('-').map(Number);
+                const labelDate = new Date(Date.UTC(y || 2026, (m || 1) - 1, 15));
+                const monthLabel = labelDate.toLocaleDateString('en-US', {
+                    month: 'long',
+                    year: 'numeric',
+                    timeZone: 'UTC',
+                });
+                return {
+                    monthKey,
+                    monthLabel,
+                    count: dates.length,
+                    dates: dates.sort((a, b) => b.localeCompare(a)),
+                };
+            });
+
+        const thisMonthAbsences = allAbsentDates.filter((d: string) => d.startsWith(currentMonthPrefix)).length;
+
+        res.json({
+            success: true,
+            data: combined,
+            absence_summary: {
+                account_created_at: createdYmd,
+                total_absences: allAbsentDates.length,
+                this_month_absences: thisMonthAbsences,
+                current_month_key: currentMonthPrefix,
+                monthly_breakdown: monthlyBreakdown,
+            },
+        });
     } catch (error) {
         console.error("History Error:", error);
         res.status(500).json({ message: "Error fetching your history" });
