@@ -101,9 +101,16 @@ const StudentDashboard = () => {
         setTimeout(() => setPulseClockBtn(false), 1800);
     }, []);
 
+    const formatLocalYmd = (d: Date) => {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    };
+
     // --- MANUAL ATTENDANCE REQUEST MODAL STATES ---
     const [isManualModalOpen, setIsManualModalOpen] = useState(false);
-    const [manualDate, setManualDate] = useState(new Date().toISOString().split('T')[0]);
+    const [manualDate, setManualDate] = useState(() => formatLocalYmd(new Date()));
     const [manualClockIn, setManualClockIn] = useState('08:00');
     const [manualClockOut, setManualClockOut] = useState('17:00');
     const [manualStatus, setManualStatus] = useState<'Present' | 'Late' | 'Absent'>('Present');
@@ -131,7 +138,14 @@ const StudentDashboard = () => {
     });
 
     // --- HELPERS ---
-    const getTodayDate = useCallback(() => new Date().toISOString().split('T')[0], []);
+    // Use local calendar date (not UTC toISOString) so 12:00 AM–7:59 AM PH time never matches yesterday's completed shift
+    const getTodayDate = useCallback(() => {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }, []);
 
     const formatTimeString = (timeStr: string | null | undefined): string => {
         if (!timeStr) return '--';
@@ -302,21 +316,25 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
     }
 
     const [startH, startM] = (shiftStartStr || '07:30').split(':').map(Number);
-    const shiftStartMinutes = startH * 60 + (startM || 0);
+    const shiftStartMinutes = (Number.isFinite(startH) ? startH : 7) * 60 + (Number.isFinite(startM) ? startM : 30);
 
-    // Allow clock-in 30 mins before shiftStart (e.g. 7:00 AM)
-    const earliestClockInMinutes = Math.max(0, shiftStartMinutes - 30);
+    // Allow early clock-in 30 mins before shiftStart (and always from 7:00 AM when shift starts <= 8:00 AM so 7:30 AM before 8:00 AM is always valid)
+    const earliestClockInMinutes = shiftStartMinutes <= 8 * 60
+        ? Math.min(7 * 60, Math.max(0, shiftStartMinutes - 30))
+        : Math.max(0, shiftStartMinutes - 30);
 
     const [endH, endM] = (shiftEndStr || '17:00').split(':').map(Number);
-    const shiftEndMinutes = endH * 60 + (endM || 0);
+    const shiftEndMinutes = (Number.isFinite(endH) ? endH : 17) * 60 + (Number.isFinite(endM) ? endM : 0);
 
     // Clock-in locks past 6:00 PM (18:00) or 1 hour past shiftEnd
     const latestClockInMinutes = Math.max(18 * 60, shiftEndMinutes + 60);
 
     if (currentMinutes < earliestClockInMinutes || currentMinutes >= latestClockInMinutes) {
+        const earlyH = String(Math.floor(earliestClockInMinutes / 60)).padStart(2, '0');
+        const earlyM = String(earliestClockInMinutes % 60).padStart(2, '0');
         return {
             allowed: false,
-            reason: `Clock-in is restricted outside official duty hours (${shiftStartStr} - ${shiftEndStr}).`
+            reason: `Clock-in is restricted outside official duty hours (${earlyH}:${earlyM} - ${shiftEndStr}).`
         };
     }
 
@@ -579,7 +597,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                         ) : !isClockedIn && !isWithinShiftHours(adminSettings.shiftStart, adminSettings.shiftEnd).allowed ? (
                             <>
                                 <Clock className="w-4 h-4 text-slate-500" />
-                                <span>Duty Locked (6:00 PM - 7:30 AM)</span>
+                                <span>Duty Locked (6:00 PM - 7:00 AM)</span>
                             </>
                         ) : !isClockedIn && hasCompletedShift ? (
                             <>
