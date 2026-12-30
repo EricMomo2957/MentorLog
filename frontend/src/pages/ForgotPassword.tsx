@@ -24,6 +24,7 @@ const ForgotPassword = () => {
     const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
     const [email, setEmail] = useState('');
+    const [honeypot, setHoneypot] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -93,15 +94,18 @@ const ForgotPassword = () => {
         setError('');
 
         const cleanEmail = email.trim().toLowerCase();
-        if (!cleanEmail) {
-            setError('Please enter your email address.');
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            setError('Please enter a valid email address.');
             return;
         }
         setEmail(cleanEmail);
 
         setLoading(true);
         try {
-            const response = await api.post('/auth/forgot-password/send-otp', { email: cleanEmail });
+            const response = await api.post('/auth/forgot-password/send-otp', {
+                email: cleanEmail,
+                website: honeypot,
+            });
             if (response.data?.success) {
                 setStep(2);
                 setExpiryTimer(600);
@@ -294,7 +298,7 @@ const ForgotPassword = () => {
                             MENTOR<span className="text-slate-900">LOG</span>
                         </span>
                     </div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-600">
                         Account Security &amp; Password Recovery
                     </p>
                 </div>
@@ -382,6 +386,20 @@ const ForgotPassword = () => {
                             </div>
 
                             <form onSubmit={handleStep1Submit} className="space-y-4">
+                                {/* Hidden Honeypot Anti-Spam Field */}
+                                <div className="sr-only" aria-hidden="true">
+                                    <label htmlFor="forgot-website">Website</label>
+                                    <input
+                                        id="forgot-website"
+                                        type="text"
+                                        name="website"
+                                        tabIndex={-1}
+                                        autoComplete="off"
+                                        value={honeypot}
+                                        onChange={(e) => setHoneypot(e.target.value)}
+                                    />
+                                </div>
+
                                 <div className="space-y-1.5">
                                     <label className="text-[11px] font-semibold text-slate-600 block">
                                         Email Address
