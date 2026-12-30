@@ -2,7 +2,8 @@ import { Response, Request } from 'express';
 import db from '../config/db';
 import { logAction } from '../utils/logger';
 import { notifyAdmins } from './notificationController';
-import { getAuthoritativeSystemSettings } from '../utils/systemSettings';
+import { getAuthoritativeSystemSettings, getCoordinatorAssignedCourse } from '../utils/systemSettings';
+import { getHolidayDateMap, shouldCountAsMissedWeekday } from '../utils/holidays';
 
 // Use this interface to fix 'req.user' TypeScript errors
 interface AuthRequest extends Request {
@@ -305,10 +306,18 @@ const autoCapOvertimeAttendanceLogs = async () => {
     }
 };
 
-export const getAllAttendance = async (_req: Request, res: Response) => {
+export const getAllAttendance = async (req: AuthRequest, res: Response) => {
     try {
         // Auto-fix any historical logs that exceed company closing time (6:30 PM)
         await autoCapOvertimeAttendanceLogs();
+
+        const serverSettings = await getAuthoritativeSystemSettings();
+        const officialTimezone = serverSettings.timezone || 'Asia/Manila';
+        const nowManila = getClientTime(officialTimezone);
+        const todayStr = nowManila.dateStr;
+        const holidayMap = await getHolidayDateMap(officialTimezone);
+        const holidayDates = new Set(holidayMap.keys());
+        const assignedCourse = await getCoordinatorAssignedCourse(req.user?.id);
 
         // 1. Fetch real attendance logs
         const sqlLogs = `
@@ -319,24 +328,27 @@ export const getAllAttendance = async (_req: Request, res: Response) => {
             LEFT JOIN users u ON a.user_id = u.id 
             ORDER BY a.date DESC, a.id DESC
         `;
-        const [logs]: any = await db.execute(sqlLogs);
+        const [rawLogs]: any = await db.execute(sqlLogs);
+        const logs = assignedCourse
+            ? (rawLogs || []).filter(
+                (l: any) => String(l.course || '').trim().toLowerCase() === assignedCourse.toLowerCase()
+            )
+            : (rawLogs || []);
 
-        // 2. Fetch all active student interns
+        // 2. Fetch all active student interns (scoped to coordinator's department if assigned)
         const sqlStudents = `
             SELECT id, full_name as student_name, profile_pic, student_id, course 
             FROM users 
-            WHERE role = 'student' AND (is_active IS NOT FALSE)
+            WHERE role = 'student' AND (is_active IS NOT FALSE) AND (is_archived IS NOT TRUE)
         `;
-        const [students]: any = await db.execute(sqlStudents);
+        const [rawStudents]: any = await db.execute(sqlStudents);
+        const students = assignedCourse
+            ? (rawStudents || []).filter(
+                (s: any) => String(s.course || '').trim().toLowerCase() === assignedCourse.toLowerCase()
+            )
+            : (rawStudents || []);
 
         // 3. Determine unique dates to check for attendance
-        // Always include TODAY's date (formatted as YYYY-MM-DD in local time)
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const day = String(now.getDate()).padStart(2, '0');
-        const todayStr = `${year}-${month}-${day}`;
-
         const uniqueDates = new Set<string>();
         uniqueDates.add(todayStr);
 
@@ -365,11 +377,16 @@ export const getAllAttendance = async (_req: Request, res: Response) => {
             loggedMap.add(`${dStr}_${log.user_id}`);
         });
 
-        // 4. Generate Absent entries for active students who didn't clock in on each date
+        // 4. Generate Absent entries for active students who didn't clock in on non-holiday weekdays
         const absentLogs: any[] = [];
         let synthId = -1;
 
         Array.from(uniqueDates).forEach((dateStr) => {
+            const dObj = new Date(`${dateStr}T12:00:00Z`);
+            const dow = dObj.getUTCDay();
+            // Skip weekends (Sat/Sun) and official Holidays / Class Suspensions
+            if (dow === 0 || dow === 6 || holidayDates.has(dateStr)) return;
+
             students.forEach((st: any) => {
                 const key = `${dateStr}_${st.id}`;
                 if (!loggedMap.has(key)) {
@@ -403,7 +420,7 @@ export const getAllAttendance = async (_req: Request, res: Response) => {
             return (a.student_name || '').localeCompare(b.student_name || '');
         });
 
-        res.status(200).json({ success: true, data: combined });
+        res.status(200).json({ success: true, data: combined, coordinator_scope: assignedCourse });
     } catch (err) {
         console.error("GetAllAttendance Error:", err);
         res.status(500).json({ success: false, message: "Database error" });
@@ -507,7 +524,11 @@ export const getMyAttendanceHistory = async (req: AuthRequest, res: Response) =>
             return { ...log, date: cleanDate || log.date };
         });
 
-        // 3. Synthesize Absent records for past weekdays (Mon-Fri) from student account creation to today
+        // 3. Synthesize Absent records for past weekdays (Mon-Fri) excluding official Holidays & Suspensions
+        const holidayMap = await getHolidayDateMap(officialTimezone);
+        const holidayDates = new Set(holidayMap.keys());
+        let holidaysSkipped = 0;
+
         const absentLogs: any[] = [];
         const startDate = new Date(`${createdYmd}T12:00:00Z`);
         const endDate = new Date(`${todayStr}T12:00:00Z`);
@@ -522,27 +543,21 @@ export const getMyAttendanceHistory = async (req: AuthRequest, res: Response) =>
             const day = String(iterDate.getUTCDate()).padStart(2, '0');
             const dateStr = `${year}-${month}-${day}`;
 
-            const isToday = dateStr === todayStr;
-
-            // Exclude weekends (Sunday=0, Saturday=6)
-            if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-                // If today, only mark as Absent if past duty cutoff (6:00 PM / 18:00 Manila time) and no clock-in occurred
-                const shouldMarkAbsent = !isToday || (isToday && nowManila.hour >= 18);
-
-                if (shouldMarkAbsent && !loggedDates.has(dateStr)) {
-                    absentLogs.push({
-                        id: synthId--,
-                        user_id: userId,
-                        date: dateStr,
-                        clock_in: '---',
-                        clock_out: '---',
-                        status: 'Absent',
-                        total_hours: 0,
-                        is_active: 0,
-                        approval_status: 'Approved',
-                        admin_remarks: null
-                    });
-                }
+            if (dayOfWeek !== 0 && dayOfWeek !== 6 && holidayDates.has(dateStr)) {
+                holidaysSkipped += 1;
+            } else if (shouldCountAsMissedWeekday(dateStr, dayOfWeek, todayStr, nowManila.hour, loggedDates, holidayDates)) {
+                absentLogs.push({
+                    id: synthId--,
+                    user_id: userId,
+                    date: dateStr,
+                    clock_in: '---',
+                    clock_out: '---',
+                    status: 'Absent',
+                    total_hours: 0,
+                    is_active: 0,
+                    approval_status: 'Approved',
+                    admin_remarks: null
+                });
             }
 
             iterDate.setUTCDate(iterDate.getUTCDate() + 1);
@@ -594,6 +609,7 @@ export const getMyAttendanceHistory = async (req: AuthRequest, res: Response) =>
                 account_created_at: createdYmd,
                 total_absences: allAbsentDates.length,
                 this_month_absences: thisMonthAbsences,
+                holidays_excluded: holidaysSkipped,
                 current_month_key: currentMonthPrefix,
                 monthly_breakdown: monthlyBreakdown,
             },
