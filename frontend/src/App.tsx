@@ -3,10 +3,12 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import ProtectedRoute from './components/ProtectedRoute';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { PwaInstallBanner } from './components/ui/PwaInstallBanner';
+import { CookieConsentBanner } from './components/ui/CookieConsentBanner';
 import { ThemeProvider } from './components/ui/ThemeToggle';
 import { ToastProvider } from './components/ui/ToastProvider';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { ServerWakeBanner } from './components/ui/ServerWakeBanner';
+import { trackPageView } from './utils/siteAnalytics';
 import logoPhoto from './assets/mentorlogOption.png';
 
 // Public Pages
@@ -16,6 +18,8 @@ const Login = lazy(() => import('./pages/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const PortalSelection = lazy(() => import('./pages/PortalSelection'));
 const SupervisorSignOff = lazy(() => import('./pages/SupervisorSignOff'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // Admin Pages
@@ -61,6 +65,10 @@ const ROUTE_TITLES: Record<string, string> = {
   '/login': 'Sign In — MentorLog',
   '/register': 'Create Account — MentorLog',
   '/forgot-password': 'Recover Password — MentorLog',
+  '/privacy': 'Privacy Policy — MentorLog',
+  '/privacy-policy': 'Privacy Policy — MentorLog',
+  '/terms': 'Terms & Conditions — MentorLog',
+  '/terms-of-service': 'Terms & Conditions — MentorLog',
   '/admin-dashboard': 'Control Center — MentorLog Admin',
   '/manage-students': 'OJT Intern Directory — MentorLog Admin',
   '/manage-attendance': 'Attendance Ledger — MentorLog Admin',
@@ -93,11 +101,45 @@ const ROUTE_TITLES: Record<string, string> = {
   '/weekly-journal': 'Weekly Journal — MentorLog',
 };
 
+const ROUTE_DESCRIPTIONS: Record<string, string> = {
+  '/': 'MentorLog — Modern OJT & Internship Management Portal for daily attendance clock-in, Form 48 DTR exports, weekly narrative journals, and supervisor compliance tracking.',
+  '/portal': 'Choose your designated MentorLog access portal for Student Interns or OJT Administrators.',
+  '/login': 'Sign in securely to your MentorLog student intern or OJT coordinator workspace.',
+  '/register': 'Create your MentorLog student intern or OJT administrator account with institutional verification.',
+  '/forgot-password': 'Recover your MentorLog portal password securely using email OTP verification.',
+  '/privacy': 'Learn how MentorLog protects student intern records, DTR logs, compliance files, and personal data.',
+  '/terms': 'Read the MentorLog OJT Platform terms and conditions for interns, coordinators, and host supervisors.',
+};
+
 const RouteMetaSync = () => {
   const { pathname } = useLocation();
   useEffect(() => {
     document.title = ROUTE_TITLES[pathname] || 'MentorLog — OJT Portal';
+
+    const desc =
+      ROUTE_DESCRIPTIONS[pathname] ||
+      'MentorLog OJT & Internship Management Portal for attendance, weekly journals, and compliance tracking.';
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', desc);
+
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      const cleanPath = pathname === '/' ? '' : pathname;
+      canonical.setAttribute('href', `https://mentor-log-two.vercel.app${cleanPath}`);
+    }
+
+    trackPageView(pathname);
   }, [pathname]);
+
+  useEffect(() => {
+    const onConsent = (e: Event) => {
+      const choice = (e as CustomEvent).detail;
+      if (choice === 'all') trackPageView(pathname);
+    };
+    window.addEventListener('mentorlog-consent-updated', onConsent);
+    return () => window.removeEventListener('mentorlog-consent-updated', onConsent);
+  }, [pathname]);
+
   return null;
 };
 
@@ -135,6 +177,10 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/terms-of-service" element={<TermsPage />} />
             <Route path="/supervisor-signoff/:token" element={<SupervisorSignOff />} />
 
           {/* --- Admin Protected Routes --- */}
@@ -204,6 +250,7 @@ function App() {
         </Routes>
       </Suspense>
       <PwaInstallBanner />
+      <CookieConsentBanner />
     </Router>
     </ConfirmProvider>
     </ToastProvider>
