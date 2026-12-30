@@ -8,7 +8,13 @@ import {
     invalidateServerSettingsCache,
     getAuthoritativeSystemSettings,
     resolveRequiredHoursForCourse,
+    getCoordinatorAssignedCourse,
 } from '../utils/systemSettings';
+import {
+    buildPhilippineHolidaysForYear,
+    getHolidayDateMap,
+    shouldCountAsMissedWeekday,
+} from '../utils/holidays';
 
 /**
  * 1. FETCH ALL USERS
@@ -54,21 +60,32 @@ export const getStudentSummary = async (req: Request, res: Response) => {
 };
 
 /**
- * 3. STUDENT DIRECTORY (FETCH ONLY STUDENTS WITH RENDERED HOURS, ABSENCES & SCHEDULE METADATA)
+ * 3. STUDENT DIRECTORY (FETCH ONLY STUDENTS WITH RENDERED HOURS, ABSENCES, HOLIDAYS & COORDINATOR SCOPE)
  */
 export const getAllStudents = async (req: Request, res: Response) => {
     try {
-        const [rows]: any = await db.execute(
+        const authUser = (req as any).user;
+        const assignedCourse = await getCoordinatorAssignedCourse(authUser?.id);
+
+        const [rawRows]: any = await db.execute(
             'SELECT * FROM users WHERE role = "student" ORDER BY created_at DESC'
         );
 
-        // Fetch attendance aggregates & logged dates in one lightweight query
+        const rows = assignedCourse
+            ? (rawRows || []).filter(
+                (u: any) => String(u.course || '').trim().toLowerCase() === assignedCourse.toLowerCase()
+            )
+            : (rawRows || []);
+
+        // Fetch attendance aggregates & official holiday exclusions
         const [attRows]: any = await db.execute(
             `SELECT user_id, date, status, total_hours, approval_status
              FROM attendance`
         );
 
         const tz = 'Asia/Manila';
+        const holidayMap = await getHolidayDateMap(tz);
+        const holidayDates = new Set(holidayMap.keys());
         const formatYmdTz = (val: any): string => {
             if (!val) return '';
             if (typeof val === 'string') return val.split('T')[0];
@@ -177,14 +194,12 @@ export const getAllStudents = async (req: Request, res: Response) => {
             while (iter <= endD) {
                 const dow = iter.getUTCDay();
                 const dStr = `${iter.getUTCFullYear()}-${String(iter.getUTCMonth() + 1).padStart(2, '0')}-${String(iter.getUTCDate()).padStart(2, '0')}`;
-                const isToday = dStr === todayStr;
-                if (dow !== 0 && dow !== 6) {
-                    const isMissed = (!isToday || currentHour >= 18) && !loggedSet.has(dStr);
-                    if (isMissed || explicitAbsSet.has(dStr)) {
-                        totalAbsences += 1;
-                        if (dStr.startsWith(currentMonthPrefix)) {
-                            thisMonthAbsences += 1;
-                        }
+                const isMissed = shouldCountAsMissedWeekday(dStr, dow, todayStr, currentHour, loggedSet, holidayDates);
+                const isExplicitAbsent = dow !== 0 && dow !== 6 && !holidayDates.has(dStr) && explicitAbsSet.has(dStr);
+                if (isMissed || isExplicitAbsent) {
+                    totalAbsences += 1;
+                    if (dStr.startsWith(currentMonthPrefix)) {
+                        thisMonthAbsences += 1;
                     }
                 }
                 iter.setUTCDate(iter.getUTCDate() + 1);
@@ -203,7 +218,7 @@ export const getAllStudents = async (req: Request, res: Response) => {
             };
         });
 
-        res.status(200).json({ success: true, data: cleanedRows });
+        res.status(200).json({ success: true, data: cleanedRows, coordinator_scope: assignedCourse });
     } catch (error) {
         console.error("Fetch Students Error:", error);
         res.status(500).json({ success: false, message: "Error fetching students" });
@@ -874,5 +889,271 @@ export const sendTestEmailDiagnostics = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Test Email Error:', error);
         return res.status(500).json({ success: false, message: 'Failed to dispatch test email.' });
+    }
+};
+
+/**
+ * 16. HOLIDAYS & CLASS/TYPHOON SUSPENSIONS (NO-ABSENCE DAYS)
+ * GET: /api/admin/holidays
+ */
+export const getHolidays = async (_req: Request, res: Response) => {
+    try {
+        const [rows]: any = await db.execute(
+            'SELECT id, holiday_date, title, category, created_at FROM ojt_holidays ORDER BY holiday_date ASC'
+        );
+        const normalized = (rows || []).map((r: any) => ({
+            ...r,
+            holiday_date:
+                typeof r.holiday_date === 'string'
+                    ? r.holiday_date.split('T')[0]
+                    : r.holiday_date instanceof Date
+                        ? `${r.holiday_date.getFullYear()}-${String(r.holiday_date.getMonth() + 1).padStart(2, '0')}-${String(r.holiday_date.getDate()).padStart(2, '0')}`
+                        : String(r.holiday_date || '').split('T')[0],
+        }));
+        return res.json({ success: true, data: normalized });
+    } catch (error) {
+        console.error('Get Holidays Error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch holidays.' });
+    }
+};
+
+/**
+ * POST: /api/admin/holidays
+ */
+export const addHoliday = async (req: Request, res: Response) => {
+    try {
+        const adminId = (req as any).user?.id || 0;
+        const holidayDate = String(req.body?.holiday_date || '').trim().slice(0, 10);
+        const title = String(req.body?.title || '').trim();
+        const category = String(req.body?.category || 'Public Holiday').trim();
+
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(holidayDate) || !title) {
+            return res.status(400).json({ success: false, message: 'Valid date (YYYY-MM-DD) and title are required.' });
+        }
+
+        await db.execute(
+            `INSERT INTO ojt_holidays (holiday_date, title, category, created_by)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT (holiday_date) DO UPDATE SET title = EXCLUDED.title, category = EXCLUDED.category`,
+            [holidayDate, title, category, adminId]
+        );
+
+        await logAction(adminId, 'CREATE', 'Holidays', `Marked ${holidayDate} as ${category}: ${title} (excluded from absences)`);
+        return res.status(201).json({ success: true, message: `Marked ${holidayDate} as ${category} (${title}).` });
+    } catch (error) {
+        console.error('Add Holiday Error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to save holiday / suspension date.' });
+    }
+};
+
+/**
+ * POST: /api/admin/holidays/seed-ph
+ * 1-click populate Philippine Regular & Special Non-Working Holidays for the selected year.
+ */
+export const seedPhilippineHolidays = async (req: Request, res: Response) => {
+    try {
+        const adminId = (req as any).user?.id || 0;
+        const year = Number(req.body?.year) || new Date().getFullYear();
+        const list = buildPhilippineHolidaysForYear(year);
+
+        for (const h of list) {
+            await db.execute(
+                `INSERT INTO ojt_holidays (holiday_date, title, category, created_by)
+                 VALUES (?, ?, ?, ?)
+                 ON CONFLICT (holiday_date) DO NOTHING`,
+                [h.holiday_date, h.title, h.category, adminId]
+            );
+        }
+
+        await logAction(adminId, 'CREATE', 'Holidays', `Loaded ${list.length} Philippine public holidays for ${year}`);
+        return res.json({
+            success: true,
+            message: `Loaded ${list.length} Philippine holidays for ${year}! Interns will not be marked absent on these dates.`,
+            count: list.length,
+        });
+    } catch (error) {
+        console.error('Seed PH Holidays Error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to load Philippine holidays.' });
+    }
+};
+
+/**
+ * DELETE: /api/admin/holidays/:id
+ */
+export const deleteHoliday = async (req: Request, res: Response) => {
+    try {
+        const adminId = (req as any).user?.id || 0;
+        const { id } = req.params;
+        await db.execute('DELETE FROM ojt_holidays WHERE id = ?', [id]);
+        await logAction(adminId, 'DELETE', 'Holidays', `Removed holiday/suspension entry #${id}`);
+        return res.json({ success: true, message: 'Holiday/suspension removed.' });
+    } catch (error) {
+        console.error('Delete Holiday Error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to delete holiday.' });
+    }
+};
+
+/**
+ * 17. 1-CLICK FULL SEMESTER DATABASE BACKUP EXPORT (JSON)
+ * GET: /api/admin/backup/export
+ */
+export const exportFullDatabaseBackup = async (req: Request, res: Response) => {
+    try {
+        const adminId = (req as any).user?.id || 0;
+        const adminName = (req as any).user?.full_name || 'Administrator';
+
+        const safeSelect = async (sql: string): Promise<any[]> => {
+            try {
+                const [rows]: any = await db.execute(sql);
+                return rows || [];
+            } catch {
+                return [];
+            }
+        };
+
+        const [
+            rawUsers,
+            attendance,
+            weeklyJournals,
+            dailyWorkLogs,
+            leaveRequests,
+            tasks,
+            documentSubmissions,
+            evaluations,
+            serviceRequests,
+            announcements,
+            events,
+            holidays,
+            systemSettings,
+            auditLogs,
+        ] = await Promise.all([
+            safeSelect('SELECT * FROM users ORDER BY id ASC'),
+            safeSelect('SELECT * FROM attendance ORDER BY date DESC, id DESC'),
+            safeSelect('SELECT * FROM weekly_journals ORDER BY id DESC'),
+            safeSelect('SELECT * FROM daily_work_logs ORDER BY log_date DESC, id DESC'),
+            safeSelect('SELECT * FROM leave_requests ORDER BY leave_date DESC, id DESC'),
+            safeSelect('SELECT * FROM tasks ORDER BY id DESC'),
+            safeSelect('SELECT * FROM document_submissions ORDER BY id DESC'),
+            safeSelect('SELECT * FROM evaluations ORDER BY id DESC'),
+            safeSelect('SELECT * FROM service_requests ORDER BY id DESC'),
+            safeSelect('SELECT * FROM announcements ORDER BY id DESC'),
+            safeSelect('SELECT * FROM events ORDER BY id DESC'),
+            safeSelect('SELECT * FROM ojt_holidays ORDER BY holiday_date ASC'),
+            safeSelect('SELECT * FROM system_settings'),
+            safeSelect('SELECT * FROM audit_logs ORDER BY id DESC LIMIT 1000'),
+        ]);
+
+        // Strip password hashes from backup for security
+        const users = rawUsers.map((u: any) => {
+            const copy = { ...u };
+            delete copy.password;
+            return copy;
+        });
+
+        const backupPayload = {
+            platform: 'MentorLog OJT Management Portal',
+            version: '1.0',
+            exported_at: new Date().toISOString(),
+            exported_by: adminName,
+            summary: {
+                users: users.length,
+                attendance: attendance.length,
+                weekly_journals: weeklyJournals.length,
+                daily_work_logs: dailyWorkLogs.length,
+                leave_requests: leaveRequests.length,
+                tasks: tasks.length,
+                document_submissions: documentSubmissions.length,
+                evaluations: evaluations.length,
+                service_requests: serviceRequests.length,
+                announcements: announcements.length,
+                events: events.length,
+                ojt_holidays: holidays.length,
+                audit_logs: auditLogs.length,
+            },
+            tables: {
+                users,
+                attendance,
+                weekly_journals: weeklyJournals,
+                daily_work_logs: dailyWorkLogs,
+                leave_requests: leaveRequests,
+                tasks,
+                document_submissions: documentSubmissions,
+                evaluations,
+                service_requests: serviceRequests,
+                announcements,
+                events,
+                ojt_holidays: holidays,
+                system_settings: systemSettings,
+                audit_logs: auditLogs,
+            },
+        };
+
+        await logAction(adminId, 'EXPORT', 'Backup', `Exported full semester JSON backup (${users.length} users, ${attendance.length} attendance logs)`);
+
+        const todayTag = new Date().toISOString().split('T')[0];
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Content-Disposition', `attachment; filename="mentorlog-semester-backup-${todayTag}.json"`);
+        return res.status(200).json(backupPayload);
+    } catch (error) {
+        console.error('Export Backup Error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to export semester backup.' });
+    }
+};
+
+/**
+ * 18. DEPARTMENT / COURSE-SCOPED COORDINATOR PREFERENCE
+ * GET / PUT: /api/admin/coordinator-scope
+ */
+export const getCoordinatorScope = async (req: Request, res: Response) => {
+    try {
+        const adminId = (req as any).user?.id;
+        const assignedCourse = await getCoordinatorAssignedCourse(adminId);
+        const [courseRows]: any = await db.execute(
+            `SELECT DISTINCT course FROM users WHERE role = 'student' AND course IS NOT NULL AND TRIM(course) <> '' ORDER BY course ASC`
+        );
+        const courses = (courseRows || []).map((r: any) => String(r.course).trim()).filter(Boolean);
+        return res.json({
+            success: true,
+            data: {
+                assigned_course: assignedCourse || '',
+                available_courses: courses,
+            },
+        });
+    } catch (error) {
+        console.error('Get Coordinator Scope Error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to load coordinator scope.' });
+    }
+};
+
+export const updateCoordinatorScope = async (req: Request, res: Response) => {
+    try {
+        const adminId = (req as any).user?.id;
+        if (!adminId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+
+        const raw = typeof req.body?.assigned_course === 'string' ? req.body.assigned_course.trim() : '';
+        const nextScope = raw.length > 0 ? raw : null;
+
+        await db.execute(
+            'UPDATE users SET assigned_course = ? WHERE id = ?',
+            [nextScope, adminId]
+        );
+
+        await logAction(
+            adminId,
+            'UPDATE',
+            'Coordinator Scope',
+            nextScope ? `Scoped admin dashboard to department/course: ${nextScope}` : 'Reset admin dashboard scope to All Departments'
+        );
+
+        return res.json({
+            success: true,
+            assigned_course: nextScope || '',
+            message: nextScope
+                ? `Coordinator view scoped to "${nextScope}" interns.`
+                : 'Coordinator view set to All Departments (Super Coordinator).',
+        });
+    } catch (error) {
+        console.error('Update Coordinator Scope Error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to update coordinator department scope.' });
     }
 };
