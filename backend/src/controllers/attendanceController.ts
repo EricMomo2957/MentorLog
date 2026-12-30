@@ -22,7 +22,7 @@ export const calculateCreditHours = (rawHours: number): number => {
     return Math.max(0, parseFloat(rawHours.toFixed(2)));
 };
 
-const getClientTime = (reqTimezone?: string) => {
+export const getClientTime = (reqTimezone?: string) => {
     const now = new Date();
     const timeZone = reqTimezone || 'Asia/Manila';
     try {
@@ -43,14 +43,89 @@ const getClientTime = (reqTimezone?: string) => {
         let hour = parseInt(p.hour, 10);
         if (hour === 24) hour = 0;
         const minute = parseInt(p.minute, 10);
+        const second = parseInt(p.second || '0', 10);
         
-        const dObj = new Date(`${p.year}-${p.month}-${p.day}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00`);
-        const dayOfWeek = dObj.getDay();
+        const dObj = new Date(`${p.year}-${p.month}-${p.day}T12:00:00Z`);
+        const dayOfWeek = dObj.getUTCDay();
+        const dateStr = `${p.year}-${p.month}-${p.day}`;
+        const dateTimeStr = `${dateStr} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`;
         
-        return { hour, minute, dayOfWeek, dateStr: `${p.year}-${p.month}-${p.day}` };
+        return { hour, minute, second, dayOfWeek, dateStr, dateTimeStr };
     } catch (_e) {
-        return { hour: now.getHours(), minute: now.getMinutes(), dayOfWeek: now.getDay(), dateStr: now.toISOString().split('T')[0] };
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        const h = now.getHours();
+        const min = now.getMinutes();
+        const sec = now.getSeconds();
+        const dateStr = `${y}-${m}-${d}`;
+        return {
+            hour: h,
+            minute: min,
+            second: sec,
+            dayOfWeek: now.getDay(),
+            dateStr,
+            dateTimeStr: `${dateStr} ${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+        };
     }
+};
+
+/**
+ * Evaluates whether a clock-in at (hour, minute, dayOfWeek) is allowed under active shift rules
+ * and determines whether it is 'Present' (on-time) or 'Late'.
+ * Early check-in is always permitted at least 30 minutes before shiftStart (and from 07:00 AM
+ * whenever shiftStart <= 08:00 AM) so students arriving between 07:30–08:00 AM can always clock in.
+ */
+export const evaluateClockInWindow = (
+    hour: number,
+    minute: number,
+    dayOfWeek: number,
+    opts: {
+        shiftStart?: string;
+        shiftEnd?: string;
+        gracePeriod?: number;
+        allowWeekendAttendance?: boolean;
+    }
+): { allowed: boolean; status?: 'Present' | 'Late'; reason?: string } => {
+    const shiftStartStr = opts.shiftStart || '07:30';
+    const shiftEndStr = opts.shiftEnd || '17:00';
+    const gracePeriodMins = typeof opts.gracePeriod === 'number' ? opts.gracePeriod : 30;
+    const allowWeekend = Boolean(opts.allowWeekendAttendance);
+
+    if (!allowWeekend && (dayOfWeek === 0 || dayOfWeek === 6)) {
+        return {
+            allowed: false,
+            reason: "It's weekend — spend your time with your family and get rest!",
+        };
+    }
+
+    const [startH, startM] = shiftStartStr.split(':').map(Number);
+    const [endH, endM] = shiftEndStr.split(':').map(Number);
+    const shiftStartMins = (Number.isFinite(startH) ? startH : 7) * 60 + (Number.isFinite(startM) ? startM : 30);
+    const shiftEndMins = (Number.isFinite(endH) ? endH : 17) * 60 + (Number.isFinite(endM) ? endM : 0);
+
+    // Allow early clock-in 30 mins before shiftStart (and always allow >= 07:00 AM when shift starts <= 08:00 AM)
+    const earliestMins = shiftStartMins <= 8 * 60
+        ? Math.min(7 * 60, Math.max(0, shiftStartMins - 30))
+        : Math.max(0, shiftStartMins - 30);
+    const latestMins = Math.max(18 * 60, shiftEndMins + 60);
+
+    const currentMinutes = hour * 60 + minute;
+    if (currentMinutes < earliestMins || currentMinutes >= latestMins) {
+        const earlyH = String(Math.floor(earliestMins / 60)).padStart(2, '0');
+        const earlyM = String(earliestMins % 60).padStart(2, '0');
+        return {
+            allowed: false,
+            reason: `Clock-in is restricted outside official duty hours (${earlyH}:${earlyM} - ${shiftEndStr}). Current server time: ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}.`,
+        };
+    }
+
+    // Late threshold: e.g., 07:30 + 30m = 08:00 AM, or 08:00 + 30m = 08:30 AM.
+    // Any check-in on or before 08:00 AM (or shiftStart + gracePeriod) is On-Time Present.
+    const lateThresholdMins = shiftStartMins + gracePeriodMins;
+    const status: 'Present' | 'Late' = currentMinutes > lateThresholdMins ? 'Late' : 'Present';
+
+    return { allowed: true, status };
 };
 
 export const toggleAttendance = async (req: AuthRequest, res: Response) => {
@@ -76,37 +151,23 @@ export const toggleAttendance = async (req: AuthRequest, res: Response) => {
             const hour = clientTime.hour;
             const minute = clientTime.minute;
             const dayOfWeek = clientTime.dayOfWeek; // 0 = Sun, 6 = Sat
+            const todayDateStr = clientTime.dateStr;
 
-            const shiftStartStr = serverSettings.shiftStart || '07:30';
-            const shiftEndStr = serverSettings.shiftEnd || '17:00';
-            const gracePeriodMins = typeof serverSettings.gracePeriod === 'number' ? serverSettings.gracePeriod : 30;
-            const allowWeekend = Boolean(serverSettings.allowWeekendAttendance);
+            const windowEval = evaluateClockInWindow(hour, minute, dayOfWeek, {
+                shiftStart: serverSettings.shiftStart || '07:30',
+                shiftEnd: serverSettings.shiftEnd || '17:00',
+                gracePeriod: typeof serverSettings.gracePeriod === 'number' ? serverSettings.gracePeriod : 30,
+                allowWeekendAttendance: Boolean(serverSettings.allowWeekendAttendance),
+            });
 
-            // Weekend restriction check
-            if (!allowWeekend && (dayOfWeek === 0 || dayOfWeek === 6)) {
-                return res.status(400).json({ 
-                    message: "It's weekend — spend your time with your family and get rest!" 
-                });
+            if (!windowEval.allowed) {
+                return res.status(400).json({ message: windowEval.reason });
             }
 
-            // Duty hours restriction calculation: 30 mins before shiftStart to latest boundary (6:00 PM / 18:00)
-            const [startH, startM] = shiftStartStr.split(':').map(Number);
-            const [endH, endM] = shiftEndStr.split(':').map(Number);
-
-            const earliestMins = Math.max(0, (startH * 60 + (startM || 0)) - 30);
-            const latestMins = Math.max(18 * 60, (endH * 60 + (endM || 0)) + 60);
-
-            const currentMinutes = hour * 60 + minute;
-            if (currentMinutes < earliestMins || currentMinutes >= latestMins) {
-                return res.status(400).json({ 
-                    message: `Clock-in is restricted outside official duty hours (${shiftStartStr} - ${shiftEndStr}). Current server time: ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}.` 
-                });
-            }
-
-            // Check if ANY record exists for today (Active or Completed)
+            // Check if ANY record exists for today in officialTimezone (prevents UTC midnight mismatch before 8:00 AM PH time)
             const [rows]: any = await db.execute(
-                'SELECT id, clock_out FROM attendance WHERE user_id = ? AND date = CURDATE() LIMIT 1',
-                [userId]
+                'SELECT id, clock_out FROM attendance WHERE user_id = ? AND date = ? LIMIT 1',
+                [userId, todayDateStr]
             );
 
             // If a record exists for today
@@ -117,13 +178,7 @@ export const toggleAttendance = async (req: AuthRequest, res: Response) => {
                 return res.status(400).json({ message: "You are already clocked in." });
             }
 
-            // Late threshold calculation: shiftStart + gracePeriod (e.g., 07:30 + 30m grace = 08:00 AM)
-            const lateThresholdMins = (startH * 60 + (startM || 0)) + gracePeriodMins;
-            let status = 'Present';
-
-            if (currentMinutes > lateThresholdMins) {
-                status = 'Late';
-            }
+            const status = windowEval.status || 'Present';
 
             const now = new Date();
             const clockInTime = now.toLocaleTimeString('en-US', { 
@@ -136,8 +191,8 @@ export const toggleAttendance = async (req: AuthRequest, res: Response) => {
             const notes = req.body.notes || req.body.reason || null;
 
             await db.execute(
-                'INSERT INTO attendance (user_id, date, clock_in, status, notes, is_active, approval_status) VALUES (?, CURDATE(), NOW(), ?, ?, 1, \'Approved\')',
-                [userId, status, notes]
+                'INSERT INTO attendance (user_id, date, clock_in, status, notes, is_active, approval_status) VALUES (?, ?, ?, ?, ?, 1, \'Approved\')',
+                [userId, todayDateStr, clientTime.dateTimeStr, status, notes]
             );
 
             // Audit Log
@@ -169,12 +224,19 @@ export const toggleAttendance = async (req: AuthRequest, res: Response) => {
             }
 
             const activeRecord = activeRows[0];
+            const serverSettings = await getAuthoritativeSystemSettings();
+            const officialTimezone = serverSettings.timezone || 'Asia/Manila';
+            const clientTime = getClientTime(officialTimezone);
+
             const recordDateStr = typeof activeRecord.date === 'string' 
                 ? activeRecord.date.split('T')[0] 
-                : new Date(activeRecord.date).toISOString().split('T')[0];
+                : (() => {
+                    const d = new Date(activeRecord.date);
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                })();
 
             // Company Closing Cutoff calculation (shiftEnd + 90 mins allowance, default 17:00 + 90m = 18:30 / 6:30 PM)
-            const shiftEndStr = req.body.shiftEnd || '17:00';
+            const shiftEndStr = serverSettings.shiftEnd || '17:00';
             const [endH, endM] = shiftEndStr.split(':').map(Number);
             const extensionMins = 90; // 1 hour 30 mins extension limit
             const cutoffTotalMins = (endH * 60 + (endM || 0)) + extensionMins;
@@ -182,30 +244,24 @@ export const toggleAttendance = async (req: AuthRequest, res: Response) => {
             const cutoffM = String(cutoffTotalMins % 60).padStart(2, '0');
             const closingCutoffStr = `${recordDateStr} ${cutoffH}:${cutoffM}:00`;
 
-            const now = new Date();
-            const closingCutoffDate = new Date(closingCutoffStr);
+            const effectiveNowStr = clientTime.dateTimeStr;
+            const isPastCutoff = effectiveNowStr > closingCutoffStr;
+            const effectiveClockOutStr = isPastCutoff ? closingCutoffStr : effectiveNowStr;
 
-            // If actual clock-out happens after company closing time (e.g., 8:23 PM), cap at company closing cutoff (6:30 PM)
-            let effectiveClockOutStr: string;
-            let effectiveClockOutDate: Date;
-
-            if (now > closingCutoffDate) {
-                effectiveClockOutStr = closingCutoffStr;
-                effectiveClockOutDate = closingCutoffDate;
-            } else {
-                const year = now.getFullYear();
-                const month = String(now.getMonth() + 1).padStart(2, '0');
-                const day = String(now.getDate()).padStart(2, '0');
-                const hours = String(now.getHours()).padStart(2, '0');
-                const mins = String(now.getMinutes()).padStart(2, '0');
-                const secs = String(now.getSeconds()).padStart(2, '0');
-                effectiveClockOutStr = `${year}-${month}-${day} ${hours}:${mins}:${secs}`;
-                effectiveClockOutDate = now;
-            }
-
-            // Calculate raw hours and net credit hours with 1-hr lunch deduction if >= 5 hrs
-            const clockInDate = new Date(activeRecord.clock_in.includes('T') ? activeRecord.clock_in : `${recordDateStr} ${activeRecord.clock_in}`);
-            const diffMs = effectiveClockOutDate.getTime() - (isNaN(clockInDate.getTime()) ? new Date().getTime() : clockInDate.getTime());
+            // Parse both timestamps consistently as wall-clock strings in officialTimezone
+            const parseWallClockMs = (str: string) => {
+                const clean = str.includes('T') ? str.replace('T', ' ').slice(0, 19) : str;
+                const withDate = clean.includes('-') ? clean : `${recordDateStr} ${clean}`;
+                return Date.parse(withDate.replace(' ', 'T') + '+08:00');
+            };
+            const clockInStr = activeRecord.clock_in instanceof Date
+                ? getClientTime(officialTimezone).dateTimeStr
+                : String(activeRecord.clock_in || effectiveClockOutStr);
+            const clockInMs = activeRecord.clock_in instanceof Date
+                ? activeRecord.clock_in.getTime()
+                : parseWallClockMs(clockInStr);
+            const clockOutMs = parseWallClockMs(effectiveClockOutStr);
+            const diffMs = (!isNaN(clockOutMs) && !isNaN(clockInMs)) ? Math.max(0, clockOutMs - clockInMs) : 0;
             const rawHours = Math.max(0, parseFloat((diffMs / (1000 * 60 * 60)).toFixed(2)));
             const totalHours = calculateCreditHours(rawHours);
 
@@ -237,12 +293,13 @@ export const toggleAttendance = async (req: AuthRequest, res: Response) => {
 
 const autoCapOvertimeAttendanceLogs = async () => {
     try {
-        // 1. Auto-cap any record where clock_out > '18:30:00'
-        await db.execute(`
-            UPDATE attendance 
-            SET is_active = 0 
-            WHERE is_active = 1 AND date < CURDATE()
-        `);
+        const serverSettings = await getAuthoritativeSystemSettings();
+        const todayStr = getClientTime(serverSettings.timezone || 'Asia/Manila').dateStr;
+        // Auto-close active sessions from prior Manila calendar days
+        await db.execute(
+            `UPDATE attendance SET is_active = 0 WHERE is_active = 1 AND date < ?`,
+            [todayStr]
+        );
     } catch (err) {
         // Silent error prevention for auto-capping
     }
