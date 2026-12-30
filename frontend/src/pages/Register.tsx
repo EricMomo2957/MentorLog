@@ -77,6 +77,7 @@ const Register = () => {
         adminCode: ''
     });
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [honeypot, setHoneypot] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [error, setError] = useState('');
@@ -187,6 +188,10 @@ const Register = () => {
         }
 
         const cleanEmail = formData.email.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            setError('Please enter a valid email address.');
+            return;
+        }
         setFormData((prev) => ({ ...prev, email: cleanEmail }));
 
         setLoading(true);
@@ -197,6 +202,7 @@ const Register = () => {
             email: cleanEmail,
             full_name: fullName,
             student_id: formData.id_number || undefined,
+            website: honeypot,
         };
 
         try {
@@ -800,6 +806,32 @@ const Register = () => {
                                         </div>
                                     )}
                                 </div>
+
+                                {/* Hidden Honeypot Anti-Spam Field */}
+                                <div className="sr-only" aria-hidden="true">
+                                    <label htmlFor="register-website">Website</label>
+                                    <input
+                                        id="register-website"
+                                        type="text"
+                                        name="website"
+                                        tabIndex={-1}
+                                        autoComplete="off"
+                                        value={honeypot}
+                                        onChange={(e) => setHoneypot(e.target.value)}
+                                    />
+                                </div>
+
+                                <p className="text-[11px] text-slate-600 text-center leading-relaxed">
+                                    By creating an account, you agree to our{' '}
+                                    <Link to="/terms" className="text-[#0F766E] font-semibold hover:underline">
+                                        Terms &amp; Conditions
+                                    </Link>{' '}
+                                    and{' '}
+                                    <Link to="/privacy" className="text-[#0F766E] font-semibold hover:underline">
+                                        Privacy Policy
+                                    </Link>
+                                    .
+                                </p>
 
                                 <button
                                     type="submit"
