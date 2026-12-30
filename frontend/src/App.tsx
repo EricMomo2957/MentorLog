@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { PwaInstallBanner } from './components/ui/PwaInstallBanner';
 import { CookieConsentBanner } from './components/ui/CookieConsentBanner';
+import { ScrollToTopButton } from './components/ui/ScrollToTopButton';
 import { ThemeProvider } from './components/ui/ThemeToggle';
 import { ToastProvider } from './components/ui/ToastProvider';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
@@ -257,6 +258,7 @@ function App() {
       </Suspense>
       <PwaInstallBanner />
       <CookieConsentBanner />
+      <ScrollToTopButton />
     </Router>
     </ConfirmProvider>
     </ToastProvider>
