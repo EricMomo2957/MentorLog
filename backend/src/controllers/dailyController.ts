@@ -255,14 +255,14 @@ export const getMorningRollCall = async (req: AuthRequest, res: Response) => {
             ? await db.execute(
                 `SELECT id, full_name, email, phone, student_id, course, profile_pic, ojt_batch, ojt_hours_required, supervisor_name
                  FROM users
-                 WHERE LOWER(role) = 'student' AND COALESCE(is_archived, FALSE) = FALSE AND ojt_batch = ?
+                 WHERE role = 'student' AND COALESCE(is_archived, FALSE) = FALSE AND ojt_batch = ?
                  ORDER BY full_name ASC`,
                 [batchFilter]
             )
             : await db.execute(
                 `SELECT id, full_name, email, phone, student_id, course, profile_pic, ojt_batch, ojt_hours_required, supervisor_name
                  FROM users
-                 WHERE LOWER(role) = 'student' AND COALESCE(is_archived, FALSE) = FALSE
+                 WHERE role = 'student' AND COALESCE(is_archived, FALSE) = FALSE
                  ORDER BY full_name ASC`
             );
 
