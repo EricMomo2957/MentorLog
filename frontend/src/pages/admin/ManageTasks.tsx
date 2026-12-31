@@ -894,7 +894,7 @@ const ManageTasks = () => {
                                     <input 
                                         type="file" 
                                         onChange={(e) => setAttachmentFile(e.target.files ? e.target.files[0] : null)}
-                                        className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-200 rounded-lg bg-slate-50 cursor-pointer"
+                                        className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-[#0F766E] hover:file:bg-teal-100 border border-slate-200 hover:border-[#0F766E] rounded-lg bg-slate-50 transition-colors cursor-pointer"
                                     />
                                 </div>
                                 {editingTask?.attachment_url && !attachmentFile && (
