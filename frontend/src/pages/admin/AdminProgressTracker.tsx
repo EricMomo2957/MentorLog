@@ -297,7 +297,7 @@ const AdminProgressTracker = () => {
                                                                 ? 'text-emerald-700 bg-emerald-50'
                                                                 : intern.status === 'At Risk'
                                                                 ? 'text-rose-700 bg-rose-50'
-                                                                : 'text-[#2563EB] bg-[#EBF3FF]'
+                                                                : 'text-sky-700 bg-sky-50'
                                                         }`}
                                                     >
                                                         {intern.status}
