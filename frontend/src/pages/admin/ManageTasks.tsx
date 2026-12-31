@@ -4,7 +4,7 @@ import api from '../../services/api';
 import { 
     Plus, Download, Edit2, Trash2, 
     CheckCircle2, Clock, AlertCircle, X,
-    Paperclip, FileText, ExternalLink, Image as ImageIcon
+    Paperclip, FileText, ExternalLink, Image as ImageIcon, Repeat
 } from 'lucide-react';
 import { exportToCSV } from '../../utils/exportCsv';
 import { getAssetUrl } from '../../utils/assetUrl';
@@ -40,6 +40,7 @@ interface Task {
     proof_file_url?: string;
     submission_notes?: string;
     verified_by_mentor?: boolean;
+    recurrence?: 'none' | 'daily' | 'weekly';
     student_name?: string; 
     profile_pic?: string;
 }
@@ -92,7 +93,8 @@ const ManageTasks = () => {
         title: '',
         task_description: '',
         due_date: '',
-        status: 'Pending' as Task['status']
+        status: 'Pending' as Task['status'],
+        recurrence: 'none' as 'none' | 'daily' | 'weekly',
     });
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -137,7 +139,8 @@ const ManageTasks = () => {
                 title: '',
                 task_description: '',
                 due_date: '',
-                status: 'Pending'
+                status: 'Pending',
+                recurrence: 'none',
             });
             setIsModalOpen(true);
         }
@@ -165,6 +168,7 @@ const ManageTasks = () => {
         postData.append('task_description', formData.task_description);
         postData.append('due_date', formData.due_date);
         postData.append('status', formData.status);
+        postData.append('recurrence', formData.recurrence || 'none');
 
         if (attachmentFile) {
             postData.append('attachment', attachmentFile);
@@ -202,6 +206,7 @@ const ManageTasks = () => {
             Description: t.task_description || '',
             'Due Date': t.due_date ? new Date(t.due_date).toLocaleDateString() : 'No Due Date',
             Status: t.status,
+            Routine: t.recurrence === 'daily' ? 'Daily Routine' : t.recurrence === 'weekly' ? 'Weekly Routine' : 'One-Time',
             Overdue: isTaskOverdue(t) ? 'Yes' : 'No',
             Verified: t.verified_by_mentor ? 'Yes' : 'No',
             Deliverable: t.proof_link || '',
@@ -274,11 +279,12 @@ const ManageTasks = () => {
                 title: task.title || '',
                 task_description: task.task_description || '',
                 due_date: formattedDueDate,
-                status: task.status || 'Pending'
+                status: task.status || 'Pending',
+                recurrence: task.recurrence || 'none',
             });
         } else {
             setEditingTask(null);
-            setFormData({ user_id: '', title: '', task_description: '', due_date: '', status: 'Pending' });
+            setFormData({ user_id: '', title: '', task_description: '', due_date: '', status: 'Pending', recurrence: 'none' });
         }
         setIsModalOpen(true);
     };
@@ -632,7 +638,15 @@ const ManageTasks = () => {
 
                                             {/* Task Details & Attached Resources */}
                                             <td className="py-3.5 px-4 max-w-sm space-y-1.5">
-                                                <p className="font-semibold text-slate-900 leading-snug">{task.title}</p>
+                                                <div className="flex items-center gap-1.5 flex-wrap">
+                                                    <p className="font-semibold text-slate-900 leading-snug">{task.title}</p>
+                                                    {task.recurrence && task.recurrence !== 'none' && (
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[#0F766E] text-[10px] font-bold">
+                                                            <Repeat className="w-2.5 h-2.5" />
+                                                            {task.recurrence === 'daily' ? 'Daily Routine' : 'Weekly Routine'}
+                                                        </span>
+                                                    )}
+                                                </div>
                                                 <p className="text-slate-500 text-[11px] line-clamp-2">{task.task_description}</p>
                                                 
                                                 {/* Mentor Attachment Badge */}
@@ -842,6 +856,22 @@ const ManageTasks = () => {
                                     onChange={(e) => setFormData({...formData, title: e.target.value})}
                                     placeholder="e.g. Update API Integration"
                                 />
+                            </div>
+
+                            <div className="space-y-1">
+                                <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                                    <Repeat className="w-3.5 h-3.5 text-[#0F766E]" />
+                                    <span>Routine Schedule (Recurrence)</span>
+                                </label>
+                                <select
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-800 text-xs outline-none focus:border-[#0F766E] focus:bg-white"
+                                    value={formData.recurrence}
+                                    onChange={(e) => setFormData({ ...formData, recurrence: e.target.value as 'none' | 'daily' | 'weekly' })}
+                                >
+                                    <option value="none">One-Time Deliverable (Standard)</option>
+                                    <option value="daily">Daily Routine (Auto-resets to Pending every morning)</option>
+                                    <option value="weekly">Weekly Routine (Auto-resets to Pending every Monday)</option>
+                                </select>
                             </div>
 
                             <div className="space-y-1">
