@@ -11,10 +11,9 @@ export interface ColumnDef {
     formatter?: (value: any, row: any) => string | number;
 }
 
-export const exportToCSV = (filename: string, data: any[], columns?: ColumnDef[]) => {
+export const exportToCSV = (filename: string, data: any[], columns?: ColumnDef[]): boolean => {
     if (!data || data.length === 0) {
-        alert("No data available to export.");
-        return;
+        return false;
     }
 
     let cols: ColumnDef[] = [];
@@ -57,4 +56,6 @@ export const exportToCSV = (filename: string, data: any[], columns?: ColumnDef[]
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
 };
