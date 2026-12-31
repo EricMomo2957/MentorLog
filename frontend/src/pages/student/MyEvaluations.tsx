@@ -234,7 +234,7 @@ const MyEvaluations = () => {
             {/* Certificate Unlock Banner Card */}
             <div className={`p-6 md:p-8 rounded-3xl border shadow-sm space-y-6 transition-all ${
                 isCompletionReached
-                ? 'bg-[#fffbeb] border-amber-300'
+                ? 'bg-amber-50/80 border-amber-300 border-l-4 border-l-amber-500'
                 : 'bg-white border-slate-200'
             }`}>
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
