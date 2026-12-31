@@ -5,6 +5,7 @@ import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { PwaInstallBanner } from './components/ui/PwaInstallBanner';
 import { CookieConsentBanner } from './components/ui/CookieConsentBanner';
 import { ScrollToTopButton } from './components/ui/ScrollToTopButton';
+import { KeyboardShortcutsModal } from './components/ui/KeyboardShortcutsModal';
 import { ThemeProvider } from './components/ui/ThemeToggle';
 import { ToastProvider } from './components/ui/ToastProvider';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
@@ -259,6 +260,7 @@ function App() {
       <PwaInstallBanner />
       <CookieConsentBanner />
       <ScrollToTopButton />
+      <KeyboardShortcutsModal />
     </Router>
     </ConfirmProvider>
     </ToastProvider>
