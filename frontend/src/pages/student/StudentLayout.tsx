@@ -7,12 +7,12 @@ import Footer from '../../components/Footer';
 import {
     LayoutDashboard, CheckSquare, Calendar, MessageSquare,
     Inbox, Megaphone, User, HelpCircle, FileText, Settings, LogOut, Search, AlertTriangle,
-    PanelLeftClose, PanelLeftOpen, Award, ChevronRight, BookOpen, X, Menu, GraduationCap
+    PanelLeftClose, PanelLeftOpen, Award, ChevronRight, BookOpen, X, Menu, GraduationCap,
+    Sun, Moon, Globe
 } from 'lucide-react';
 import { getAdminSettings, syncAdminSettingsFromServer } from '../admin/AdminSettings';
 import { getAssetUrl } from '../../utils/assetUrl';
-import { ScrollToTopButton } from '../../components/ui/UiFeedback';
-import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import { ThemeToggle, useTheme } from '../../components/ui/ThemeToggle';
 import { LiveShiftStatusPill } from '../../components/ui/LiveShiftStatusPill';
 import { useInactivityLogout } from '../../utils/useInactivityLogout';
 
@@ -32,6 +32,7 @@ const getFullPicUrl = (path?: string) => getAssetUrl(path);
 const StudentLayout = ({ children }: { children: React.ReactNode }) => {
     const navigate = useNavigate();
     const location = useLocation();
+    const { isDark, toggleTheme } = useTheme();
     useInactivityLogout();
 
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
@@ -200,16 +201,55 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
         }))
     );
 
-    const filteredQuickLinks = allNavItems.filter(
-        (item) =>
-            item.label.toLowerCase().includes(quickQuery.toLowerCase()) ||
-            item.section.toLowerCase().includes(quickQuery.toLowerCase())
-    );
+    const filteredQuickLinks: Array<{
+        key: string;
+        path: string;
+        label: string;
+        section: string;
+        icon: React.ComponentType<{ className?: string }>;
+        isAction?: boolean;
+        onSelect?: () => void;
+    }> = [
+        ...allNavItems
+            .filter(
+                (item) =>
+                    item.label.toLowerCase().includes(quickQuery.toLowerCase()) ||
+                    item.section.toLowerCase().includes(quickQuery.toLowerCase())
+            )
+            .map((item) => ({ ...item, key: `nav-${item.path}` })),
+        ...[
+            {
+                key: 'action-theme',
+                path: '',
+                label: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+                section: 'Quick Action',
+                icon: isDark ? Sun : Moon,
+                isAction: true,
+                onSelect: () => toggleTheme(),
+            },
+            {
+                key: 'action-public-news',
+                path: '/public-announcements',
+                label: 'Open Public Announcements',
+                section: 'Quick Action',
+                icon: Globe,
+                isAction: true,
+            },
+        ].filter(
+            (act) =>
+                !quickQuery.trim() ||
+                act.label.toLowerCase().includes(quickQuery.toLowerCase()) ||
+                'theme dark light mode public announcements'.includes(quickQuery.toLowerCase())
+        ),
+    ];
 
     const picUrl = userPic ? getFullPicUrl(userPic) : null;
 
     return (
         <div className="flex min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-teal-500/20">
+            <a href="#main-content" className="skip-link">
+                Skip to main content
+            </a>
             {/* --- MOBILE SLIDE-OVER DRAWER --- */}
             {isMobileOpen && (
                 <div
@@ -502,6 +542,20 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                         </span>
 
                         <LiveShiftStatusPill />
+
+                        <button
+                            type="button"
+                            onClick={() => setIsQuickSearchOpen(true)}
+                            aria-label="Quick jump to any page or action (Ctrl+K)"
+                            title="Quick Jump (Ctrl + K)"
+                            className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#F6F8FB] hover:bg-teal-50/70 border border-slate-200/90 hover:border-teal-300 text-slate-500 hover:text-[#0F766E] text-xs transition-all cursor-pointer shrink-0"
+                        >
+                            <Search className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                            <span className="hidden md:inline font-medium text-[11.5px]">Quick jump...</span>
+                            <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[9.5px] font-bold text-slate-500 font-mono">
+                                Ctrl K
+                            </kbd>
+                        </button>
                     </div>
 
                     {/* Right Toolbar */}
@@ -557,12 +611,15 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                 )}
 
                 {/* PAGE CONTENT ON UNIFIED #F6F8FB CANVAS */}
-                <main className="flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8 px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0">
+                <main
+                    id="main-content"
+                    tabIndex={-1}
+                    className="flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8 px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0 focus:outline-none"
+                >
                     <div key={location.pathname} className="ml-page-enter w-full max-w-[1220px] mx-auto">
                         {children}
                     </div>
                 </main>
-                <ScrollToTopButton />
 
                 {/* Mobile Bottom Tab Bar (Native-App Feel on Phones & Small Tablets) */}
                 <nav
@@ -619,11 +676,14 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
             {/* --- QUICK JUMP COMMAND MODAL --- */}
             {isQuickSearchOpen && (
                 <div
-                    className="fixed inset-0 z-100 flex items-start justify-center pt-20 p-4 bg-slate-900/40 backdrop-blur-xs"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Student quick jump command palette"
+                    className="fixed inset-0 z-100 flex items-start justify-center pt-16 sm:pt-20 p-4 bg-slate-900/45 backdrop-blur-xs"
                     onClick={() => setIsQuickSearchOpen(false)}
                 >
                     <div
-                        className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+                        className="ml-modal-enter bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100">
@@ -642,15 +702,22 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                         setActiveCmdIdx((i) => Math.max(i - 1, 0));
                                     } else if (e.key === 'Enter' && filteredQuickLinks[activeCmdIdx]) {
                                         e.preventDefault();
-                                        navigate(filteredQuickLinks[activeCmdIdx].path);
+                                        const target = filteredQuickLinks[activeCmdIdx];
+                                        if (target.onSelect) {
+                                            target.onSelect();
+                                        } else {
+                                            navigate(target.path);
+                                        }
                                         setIsQuickSearchOpen(false);
                                         setQuickQuery('');
                                     }
                                 }}
-                                placeholder="Jump to any Student Portal page..."
+                                placeholder="Jump to any page or quick action (e.g. Dark Mode)..."
                                 className="flex-1 text-sm text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
                             />
                             <button
+                                type="button"
+                                aria-label="Close command palette"
                                 onClick={() => setIsQuickSearchOpen(false)}
                                 className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
                             >
@@ -664,10 +731,15 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                     const active = idx === activeCmdIdx;
                                     return (
                                         <button
-                                            key={item.path}
+                                            key={item.key}
+                                            type="button"
                                             onMouseEnter={() => setActiveCmdIdx(idx)}
                                             onClick={() => {
-                                                navigate(item.path);
+                                                if (item.onSelect) {
+                                                    item.onSelect();
+                                                } else {
+                                                    navigate(item.path);
+                                                }
                                                 setIsQuickSearchOpen(false);
                                                 setQuickQuery('');
                                             }}
@@ -680,6 +752,11 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                             <span className="flex items-center gap-2.5 text-xs font-semibold">
                                                 <Icon className="w-4 h-4 opacity-70" />
                                                 <span>{item.label}</span>
+                                                {item.isAction && (
+                                                    <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold uppercase">
+                                                        Action
+                                                    </span>
+                                                )}
                                             </span>
                                             <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
                                                 {item.section}
@@ -689,7 +766,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                                 })
                             ) : (
                                 <p className="py-8 text-center text-xs text-slate-400">
-                                    No matching pages found.
+                                    No matching pages or actions found.
                                 </p>
                             )}
                         </div>
