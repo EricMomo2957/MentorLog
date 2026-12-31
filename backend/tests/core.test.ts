@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateCreditHours, evaluateClockInWindow } from '../src/controllers/attendanceController';
+import { shouldResetRecurringTask } from '../src/controllers/taskController';
 import { buildPhilippineHolidaysForYear, shouldCountAsMissedWeekday } from '../src/utils/holidays';
 import {
     DEFAULT_SERVER_SETTINGS,
@@ -220,4 +221,17 @@ test('16. buildPhilippineHolidaysForYear generates expected Philippine regular h
     assert.ok(list.length >= 14);
     assert.ok(list.some((h) => h.holiday_date === '2026-12-25' && h.title.includes('Christmas')));
     assert.ok(list.some((h) => h.holiday_date === '2026-12-30' && h.title.includes('Rizal')));
+});
+
+test('17. shouldResetRecurringTask resets completed daily/weekly routines on a new day or Monday', () => {
+    // Daily completed yesterday -> resets today
+    assert.equal(shouldResetRecurringTask('daily', 'Completed', '2026-12-30', '2026-12-31'), true);
+    // Daily completed today -> stays completed today
+    assert.equal(shouldResetRecurringTask('daily', 'Completed', '2026-12-31', '2026-12-31'), false);
+    // Weekly completed same week (Wed -> Thu) -> stays completed
+    assert.equal(shouldResetRecurringTask('weekly', 'Completed', '2026-12-30', '2026-12-31'), false);
+    // Weekly completed last week (Fri -> next Mon) -> resets
+    assert.equal(shouldResetRecurringTask('weekly', 'Completed', '2026-12-25', '2026-12-28'), true);
+    // One-time task never auto-resets
+    assert.equal(shouldResetRecurringTask('none', 'Completed', '2026-12-01', '2026-12-31'), false);
 });
