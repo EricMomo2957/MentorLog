@@ -19,6 +19,9 @@ import {
     X,
     ArrowRight,
     CheckSquare,
+    Plus,
+    Trash2,
+    ListChecks,
 } from 'lucide-react';
 
 interface AttendanceItem {
@@ -83,12 +86,15 @@ interface StudentDailyWorkspaceProps {
     renderedHours: number;
     requiredHours: number;
     isClockedIn: boolean;
+    hasCompletedShift?: boolean;
     activeLogItem: AttendanceItem | null;
     currentTime: Date;
     accountCreatedAt?: string;
     absenceSummary?: AbsenceSummaryData | null;
     onRefreshDashboard: () => void;
     onEndShiftClick: () => void;
+    onFocusClockIn?: () => void;
+    onWorkLogStatusChange?: (saved: boolean) => void;
 }
 
 const MOODS = ['Productive', 'Great', 'Focused', 'Challenging'] as const;
@@ -111,16 +117,66 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
     renderedHours,
     requiredHours,
     isClockedIn,
+    hasCompletedShift = false,
     activeLogItem,
     currentTime,
     accountCreatedAt,
     absenceSummary,
     onRefreshDashboard,
     onEndShiftClick,
+    onFocusClockIn,
+    onWorkLogStatusChange,
 }) => {
     const navigate = useNavigate();
     const { toast } = useToast();
     const [isAbsencePreviewOpen, setIsAbsencePreviewOpen] = useState(false);
+
+    // Lightweight per-day personal checklist stored locally (resets automatically each morning)
+    const todayLocalKey = useMemo(() => {
+        const d = new Date();
+        return `mentorlog_daily_todos_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }, []);
+    const [personalTodos, setPersonalTodos] = useState<{ id: string; text: string; done: boolean }[]>(() => {
+        try {
+            const raw = localStorage.getItem(todayLocalKey);
+            return raw ? JSON.parse(raw) : [];
+        } catch {
+            return [];
+        }
+    });
+    const [newTodoText, setNewTodoText] = useState('');
+    const [showPersonalTodos, setShowPersonalTodos] = useState(false);
+    const [reviewedTasksToday, setReviewedTasksToday] = useState<boolean>(() => {
+        try {
+            return localStorage.getItem(`${todayLocalKey}_tasks_checked`) === '1';
+        } catch {
+            return false;
+        }
+    });
+
+    useEffect(() => {
+        try {
+            localStorage.setItem(todayLocalKey, JSON.stringify(personalTodos));
+        } catch {
+            // Storage unavailable
+        }
+    }, [personalTodos, todayLocalKey]);
+
+    const handleAddPersonalTodo = (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmed = newTodoText.trim();
+        if (!trimmed) return;
+        setPersonalTodos((prev) => [...prev, { id: String(Date.now()), text: trimmed, done: false }]);
+        setNewTodoText('');
+    };
+
+    const handleTogglePersonalTodo = (id: string) => {
+        setPersonalTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+    };
+
+    const handleDeletePersonalTodo = (id: string) => {
+        setPersonalTodos((prev) => prev.filter((t) => t.id !== id));
+    };
 
     // 1. Daily Micro-Log state
     const [workLogs, setWorkLogs] = useState<DailyWorkLog[]>([]);
@@ -178,6 +234,10 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
                     setMood(todayEntry.mood || 'Productive');
                     setBlockers(todayEntry.blockers || '');
                     setSavedToday(true);
+                    onWorkLogStatusChange?.(true);
+                } else {
+                    setSavedToday(false);
+                    onWorkLogStatusChange?.(false);
                 }
             }
 
@@ -311,6 +371,7 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
             });
             if (res.data?.success) {
                 setSavedToday(true);
+                onWorkLogStatusChange?.(true);
                 toast({ type: 'success', title: 'Daily Work Log Saved', message: 'You can auto-fill your Weekly Journal from this note on Friday.' });
                 loadDailyData();
             }
@@ -392,8 +453,192 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
         }
     };
 
+    // Auto-checking 4-step Today's OJT Routine steps
+    const routineSteps = useMemo(() => {
+        const clockedInDone = isClockedIn || hasCompletedShift;
+        const tasksDone = pendingTasks.length === 0 || reviewedTasksToday;
+        const workLogDone = savedToday;
+        const clockedOutDone = hasCompletedShift;
+        const items = [
+            {
+                id: 'clock-in',
+                label: 'Clock In',
+                done: clockedInDone,
+                onClick: () => {
+                    if (!clockedInDone) onFocusClockIn?.();
+                },
+            },
+            {
+                id: 'check-tasks',
+                label: pendingTasks.length > 0 ? `Check Tasks (${pendingTasks.length})` : 'Tasks Up to Date',
+                done: tasksDone,
+                onClick: () => {
+                    try {
+                        localStorage.setItem(`${todayLocalKey}_tasks_checked`, '1');
+                    } catch {
+                        // ignore
+                    }
+                    setReviewedTasksToday(true);
+                    navigate('/tasks');
+                },
+            },
+            {
+                id: 'work-log',
+                label: 'Save Work Log',
+                done: workLogDone,
+                onClick: () => {
+                    const el = document.getElementById('ml-daily-work-log');
+                    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                },
+            },
+            {
+                id: 'clock-out',
+                label: 'Clock Out',
+                done: clockedOutDone,
+                onClick: () => {
+                    if (isClockedIn) onEndShiftClick();
+                },
+            },
+        ];
+        const doneCount = items.filter((i) => i.done).length;
+        return { items, doneCount, pct: Math.round((doneCount / items.length) * 100) };
+    }, [isClockedIn, hasCompletedShift, pendingTasks.length, reviewedTasksToday, savedToday, todayLocalKey, navigate, onFocusClockIn, onEndShiftClick]);
+
     return (
         <div className="ml-page-enter space-y-4">
+            {/* 0. AUTO-CHECKING TODAY'S OJT ROUTINE STRIP + OPTIONAL QUICK PERSONAL TO-DOS */}
+            <div className="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center shrink-0">
+                            <ListChecks className="w-4 h-4" />
+                        </div>
+                        <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <h3 className="text-xs font-extrabold text-slate-900 tracking-tight">
+                                    Today&apos;s OJT Routine
+                                </h3>
+                                <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                                        routineSteps.doneCount === 4
+                                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                            : 'bg-teal-50 text-[#0F766E] border border-teal-200/80'
+                                    }`}
+                                >
+                                    {routineSteps.doneCount} / 4 Done ({routineSteps.pct}%)
+                                </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500">
+                                Auto-checks as you complete your daily shift workflow
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setShowPersonalTodos((prev) => !prev)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F6F8FB] hover:bg-teal-50 border border-slate-200 hover:border-teal-200 text-[11px] font-semibold text-slate-700 hover:text-[#0F766E] transition-all cursor-pointer"
+                    >
+                        <Plus className="w-3 h-3" />
+                        <span>
+                            My To-Dos{personalTodos.length > 0 ? ` (${personalTodos.filter((t) => t.done).length}/${personalTodos.length})` : ''}
+                        </span>
+                    </button>
+                </div>
+
+                {/* Progress Bar */}
+                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                        className="h-full bg-[#0F766E] rounded-full transition-all duration-500"
+                        style={{ width: `${routineSteps.pct}%` }}
+                    />
+                </div>
+
+                {/* 4 Auto-Checking Step Pills */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                    {routineSteps.items.map((step, idx) => (
+                        <button
+                            key={step.id}
+                            type="button"
+                            onClick={step.onClick}
+                            className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-[11.5px] font-semibold transition-all cursor-pointer ${
+                                step.done
+                                    ? 'bg-emerald-50/70 border-emerald-200/90 text-emerald-800'
+                                    : 'bg-[#F6F8FB] hover:bg-teal-50/50 border-slate-200/80 text-slate-700 hover:border-teal-200'
+                            }`}
+                        >
+                            <span
+                                className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold shrink-0 ${
+                                    step.done
+                                        ? 'bg-emerald-600 text-white'
+                                        : 'bg-white border border-slate-300 text-slate-500'
+                                }`}
+                            >
+                                {step.done ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
+                            </span>
+                            <span className={`truncate ${step.done ? 'line-through opacity-80' : ''}`}>
+                                {step.label}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+
+                {/* Optional Collapsible Personal Quick To-Dos for Today */}
+                {showPersonalTodos && (
+                    <div className="pt-2.5 border-t border-slate-100 space-y-2.5">
+                        <form onSubmit={handleAddPersonalTodo} className="flex items-center gap-2">
+                            <input
+                                type="text"
+                                value={newTodoText}
+                                onChange={(e) => setNewTodoText(e.target.value)}
+                                placeholder="Add a quick personal reminder for today (e.g. 9:00 AM standup, ask supervisor to review PR)..."
+                                className="flex-1 rounded-xl border border-slate-200 bg-[#F6F8FB] focus:bg-white focus:border-[#0F766E] px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none"
+                            />
+                            <button
+                                type="submit"
+                                className="px-3.5 py-2 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold cursor-pointer shrink-0"
+                            >
+                                Add
+                            </button>
+                        </form>
+                        {personalTodos.length > 0 ? (
+                            <div className="space-y-1.5">
+                                {personalTodos.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#F6F8FB] border border-slate-200/75"
+                                    >
+                                        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer min-w-0 flex-1">
+                                            <input
+                                                type="checkbox"
+                                                checked={item.done}
+                                                onChange={() => handleTogglePersonalTodo(item.id)}
+                                                className="rounded accent-[#0F766E] cursor-pointer"
+                                            />
+                                            <span className={`truncate ${item.done ? 'line-through text-slate-400' : 'font-medium'}`}>
+                                                {item.text}
+                                            </span>
+                                        </label>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDeletePersonalTodo(item.id)}
+                                            className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer shrink-0"
+                                            aria-label="Remove to-do"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-[11px] text-slate-400">
+                                No personal notes for today yet. Items reset automatically every morning.
+                            </p>
+                        )}
+                    </div>
+                )}
+            </div>
+
             {/* 6A. MISSED CLOCK-OUT GUARD BANNER */}
             {unclosedShifts.length > 0 && (
                 <div className="bg-amber-50 border border-amber-300/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
@@ -636,7 +881,7 @@ export const StudentDailyWorkspace: React.FC<StudentDailyWorkspaceProps> = ({
             {/* 1 + 3. DAILY ACCOMPLISHMENT MICRO-LOG & OFFICIAL EXCUSE/LEAVE PANEL */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 {/* 1. Today's Work Log (30-Second Micro-Log) */}
-                <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/85 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
+                <div id="ml-daily-work-log" className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/85 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                         <div className="flex items-center gap-2.5">
                             <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200/80 text-[#0F766E] flex items-center justify-center">
