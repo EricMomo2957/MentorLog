@@ -5,6 +5,8 @@
  * @param data - Array of objects containing row data
  * @param columns - Optional array of objects mapping object key to CSV column header
  */
+import { notifyToast } from '../components/ui/ToastProvider';
+
 export interface ColumnDef {
     header: string;
     key: string;
@@ -13,6 +15,11 @@ export interface ColumnDef {
 
 export const exportToCSV = (filename: string, data: any[], columns?: ColumnDef[]): boolean => {
     if (!data || data.length === 0) {
+        notifyToast({
+            type: 'info',
+            title: 'Nothing to Export',
+            message: 'No records are available to export right now.',
+        });
         return false;
     }
 
