@@ -3,7 +3,7 @@ import api from '../../services/api';
 import { 
     CheckCircle2, Clock, AlertCircle, Download, 
     ChevronDown, Calendar, RefreshCw, FileText, Paperclip,
-    ExternalLink, ShieldCheck, Plus, X, Loader2, LayoutGrid, Columns3
+    ExternalLink, ShieldCheck, Plus, X, Loader2, LayoutGrid, Columns3, Repeat
 } from 'lucide-react';
 import { getAssetUrl } from '../../utils/assetUrl';
 
@@ -20,9 +20,10 @@ interface Task {
     proof_file_url?: string;
     submission_notes?: string;
     verified_by_mentor?: boolean;
+    recurrence?: 'none' | 'daily' | 'weekly';
 }
 
-type FilterType = 'All' | 'Pending' | 'In-Progress' | 'Completed' | 'Overdue';
+type FilterType = 'All' | 'Routine' | 'Pending' | 'In-Progress' | 'Completed' | 'Overdue';
 
 const getFullPicUrl = (path?: string) => getAssetUrl(path);
 
@@ -122,9 +123,11 @@ const MyTasks = () => {
     };
 
     const overdueCount = tasks.filter(isTaskOverdue).length;
+    const routineCount = tasks.filter((t) => t.recurrence === 'daily' || t.recurrence === 'weekly').length;
 
     const filteredTasks = tasks.filter(t => {
         if (filter === 'All') return true;
+        if (filter === 'Routine') return t.recurrence === 'daily' || t.recurrence === 'weekly';
         if (filter === 'Overdue') return isTaskOverdue(t);
         return t.status === filter;
     });
@@ -267,8 +270,9 @@ const MyTasks = () => {
                 
                 {/* Left Filter Pill Buttons */}
                 <div className="flex flex-wrap items-center gap-2">
-                    {(['All', 'Pending', 'In-Progress', 'Completed', 'Overdue'] as FilterType[]).map((f) => {
+                    {(['All', 'Routine', 'Pending', 'In-Progress', 'Completed', 'Overdue'] as FilterType[]).map((f) => {
                         let activeStyle = 'bg-[#0F766E] text-white font-bold shadow-2xs';
+                        if (f === 'Routine') activeStyle = 'bg-indigo-600 text-white font-bold shadow-2xs';
                         if (f === 'Pending') activeStyle = 'bg-amber-500 text-white font-bold shadow-2xs';
                         if (f === 'In-Progress') activeStyle = 'bg-[#0F766E] text-white font-bold shadow-2xs';
                         if (f === 'Completed') activeStyle = 'bg-emerald-600 text-white font-bold shadow-2xs';
@@ -284,7 +288,9 @@ const MyTasks = () => {
                                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
                                 }`}
                             >
-                                {f}{f === 'Overdue' && overdueCount > 0 ? ` (${overdueCount})` : ''}
+                                {f}
+                                {f === 'Overdue' && overdueCount > 0 ? ` (${overdueCount})` : ''}
+                                {f === 'Routine' && routineCount > 0 ? ` (${routineCount})` : ''}
                             </button>
                         );
                     })}
@@ -345,7 +351,15 @@ const MyTasks = () => {
                                             return (
                                                 <div key={task.id} className="p-3.5 rounded-xl bg-[#F6F8FB] border border-slate-200/80 space-y-2.5">
                                                     <div className="flex items-start justify-between gap-2">
-                                                        <h4 className="text-xs font-bold text-slate-900 leading-snug">{task.title}</h4>
+                                                        <div className="space-y-1 min-w-0">
+                                                            <h4 className="text-xs font-bold text-slate-900 leading-snug">{task.title}</h4>
+                                                            {task.recurrence && task.recurrence !== 'none' && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                                                    <Repeat className="w-2.5 h-2.5" />
+                                                                    {task.recurrence === 'daily' ? 'Daily Routine' : 'Weekly Routine'}
+                                                                </span>
+                                                            )}
+                                                        </div>
                                                         {overdue && (
                                                             <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
                                                                 Overdue
@@ -382,6 +396,12 @@ const MyTasks = () => {
                                     <div className="flex justify-between items-start gap-2">
                                         <div className="flex items-center gap-1.5 flex-wrap">
                                             {getStatusBadge(task.status)}
+                                            {task.recurrence && task.recurrence !== 'none' && (
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-full">
+                                                    <Repeat className="w-3 h-3" />
+                                                    {task.recurrence === 'daily' ? 'Daily Routine' : 'Weekly Routine'}
+                                                </span>
+                                            )}
                                             {isTaskOverdue(task) && (
                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-full">
                                                     <AlertCircle className="w-3 h-3" /> Overdue
