@@ -5,13 +5,14 @@ import api from '../../services/api';
 import { NotificationDropdown } from '../../components/NotificationDropdown';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { ThemeToggle, useTheme } from '../../components/ui/ThemeToggle';
+import { openKeyboardShortcutsModal } from '../../components/ui/KeyboardShortcutsModal';
 import { useInactivityLogout } from '../../utils/useInactivityLogout';
 import {
     LayoutDashboard, CheckSquare, Users, FileText, CalendarCheck,
     Megaphone, Inbox, HelpCircle, MessageSquare, Key,
     Calendar, Shield, ShieldAlert, Code2, Settings, LogOut, Search,
     PanelLeftClose, PanelLeftOpen, Award, BarChart3, ChevronRight,
-    Mail, Download, X, Menu, User, Sun, Moon, Globe
+    Mail, Download, X, Menu, User, Sun, Moon, Globe, Keyboard
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -256,11 +257,20 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             isAction: true,
             actionIcon: Globe,
         },
+        {
+            key: 'action-shortcuts',
+            label: 'Keyboard Shortcuts (?)',
+            sub: 'Quick Action',
+            path: '',
+            isAction: true,
+            actionIcon: Keyboard,
+            onSelect: () => openKeyboardShortcutsModal(),
+        },
     ].filter(
         (act) =>
             !quickQuery.trim() ||
             act.label.toLowerCase().includes(quickQuery.toLowerCase()) ||
-            'theme dark light mode public announcements'.includes(quickQuery.toLowerCase())
+            'theme dark light mode public announcements keyboard shortcuts help'.includes(quickQuery.toLowerCase())
     );
 
     const flatCommandItems: Array<{
