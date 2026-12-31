@@ -186,6 +186,8 @@ export const runSchemaMigrations = async (): Promise<void> => {
                 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS proof_file_url VARCHAR(500) DEFAULT NULL;
                 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS submission_notes TEXT DEFAULT NULL;
                 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS verified_by_mentor BOOLEAN DEFAULT FALSE;
+                ALTER TABLE tasks ADD COLUMN IF NOT EXISTS recurrence VARCHAR(20) DEFAULT 'none';
+                ALTER TABLE tasks ADD COLUMN IF NOT EXISTS last_completed_date VARCHAR(20) DEFAULT NULL;
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS supervisor_signature TEXT DEFAULT NULL;
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS supervisor_name VARCHAR(255) DEFAULT NULL;
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS supervisor_designation VARCHAR(255) DEFAULT NULL;
