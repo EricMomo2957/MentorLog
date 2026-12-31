@@ -581,7 +581,7 @@ const AdminDashboard = () => {
 
                         <button
                             onClick={() => navigate('/manage-attendance')}
-                            className="text-xs font-semibold text-slate-700 hover:text-[#2563EB] flex items-center gap-1.5 bg-[#F6F8FB] hover:bg-[#EBF3FF] px-3.5 py-2 rounded-xl border border-slate-200/80 transition-all cursor-pointer"
+                            className="text-xs font-semibold text-slate-700 hover:text-[#0F766E] flex items-center gap-1.5 bg-[#F6F8FB] hover:bg-teal-50 px-3.5 py-2 rounded-xl border border-slate-200/80 transition-all cursor-pointer"
                         >
                             <span>Inspect Attendance</span>
                             <ExternalLink className="w-3.5 h-3.5" />
