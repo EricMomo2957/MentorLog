@@ -13,6 +13,78 @@ interface AuthRequest extends Request {
     };
 }
 
+const getManilaTodayYmd = (): string => {
+    try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Manila',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        }).formatToParts(new Date());
+        const p: Record<string, string> = {};
+        parts.forEach((pt) => { p[pt.type] = pt.value; });
+        return `${p.year}-${p.month}-${p.day}`;
+    } catch {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+};
+
+const getMondayOfWeekYmd = (ymd: string): string => {
+    const d = new Date(`${ymd}T12:00:00Z`);
+    const dow = d.getUTCDay(); // 0=Sun..6=Sat
+    const diff = dow === 0 ? -6 : 1 - dow;
+    d.setUTCDate(d.getUTCDate() + diff);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+};
+
+/**
+ * Pure helper: determines whether a recurring routine task ('daily' | 'weekly')
+ * should automatically roll over back to 'Pending' for the current Manila day/week.
+ */
+export const shouldResetRecurringTask = (
+    recurrence: string | null | undefined,
+    status: string | null | undefined,
+    lastCompletedDate: string | null | undefined,
+    todayYmd: string
+): boolean => {
+    const rec = String(recurrence || 'none').toLowerCase();
+    if (rec !== 'daily' && rec !== 'weekly') return false;
+    if (String(status || '') !== 'Completed') return false;
+    if (!lastCompletedDate) return true;
+    const cleanLast = String(lastCompletedDate).split('T')[0];
+    if (rec === 'daily') {
+        return cleanLast < todayYmd;
+    }
+    // weekly: reset once a new ISO week (Monday) begins
+    return getMondayOfWeekYmd(cleanLast) < getMondayOfWeekYmd(todayYmd);
+};
+
+const resetDueRecurringTasks = async (userId?: number) => {
+    try {
+        const todayYmd = getManilaTodayYmd();
+        const [rows]: any = userId
+            ? await pool.query(
+                `SELECT id, recurrence, status, last_completed_date FROM tasks WHERE user_id = ? AND recurrence IN ('daily', 'weekly') AND status = 'Completed'`,
+                [userId]
+            )
+            : await pool.query(
+                `SELECT id, recurrence, status, last_completed_date FROM tasks WHERE recurrence IN ('daily', 'weekly') AND status = 'Completed'`
+            );
+
+        for (const r of rows || []) {
+            if (shouldResetRecurringTask(r.recurrence, r.status, r.last_completed_date, todayYmd)) {
+                await pool.query(
+                    `UPDATE tasks SET status = 'Pending', verified_by_mentor = FALSE WHERE id = ?`,
+                    [r.id]
+                );
+            }
+        }
+    } catch {
+        // Non-blocking if column isn't migrated yet
+    }
+};
+
 /**
  * 1. Submit a Task Report (Self-submission by Student)
  */
@@ -50,6 +122,7 @@ export const getMyTasks = async (req: AuthRequest, res: Response) => {
     }
 
     try {
+        await resetDueRecurringTasks(userId);
         const [rows] = await pool.query(
             'SELECT * FROM tasks WHERE user_id = ? ORDER BY due_date DESC',
             [userId]
@@ -66,6 +139,7 @@ export const getMyTasks = async (req: AuthRequest, res: Response) => {
  */
 export const getAllTasks = async (req: Request, res: Response) => {
     try {
+        await resetDueRecurringTasks();
         const [rows] = await pool.query(`
             SELECT 
                 t.id, 
@@ -80,6 +154,8 @@ export const getAllTasks = async (req: Request, res: Response) => {
                 t.proof_file_url,
                 t.submission_notes,
                 t.verified_by_mentor,
+                COALESCE(t.recurrence, 'none') as recurrence,
+                t.last_completed_date,
                 u.full_name as student_name,
                 u.profile_pic 
             FROM tasks t
@@ -141,8 +217,11 @@ export const getTasks = async (req: AuthRequest, res: Response) => {
  * 5. Admin Assigns a Task to a Specific Student (Supports Photo & Document Attachment)
  */
 export const assignTask = async (req: AuthRequest, res: Response) => {
-    const { student_id, user_id, title, task_description, due_date } = req.body;
+    const { student_id, user_id, title, task_description, due_date, recurrence } = req.body;
     const targetUserId = student_id || user_id;
+    const normalizedRecurrence = ['daily', 'weekly'].includes(String(recurrence || '').toLowerCase())
+        ? String(recurrence).toLowerCase()
+        : 'none';
 
     const attachmentUrl = req.file ? `/uploads/tasks/${req.file.filename}` : null;
     const attachmentName = req.file ? req.file.originalname : null;
@@ -154,18 +233,18 @@ export const assignTask = async (req: AuthRequest, res: Response) => {
 
     try {
         await pool.query(
-            'INSERT INTO tasks (user_id, title, task_description, status, due_date, attachment_url, attachment_name) VALUES (?, ?, ?, "Pending", ?, ?, ?)',
-            [targetUserId, title || 'New Assignment', task_description || '', due_date || new Date(), attachmentUrl, attachmentName]
+            'INSERT INTO tasks (user_id, title, task_description, status, due_date, attachment_url, attachment_name, recurrence) VALUES (?, ?, ?, "Pending", ?, ?, ?, ?)',
+            [targetUserId, title || 'New Assignment', task_description || '', due_date || new Date(), attachmentUrl, attachmentName, normalizedRecurrence]
         );
 
         await createNotification(
             targetUserId, 
-            "New OJT Task Assigned", 
-            `You have been assigned a new task: "${title || 'New Assignment'}".`, 
+            normalizedRecurrence !== 'none' ? `New ${normalizedRecurrence === 'daily' ? 'Daily' : 'Weekly'} Routine Task` : "New OJT Task Assigned", 
+            `You have been assigned a new ${normalizedRecurrence !== 'none' ? `${normalizedRecurrence} routine ` : ''}task: "${title || 'New Assignment'}".`, 
             'info'
         );
 
-        await logAction(req.user?.id || null, 'CREATE', 'Task Directives', `Assigned task "${title || 'New Assignment'}" to student ID #${targetUserId}`);
+        await logAction(req.user?.id || null, 'CREATE', 'Task Directives', `Assigned ${normalizedRecurrence !== 'none' ? `${normalizedRecurrence} routine ` : ''}task "${title || 'New Assignment'}" to student ID #${targetUserId}`);
 
         res.status(201).json({ success: true, message: 'Task assigned to student successfully!' });
     } catch (error) {
@@ -180,9 +259,12 @@ export const assignTask = async (req: AuthRequest, res: Response) => {
  */
 export const updateTask = async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
-    const { title, task_description, due_date, status, user_id, student_id } = req.body;
+    const { title, task_description, due_date, status, user_id, student_id, recurrence } = req.body;
     const rawUserId = user_id || student_id;
     const targetUserId = rawUserId && !isNaN(Number(rawUserId)) ? Number(rawUserId) : null;
+    const normalizedRecurrence = ['daily', 'weekly'].includes(String(recurrence || '').toLowerCase())
+        ? String(recurrence).toLowerCase()
+        : 'none';
 
     try {
         let attachmentUrl = null;
@@ -196,25 +278,25 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
         if (req.file) {
             if (targetUserId) {
                 await pool.query(
-                    'UPDATE tasks SET title = ?, task_description = ?, due_date = ?, status = ?, user_id = ?, attachment_url = ?, attachment_name = ? WHERE id = ?',
-                    [title, task_description, due_date, status || 'Pending', targetUserId, attachmentUrl, attachmentName, id]
+                    'UPDATE tasks SET title = ?, task_description = ?, due_date = ?, status = ?, recurrence = ?, user_id = ?, attachment_url = ?, attachment_name = ? WHERE id = ?',
+                    [title, task_description, due_date, status || 'Pending', normalizedRecurrence, targetUserId, attachmentUrl, attachmentName, id]
                 );
             } else {
                 await pool.query(
-                    'UPDATE tasks SET title = ?, task_description = ?, due_date = ?, status = ?, attachment_url = ?, attachment_name = ? WHERE id = ?',
-                    [title, task_description, due_date, status || 'Pending', attachmentUrl, attachmentName, id]
+                    'UPDATE tasks SET title = ?, task_description = ?, due_date = ?, status = ?, recurrence = ?, attachment_url = ?, attachment_name = ? WHERE id = ?',
+                    [title, task_description, due_date, status || 'Pending', normalizedRecurrence, attachmentUrl, attachmentName, id]
                 );
             }
         } else {
             if (targetUserId) {
                 await pool.query(
-                    'UPDATE tasks SET title = ?, task_description = ?, due_date = ?, status = ?, user_id = ? WHERE id = ?',
-                    [title, task_description, due_date, status || 'Pending', targetUserId, id]
+                    'UPDATE tasks SET title = ?, task_description = ?, due_date = ?, status = ?, recurrence = ?, user_id = ? WHERE id = ?',
+                    [title, task_description, due_date, status || 'Pending', normalizedRecurrence, targetUserId, id]
                 );
             } else {
                 await pool.query(
-                    'UPDATE tasks SET title = ?, task_description = ?, due_date = ?, status = ? WHERE id = ?',
-                    [title, task_description, due_date, status || 'Pending', id]
+                    'UPDATE tasks SET title = ?, task_description = ?, due_date = ?, status = ?, recurrence = ? WHERE id = ?',
+                    [title, task_description, due_date, status || 'Pending', normalizedRecurrence, id]
                 );
             }
         }
@@ -248,6 +330,7 @@ export const updateTaskStatus = async (req: AuthRequest, res: Response) => {
         );
 
         let proofFileUrl = req.file ? `/uploads/tasks/${req.file.filename}` : null;
+        const completedDateVal = status === 'Completed' ? getManilaTodayYmd() : null;
 
         if (proofFileUrl || proof_link || submission_notes) {
             await pool.query(
@@ -256,14 +339,15 @@ export const updateTaskStatus = async (req: AuthRequest, res: Response) => {
                      proof_link = COALESCE(?, proof_link), 
                      proof_file_url = COALESCE(?, proof_file_url),
                      submission_notes = COALESCE(?, submission_notes),
+                     last_completed_date = COALESCE(?, last_completed_date),
                      verified_by_mentor = FALSE
                  WHERE id = ?`,
-                [status, proof_link || null, proofFileUrl, submission_notes || null, targetId]
+                [status, proof_link || null, proofFileUrl, submission_notes || null, completedDateVal, targetId]
             );
         } else {
             await pool.query(
-                'UPDATE tasks SET status = ? WHERE id = ?',
-                [status, targetId]
+                'UPDATE tasks SET status = ?, last_completed_date = COALESCE(?, last_completed_date) WHERE id = ?',
+                [status, completedDateVal, targetId]
             );
         }
 
