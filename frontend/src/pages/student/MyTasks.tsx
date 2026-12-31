@@ -136,30 +136,30 @@ const MyTasks = () => {
         switch (status) {
             case 'Completed':
                 return {
-                    cardBg: 'bg-[#e6f4ea] border-[#86efac] hover:border-emerald-400 shadow-xs hover:shadow-md',
-                    dividerBg: 'border-emerald-200/90',
-                    idText: 'text-emerald-800 font-bold',
-                    iconColor: 'text-emerald-700',
-                    attachmentLabel: 'text-emerald-800 font-extrabold',
-                    downloadBtnBg: 'bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50'
+                    cardBg: 'bg-white border-slate-200/90 border-l-4 border-l-emerald-500 hover:border-emerald-300 shadow-xs ml-card-interactive',
+                    dividerBg: 'border-slate-100',
+                    idText: 'text-emerald-700 font-bold',
+                    iconColor: 'text-emerald-600',
+                    attachmentLabel: 'text-emerald-700 font-extrabold',
+                    downloadBtnBg: 'bg-emerald-50/70 text-emerald-800 border-emerald-200 hover:bg-emerald-50'
                 };
             case 'In-Progress':
                 return {
-                    cardBg: 'bg-[#e0f2fe] border-[#7dd3fc] hover:border-sky-400 shadow-xs hover:shadow-md',
-                    dividerBg: 'border-sky-200/90',
-                    idText: 'text-sky-800 font-bold',
-                    iconColor: 'text-sky-700',
-                    attachmentLabel: 'text-sky-800 font-extrabold',
-                    downloadBtnBg: 'bg-white text-sky-800 border-sky-300 hover:bg-sky-50'
+                    cardBg: 'bg-white border-slate-200/90 border-l-4 border-l-sky-500 hover:border-sky-300 shadow-xs ml-card-interactive',
+                    dividerBg: 'border-slate-100',
+                    idText: 'text-sky-700 font-bold',
+                    iconColor: 'text-sky-600',
+                    attachmentLabel: 'text-sky-700 font-extrabold',
+                    downloadBtnBg: 'bg-sky-50/70 text-sky-800 border-sky-200 hover:bg-sky-50'
                 };
             default: // Pending
                 return {
-                    cardBg: 'bg-[#fef9c3] border-[#fde047] hover:border-amber-400 shadow-xs hover:shadow-md',
-                    dividerBg: 'border-amber-200/90',
-                    idText: 'text-amber-800 font-bold',
-                    iconColor: 'text-amber-700',
-                    attachmentLabel: 'text-amber-800 font-extrabold',
-                    downloadBtnBg: 'bg-white text-amber-800 border-amber-300 hover:bg-amber-50'
+                    cardBg: 'bg-white border-slate-200/90 border-l-4 border-l-amber-500 hover:border-amber-300 shadow-xs ml-card-interactive',
+                    dividerBg: 'border-slate-100',
+                    idText: 'text-amber-700 font-bold',
+                    iconColor: 'text-amber-600',
+                    attachmentLabel: 'text-amber-700 font-extrabold',
+                    downloadBtnBg: 'bg-amber-50/70 text-amber-800 border-amber-200 hover:bg-amber-50'
                 };
         }
     };
@@ -327,8 +327,22 @@ const MyTasks = () => {
 
             {/* Main Content Grid or Board */}
             {loading ? (
-                <div className="py-20 text-center text-slate-400 text-xs font-medium animate-pulse">
-                    Retrieving assigned tasks...
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[1, 2, 3, 4].map((idx) => (
+                        <div key={idx} className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-3.5 shadow-xs">
+                            <div className="flex items-center justify-between">
+                                <div className="h-4 w-24 rounded-full ml-shimmer" />
+                                <div className="h-5 w-20 rounded-full ml-shimmer" />
+                            </div>
+                            <div className="h-4 w-3/4 rounded-full ml-shimmer" />
+                            <div className="h-3 w-full rounded-full ml-shimmer" />
+                            <div className="h-3 w-5/6 rounded-full ml-shimmer" />
+                            <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                                <div className="h-3 w-28 rounded-full ml-shimmer" />
+                                <div className="h-7 w-24 rounded-lg ml-shimmer" />
+                            </div>
+                        </div>
+                    ))}
                 </div>
             ) : viewMode === 'board' ? (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
