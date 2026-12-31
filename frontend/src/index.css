@@ -793,14 +793,42 @@ html.dark .ml-card-interactive:hover {
   border-color: rgba(45, 212, 191, 0.32) !important;
 }
 
+/* Accessible skip-to-main-content shortcut for keyboard users */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 200;
+  padding: 0.625rem 1rem;
+  border-radius: 9999px;
+  background-color: #0F766E;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 10px 25px -5px rgba(15, 118, 110, 0.45);
+  transition: top 150ms ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
 /* Crisp keyboard focus accessibility across the whole portal */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid rgba(15, 118, 110, 0.65);
+  outline: 2px solid rgba(15, 118, 110, 0.72);
   outline-offset: 2px;
+}
+
+html.dark button:focus-visible,
+html.dark a:focus-visible,
+html.dark input:focus-visible,
+html.dark select:focus-visible,
+html.dark textarea:focus-visible {
+  outline-color: rgba(45, 212, 191, 0.85);
 }
 
 @media (prefers-reduced-motion: reduce) {
