@@ -272,13 +272,13 @@ const ManageAnnouncement = () => {
                         </p>
                     </div>
 
-                    <div className="border border-dashed border-slate-200 hover:border-blue-500 p-4 rounded-xl text-center bg-slate-50 transition-colors">
+                    <div className="border border-dashed border-slate-200 hover:border-[#0F766E] p-4 rounded-xl text-center bg-slate-50 transition-colors">
                         <Image className="w-5 h-5 mx-auto text-slate-400 mb-1" />
                         <p className="text-[11px] font-semibold text-slate-600 mb-1">Optional Header Banner</p>
                         <input 
                             type="file" accept="image/*" 
                             onChange={(e) => setImage(e.target.files?.[0] || null)}
-                            className="text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
+                            className="text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-teal-50 file:text-[#0F766E] hover:file:bg-teal-100 cursor-pointer"
                         />
                     </div>
 
