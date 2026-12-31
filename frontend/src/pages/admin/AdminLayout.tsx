@@ -4,15 +4,14 @@ import logoPhoto from '../../assets/mentorlogOption.png';
 import api from '../../services/api';
 import { NotificationDropdown } from '../../components/NotificationDropdown';
 import { getAssetUrl } from '../../utils/assetUrl';
-import { ScrollToTopButton } from '../../components/ui/UiFeedback';
-import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import { ThemeToggle, useTheme } from '../../components/ui/ThemeToggle';
 import { useInactivityLogout } from '../../utils/useInactivityLogout';
 import {
     LayoutDashboard, CheckSquare, Users, FileText, CalendarCheck,
     Megaphone, Inbox, HelpCircle, MessageSquare, Key,
     Calendar, Shield, ShieldAlert, Code2, Settings, LogOut, Search,
     PanelLeftClose, PanelLeftOpen, Award, BarChart3, ChevronRight,
-    Mail, Download, X, Menu, User
+    Mail, Download, X, Menu, User, Sun, Moon, Globe
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -35,6 +34,7 @@ const getFullPicUrl = (path?: string) => getAssetUrl(path);
 const AdminLayout = ({ children }: AdminLayoutProps) => {
     const navigate = useNavigate();
     const location = useLocation();
+    const { isDark, toggleTheme } = useTheme();
     useInactivityLogout();
     const [showLogoutModal, setShowLogoutModal] = useState(false);
     const [userName, setUserName] = useState<string>(localStorage.getItem('userName') || 'Administrator');
@@ -238,7 +238,42 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             .slice(0, 5)
         : [];
 
-    const flatCommandItems: Array<{ key: string; label: string; sub: string; path: string; state?: any; isStudent?: boolean }> = [
+    const quickActions = [
+        {
+            key: 'action-theme',
+            label: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+            sub: 'Quick Action',
+            path: '',
+            isAction: true,
+            actionIcon: isDark ? Sun : Moon,
+            onSelect: () => toggleTheme(),
+        },
+        {
+            key: 'action-public-news',
+            label: 'View Public Announcements Board',
+            sub: 'Quick Action',
+            path: '/public-announcements',
+            isAction: true,
+            actionIcon: Globe,
+        },
+    ].filter(
+        (act) =>
+            !quickQuery.trim() ||
+            act.label.toLowerCase().includes(quickQuery.toLowerCase()) ||
+            'theme dark light mode public announcements'.includes(quickQuery.toLowerCase())
+    );
+
+    const flatCommandItems: Array<{
+        key: string;
+        label: string;
+        sub: string;
+        path: string;
+        state?: any;
+        isStudent?: boolean;
+        isAction?: boolean;
+        actionIcon?: React.ComponentType<{ className?: string }>;
+        onSelect?: () => void;
+    }> = [
         ...matchedQuickStudents.map((s) => ({
             key: `stu-${s.id}`,
             label: s.full_name,
@@ -253,6 +288,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             sub: item.section,
             path: item.path,
         })),
+        ...quickActions,
     ];
 
     useEffect(() => {
@@ -263,6 +299,9 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
 
     return (
         <div className="flex min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-teal-500/20">
+            <a href="#main-content" className="skip-link">
+                Skip to main content
+            </a>
             {/* --- MOBILE SLIDE-OVER DRAWER --- */}
             {isMobileOpen && (
                 <div
@@ -540,6 +579,20 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                             <Shield className="w-3 h-3" />
                             <span>Admin Desk</span>
                         </span>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsQuickSearchOpen(true)}
+                            aria-label="Quick search interns, pages, or actions (Ctrl+K)"
+                            title="Quick Jump (Ctrl + K)"
+                            className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#F6F8FB] hover:bg-teal-50/70 border border-slate-200/90 hover:border-teal-300 text-slate-500 hover:text-[#0F766E] text-xs transition-all cursor-pointer"
+                        >
+                            <Search className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                            <span className="hidden md:inline font-medium text-[11.5px]">Quick jump...</span>
+                            <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[9.5px] font-bold text-slate-500 font-mono">
+                                Ctrl K
+                            </kbd>
+                        </button>
                     </div>
 
                     {/* Right Toolbar: Live Date + Live Sync + Utilities */}
@@ -586,12 +639,15 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                 </header>
 
                 {/* PAGE CONTENT ON UNIFIED #F6F8FB CANVAS */}
-                <main className="flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8 px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0">
+                <main
+                    id="main-content"
+                    tabIndex={-1}
+                    className="flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8 px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0 focus:outline-none"
+                >
                     <div key={location.pathname} className="w-full max-w-[1220px] mx-auto animate-in fade-in duration-200">
                         {children}
                     </div>
                 </main>
-                <ScrollToTopButton />
 
                 {/* Mobile Bottom Tab Bar (Native-App Feel on Phones & Small Tablets) */}
                 <nav
@@ -644,11 +700,14 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             {/* --- UPGRADED QUICK JUMP COMMAND PALETTE (Cmd+K) --- */}
             {isQuickSearchOpen && (
                 <div
-                    className="fixed inset-0 z-100 flex items-start justify-center pt-20 p-4 bg-slate-900/40 backdrop-blur-xs"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Admin quick jump command palette"
+                    className="fixed inset-0 z-100 flex items-start justify-center pt-16 sm:pt-20 p-4 bg-slate-900/45 backdrop-blur-xs"
                     onClick={() => setIsQuickSearchOpen(false)}
                 >
                     <div
-                        className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+                        className="ml-modal-enter bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100">
@@ -668,15 +727,21 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                     } else if (e.key === 'Enter' && flatCommandItems[activeCmdIdx]) {
                                         e.preventDefault();
                                         const target = flatCommandItems[activeCmdIdx];
-                                        navigate(target.path, target.state ? { state: target.state } : undefined);
+                                        if (target.onSelect) {
+                                            target.onSelect();
+                                        } else {
+                                            navigate(target.path, target.state ? { state: target.state } : undefined);
+                                        }
                                         setIsQuickSearchOpen(false);
                                         setQuickQuery('');
                                     }
                                 }}
-                                placeholder="Search interns by name/ID or jump to any Admin page..."
+                                placeholder="Search interns, pages, or actions (e.g. Dark Mode)..."
                                 className="flex-1 text-sm text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
                             />
                             <button
+                                type="button"
+                                aria-label="Close command palette"
                                 onClick={() => setIsQuickSearchOpen(false)}
                                 className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
                             >
@@ -688,13 +753,18 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                 flatCommandItems.map((item, idx) => {
                                     const active = idx === activeCmdIdx;
                                     const matchedNav = allNavItems.find((n) => n.path === item.path);
-                                    const Icon = item.isStudent ? User : (matchedNav?.icon || LayoutDashboard);
+                                    const Icon = item.actionIcon || (item.isStudent ? User : (matchedNav?.icon || LayoutDashboard));
                                     return (
                                         <button
                                             key={item.key}
+                                            type="button"
                                             onMouseEnter={() => setActiveCmdIdx(idx)}
                                             onClick={() => {
-                                                navigate(item.path, item.state ? { state: item.state } : undefined);
+                                                if (item.onSelect) {
+                                                    item.onSelect();
+                                                } else {
+                                                    navigate(item.path, item.state ? { state: item.state } : undefined);
+                                                }
                                                 setIsQuickSearchOpen(false);
                                                 setQuickQuery('');
                                             }}
@@ -711,6 +781,11 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                                         Intern
                                                     </span>
                                                 )}
+                                                {item.isAction && (
+                                                    <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold uppercase">
+                                                        Action
+                                                    </span>
+                                                )}
                                             </span>
                                             <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider shrink-0 ml-2">
                                                 {item.sub}
@@ -720,7 +795,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                 })
                             ) : (
                                 <p className="py-8 text-center text-xs text-slate-400">
-                                    No matching interns or pages found.
+                                    No matching interns, pages, or actions found.
                                 </p>
                             )}
                         </div>
