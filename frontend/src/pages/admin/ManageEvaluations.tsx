@@ -1,4 +1,4 @@
-﻿import { Fragment, useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { 
     Award, Star, User, Save, RefreshCw, 
@@ -532,15 +532,15 @@ const ManageEvaluations = () => {
 
                 {/* Right Info & Live Rubric Summary */}
                 <div className="lg:col-span-5 space-y-6">
-                    <div className="bg-[#f0f4fe] border border-indigo-200/90 rounded-2xl p-6 shadow-xs space-y-4">
+                    <div className="bg-white border border-slate-200/90 border-l-4 border-l-indigo-600 rounded-2xl p-6 shadow-xs space-y-4">
                         <div className="flex items-center gap-2">
                             <GraduationCap className="w-5 h-5 text-indigo-600" />
-                            <h3 className="text-sm font-extrabold text-indigo-950">Evaluation Guidelines</h3>
+                            <h3 className="text-sm font-extrabold text-slate-900">Evaluation Guidelines</h3>
                         </div>
-                        <p className="text-xs text-indigo-800/90 leading-relaxed font-medium">
+                        <p className="text-xs text-slate-600 leading-relaxed font-medium">
                             Evaluations update student academic scorecards instantly. Midterm ratings assess early adaptation, while Final ratings grade overall internship completion.
                         </p>
-                        <div className="p-3 bg-white/90 border border-indigo-200 rounded-xl space-y-1 text-xs text-indigo-950 font-medium">
+                        <div className="p-3 bg-indigo-50/70 border border-indigo-200/80 rounded-xl space-y-1 text-xs text-slate-800 font-medium">
                             <p>â­ <strong>5.0 - Excellent</strong>: Exceeds all expectations</p>
                             <p>â­ <strong>4.0 - Very Good</strong>: Meets and occasionally exceeds</p>
                             <p>â­ <strong>3.0 - Satisfactory</strong>: Meets standard requirements</p>
