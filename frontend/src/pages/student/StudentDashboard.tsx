@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import { getAdminSettings } from '../admin/AdminSettings';
 import { PrintableDTRModal } from '../../components/PrintableDTRModal';
@@ -99,6 +100,11 @@ const StudentDashboard = () => {
     const [overtimeReason, setOvertimeReason] = useState('');
     const [isTourOpen, setIsTourOpen] = useState(false);
     const [pulseClockBtn, setPulseClockBtn] = useState(false);
+    const [hasSavedWorkLogToday, setHasSavedWorkLogToday] = useState(false);
+    const [isPreClockOutPromptOpen, setIsPreClockOutPromptOpen] = useState(false);
+    const [quickLogSummary, setQuickLogSummary] = useState('');
+    const [quickLogMood, setQuickLogMood] = useState('Productive');
+    const [savingQuickLog, setSavingQuickLog] = useState(false);
     const clockButtonRef = useRef<HTMLButtonElement | null>(null);
 
     const handleFocusClockIn = useCallback(() => {
@@ -351,9 +357,15 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
     return { allowed: true };
 };
 
-    const handleClockToggle = async (actionOverride?: 'clock-in' | 'clock-out' | 'resume') => {
+    const handleClockToggle = async (actionOverride?: 'clock-in' | 'clock-out' | 'resume', skipWorkLogPrompt = false) => {
         const currentSettings = getAdminSettings();
         const action = actionOverride || (isClockedIn ? 'clock-out' : 'clock-in');
+
+        // Pre-Clock-Out Daily Work Log Prompt: gently remind student if they haven't logged today's work yet
+        if (action === 'clock-out' && !skipWorkLogPrompt && !hasSavedWorkLogToday) {
+            setIsPreClockOutPromptOpen(true);
+            return;
+        }
 
         if (action === 'clock-in') {
             if (currentSettings.maintenanceMode) {
@@ -404,6 +416,28 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
             }
         } catch (err: any) {
             setToast({ message: err.response?.data?.message || "Network error.", type: 'error' });
+        }
+    };
+
+    const handleSaveQuickLogAndClockOut = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSavingQuickLog(true);
+        try {
+            if (quickLogSummary.trim()) {
+                await api.post('/daily/work-logs', {
+                    summary: quickLogSummary.trim(),
+                    mood: quickLogMood,
+                    blockers: '',
+                });
+                setHasSavedWorkLogToday(true);
+            }
+            setIsPreClockOutPromptOpen(false);
+            setQuickLogSummary('');
+            await handleClockToggle('clock-out', true);
+        } catch (err: any) {
+            setToast({ message: err.response?.data?.message || 'Could not save daily log.', type: 'error' });
+        } finally {
+            setSavingQuickLog(false);
         }
     };
 
@@ -752,21 +786,109 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                         onCloseTour={() => setIsTourOpen(false)}
                     />
 
-                    {/* Daily Student Workspace: Missed Clock-Out Guard, Break Timer, Streak, Absences Preview, Work Log & Leave Slips */}
+                    {/* Daily Student Workspace: Auto-Checking Routine, Missed Clock-Out Guard, Break Timer, Streak, Absences Preview, Work Log & Leave Slips */}
                     <StudentDailyWorkspace
                         logs={logs}
                         pendingTasks={pendingTasks}
                         renderedHours={Number(report.accumulated_hours) || 0}
                         requiredHours={totalTargetHours}
                         isClockedIn={isClockedIn}
+                        hasCompletedShift={hasCompletedShift}
                         activeLogItem={activeLogItem}
                         currentTime={currentTime}
                         accountCreatedAt={studentProfile?.created_at}
                         absenceSummary={absenceSummary}
                         onRefreshDashboard={refreshDashboardData}
                         onEndShiftClick={() => handleClockToggle()}
+                        onFocusClockIn={handleFocusClockIn}
+                        onWorkLogStatusChange={setHasSavedWorkLogToday}
                     />
                 </>
+            )}
+
+            {/* Pre-Clock-Out Daily Work Log Prompt (Portaled to document.body) */}
+            {isPreClockOutPromptOpen && createPortal(
+                <div
+                    className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setIsPreClockOutPromptOpen(false)}
+                >
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Save Daily Work Log Before Clocking Out"
+                        onClick={(e) => e.stopPropagation()}
+                        className="ml-modal-enter bg-white border border-slate-200 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden"
+                    >
+                        <div className="px-5 py-4 bg-[#134E4A] text-white flex items-center justify-between">
+                            <div>
+                                <h3 className="text-sm font-bold">Before You Clock Out</h3>
+                                <p className="text-[11px] text-teal-100/90">
+                                    Jot 1 quick line of what you worked on today (auto-fills your Friday journal!)
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsPreClockOutPromptOpen(false)}
+                                className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                                aria-label="Cancel clock out"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSaveQuickLogAndClockOut} className="p-5 space-y-4">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mr-1">
+                                    Mood:
+                                </span>
+                                {(['Productive', 'Great', 'Focused', 'Challenging'] as const).map((m) => (
+                                    <button
+                                        key={m}
+                                        type="button"
+                                        onClick={() => setQuickLogMood(m)}
+                                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                                            quickLogMood === m
+                                                ? 'bg-[#0F766E] text-white'
+                                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                        }`}
+                                    >
+                                        {m}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <textarea
+                                rows={3}
+                                value={quickLogSummary}
+                                onChange={(e) => setQuickLogSummary(e.target.value)}
+                                placeholder="• Completed assigned OJT module&#10;• Assisted mentor with testing and documentation"
+                                className="w-full rounded-xl border border-slate-200 bg-[#F6F8FB] focus:bg-white focus:border-[#0F766E] p-3 text-xs text-slate-800 placeholder:text-slate-400 outline-none resize-none"
+                            />
+
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-1">
+                                <button
+                                    type="button"
+                                    disabled={savingQuickLog}
+                                    onClick={() => {
+                                        setIsPreClockOutPromptOpen(false);
+                                        handleClockToggle('clock-out', true);
+                                    }}
+                                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                                >
+                                    Skip &amp; End Shift
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={savingQuickLog || !quickLogSummary.trim()}
+                                    className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                                >
+                                    {savingQuickLog ? 'Saving & Clocking Out...' : 'Save Log & End Shift'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>,
+                document.body
             )}
 
             {/* Shift Extension / Urgent Work Modal Prompt */}
