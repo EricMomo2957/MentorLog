@@ -600,7 +600,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                     <button
                         type="button"
                         onClick={() => setIsTourOpen(true)}
-                        className="px-3.5 py-2 rounded-full text-xs font-semibold bg-white hover:bg-[#F0FDFA] text-slate-600 hover:text-[#0F766E] border border-slate-200 hover:border-teal-200 transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-3.5 py-2 rounded-full text-xs font-semibold bg-white hover:bg-teal-50 text-slate-600 hover:text-[#0F766E] border border-slate-200 hover:border-teal-200 transition-all flex items-center gap-1.5 cursor-pointer"
                         title="Open MentorLog Quick Tour"
                     >
                         <Compass className="w-3.5 h-3.5 text-[#0F766E]" />
@@ -988,7 +988,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                                 <span className="text-[15px] font-bold text-slate-900">Total OJT Progress</span>
-                                <span className="text-xs font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-0.5 rounded-full">
+                                <span className="text-xs font-semibold text-[#0F766E] bg-teal-50 px-2.5 py-0.5 rounded-full">
                                     {progressPercentage.toFixed(1)}% Complete
                                 </span>
                             </div>
@@ -1081,7 +1081,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                                         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700">
                                             {pendingTasksCount} Pending
                                         </span>
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EBF3FF] text-[#2563EB]">
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700">
                                             {inProgressTasksCount} Active
                                         </span>
                                         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">
@@ -1098,7 +1098,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                                                     <div className="flex items-center gap-2">
                                                         <span className={`inline-block px-2 py-0.5 text-[10px] font-semibold rounded-full ${
                                                             task.status === 'In-Progress' || task.status === 'In-Process'
-                                                                ? 'bg-[#EBF3FF] text-[#2563EB]'
+                                                                ? 'bg-sky-50 text-sky-700'
                                                                 : 'bg-amber-50 text-amber-700'
                                                         }`}>
                                                             {task.status}
@@ -1126,7 +1126,7 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
                                     <h4 className="text-[15px] font-bold text-slate-900">
                                         Office Bulletin
                                     </h4>
-                                    <span className="text-[10px] font-semibold text-[#2563EB] bg-[#EBF3FF] px-2.5 py-0.5 rounded-full">
+                                    <span className="text-[10px] font-semibold text-[#0F766E] bg-teal-50 px-2.5 py-0.5 rounded-full">
                                         Latest Announcement
                                     </span>
                                 </div>
