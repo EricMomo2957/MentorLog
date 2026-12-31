@@ -8,11 +8,12 @@ import {
     LayoutDashboard, CheckSquare, Calendar, MessageSquare,
     Inbox, Megaphone, User, HelpCircle, FileText, Settings, LogOut, Search, AlertTriangle,
     PanelLeftClose, PanelLeftOpen, Award, ChevronRight, BookOpen, X, Menu, GraduationCap,
-    Sun, Moon, Globe
+    Sun, Moon, Globe, Keyboard
 } from 'lucide-react';
 import { getAdminSettings, syncAdminSettingsFromServer } from '../admin/AdminSettings';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { ThemeToggle, useTheme } from '../../components/ui/ThemeToggle';
+import { openKeyboardShortcutsModal } from '../../components/ui/KeyboardShortcutsModal';
 import { LiveShiftStatusPill } from '../../components/ui/LiveShiftStatusPill';
 import { useInactivityLogout } from '../../utils/useInactivityLogout';
 
@@ -235,11 +236,20 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                 icon: Globe,
                 isAction: true,
             },
+            {
+                key: 'action-shortcuts',
+                path: '',
+                label: 'Keyboard Shortcuts (?)',
+                section: 'Quick Action',
+                icon: Keyboard,
+                isAction: true,
+                onSelect: () => openKeyboardShortcutsModal(),
+            },
         ].filter(
             (act) =>
                 !quickQuery.trim() ||
                 act.label.toLowerCase().includes(quickQuery.toLowerCase()) ||
-                'theme dark light mode public announcements'.includes(quickQuery.toLowerCase())
+                'theme dark light mode public announcements keyboard shortcuts help'.includes(quickQuery.toLowerCase())
         ),
     ];
 
