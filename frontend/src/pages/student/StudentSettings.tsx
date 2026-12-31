@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import {
     User,
@@ -100,10 +100,10 @@ const CATEGORIES: CategoryTab[] = [
         label: 'Profile & Identity',
         description: 'Personal details, contact info & course track',
         icon: User,
-        activeTabBg: 'bg-[#e0e7ff] border-2 border-indigo-600 ring-2 ring-indigo-200/60 shadow-xs text-indigo-950',
-        inactiveTabBg: 'bg-[#f0f4fe]/70 border-indigo-200/80 hover:bg-[#f0f4fe] hover:border-indigo-300 text-indigo-900',
+        activeTabBg: 'bg-indigo-50/80 border-2 border-indigo-600 ring-2 ring-indigo-200/60 shadow-xs text-slate-900',
+        inactiveTabBg: 'bg-white border-slate-200/90 hover:bg-slate-50 hover:border-indigo-300 text-slate-700',
         iconBgActive: 'bg-indigo-600 text-white',
-        iconBgInactive: 'bg-indigo-200/80 text-indigo-800',
+        iconBgInactive: 'bg-indigo-50 text-indigo-700',
         dotColor: 'bg-indigo-600',
     },
     {
@@ -111,10 +111,10 @@ const CATEGORIES: CategoryTab[] = [
         label: 'Security & Credentials',
         description: 'Password updates & account protection',
         icon: Lock,
-        activeTabBg: 'bg-[#dcfce7] border-2 border-emerald-600 ring-2 ring-emerald-200/60 shadow-xs text-emerald-950',
-        inactiveTabBg: 'bg-[#e6f4ea]/70 border-emerald-200/80 hover:bg-[#e6f4ea] hover:border-emerald-300 text-emerald-900',
+        activeTabBg: 'bg-emerald-50/80 border-2 border-emerald-600 ring-2 ring-emerald-200/60 shadow-xs text-slate-900',
+        inactiveTabBg: 'bg-white border-slate-200/90 hover:bg-slate-50 hover:border-emerald-300 text-slate-700',
         iconBgActive: 'bg-emerald-600 text-white',
-        iconBgInactive: 'bg-emerald-200/80 text-emerald-800',
+        iconBgInactive: 'bg-emerald-50 text-emerald-700',
         dotColor: 'bg-emerald-600',
     },
     {
@@ -122,10 +122,10 @@ const CATEGORIES: CategoryTab[] = [
         label: 'Alerts & Notifications',
         description: 'Task updates, announcements & shift alerts',
         icon: Bell,
-        activeTabBg: 'bg-[#f3e8ff] border-2 border-purple-600 ring-2 ring-purple-200/60 shadow-xs text-purple-950',
-        inactiveTabBg: 'bg-[#f5f0ff]/70 border-purple-200/80 hover:bg-[#f5f0ff] hover:border-purple-300 text-purple-900',
+        activeTabBg: 'bg-purple-50/80 border-2 border-purple-600 ring-2 ring-purple-200/60 shadow-xs text-slate-900',
+        inactiveTabBg: 'bg-white border-slate-200/90 hover:bg-slate-50 hover:border-purple-300 text-slate-700',
         iconBgActive: 'bg-purple-600 text-white',
-        iconBgInactive: 'bg-purple-200/80 text-purple-800',
+        iconBgInactive: 'bg-purple-50 text-purple-700',
         dotColor: 'bg-purple-600',
     },
     {
@@ -133,10 +133,10 @@ const CATEGORIES: CategoryTab[] = [
         label: 'Portal Preferences',
         description: 'Auto-save drafts, compact layout & sound FX',
         icon: Sliders,
-        activeTabBg: 'bg-[#fef3c7] border-2 border-amber-500 ring-2 ring-amber-200/60 shadow-xs text-amber-950',
-        inactiveTabBg: 'bg-[#fffbeb]/70 border-amber-200/80 hover:bg-[#fffbeb] hover:border-amber-300 text-amber-900',
+        activeTabBg: 'bg-amber-50/80 border-2 border-amber-500 ring-2 ring-amber-200/60 shadow-xs text-slate-900',
+        inactiveTabBg: 'bg-white border-slate-200/90 hover:bg-slate-50 hover:border-amber-300 text-slate-700',
         iconBgActive: 'bg-amber-500 text-white',
-        iconBgInactive: 'bg-amber-200/80 text-amber-800',
+        iconBgInactive: 'bg-amber-50 text-amber-700',
         dotColor: 'bg-amber-500',
     }
 ];
@@ -453,19 +453,19 @@ const StudentSettings: React.FC = () => {
                 
                 {/* 1. PROFILE & IDENTITY */}
                 {(activeTab === 'profile' || searchQuery) && (
-                    <div className="bg-[#f0f4fe] border border-indigo-200/90 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
-                        <div className="flex items-center gap-3 pb-4 border-b border-indigo-200/70">
+                    <div className="bg-white border border-slate-200/90 border-l-4 border-l-indigo-600 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
+                        <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                             <div className="p-2.5 rounded-xl bg-indigo-600 text-white shadow-xs">
                                 <User className="w-5 h-5" />
                             </div>
                             <div>
-                                <h3 className="text-base font-extrabold text-indigo-950">Profile & Identity Details</h3>
-                                <p className="text-xs text-indigo-700/90">Update your account name, contact details, and academic track information.</p>
+                                <h3 className="text-base font-extrabold text-slate-900">Profile & Identity Details</h3>
+                                <p className="text-xs text-slate-500">Update your account name, contact details, and academic track information.</p>
                             </div>
                         </div>
 
                         {/* Informative Status Banner for Profile */}
-                        <div className="flex items-center gap-2 p-3.5 bg-white/90 border border-indigo-200 rounded-xl text-xs text-indigo-900 shadow-2xs">
+                        <div className="flex items-center gap-2 p-3.5 bg-indigo-50/70 border border-indigo-200/80 rounded-xl text-xs text-indigo-900 shadow-2xs">
                             <Info className="w-4 h-4 text-indigo-600 flex-shrink-0" />
                             <span>
                                 <strong>Academic Record Verification:</strong> Your Email Address and Student ID are linked to your official OJT internship records. Contact your mentor for structural changes.
@@ -568,19 +568,19 @@ const StudentSettings: React.FC = () => {
 
                 {/* 2. SECURITY & CREDENTIALS */}
                 {(activeTab === 'security' || searchQuery) && (
-                    <div className="bg-[#e6f4ea] border border-emerald-200/90 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
-                        <div className="flex items-center gap-3 pb-4 border-b border-emerald-200/70">
+                    <div className="bg-white border border-slate-200/90 border-l-4 border-l-emerald-600 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
+                        <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                             <div className="p-2.5 rounded-xl bg-emerald-600 text-white shadow-xs">
                                 <ShieldCheck className="w-5 h-5" />
                             </div>
                             <div>
-                                <h3 className="text-base font-extrabold text-emerald-950">Security & Account Credentials</h3>
-                                <p className="text-xs text-emerald-800/90">Update account password and manage device login notifications.</p>
+                                <h3 className="text-base font-extrabold text-slate-900">Security & Account Credentials</h3>
+                                <p className="text-xs text-slate-500">Update account password and manage device login notifications.</p>
                             </div>
                         </div>
 
                         {/* Informative Security Message */}
-                        <div className="flex items-center gap-2 p-3.5 bg-white/90 border border-emerald-200 rounded-xl text-xs text-emerald-900 shadow-2xs">
+                        <div className="flex items-center gap-2 p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl text-xs text-emerald-900 shadow-2xs">
                             <Info className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                             <span>
                                 <strong>Password Guidelines:</strong> Enter your current password to authorize password changes. Use a strong password containing letters and numbers.
@@ -661,14 +661,14 @@ const StudentSettings: React.FC = () => {
 
                 {/* 3. ALERTS & NOTIFICATIONS */}
                 {(activeTab === 'notifications' || searchQuery) && (
-                    <div className="bg-[#f5f0ff] border border-purple-200/90 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
-                        <div className="flex items-center gap-3 pb-4 border-b border-purple-200/70">
+                    <div className="bg-white border border-slate-200/90 border-l-4 border-l-purple-600 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
+                        <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                             <div className="p-2.5 rounded-xl bg-purple-600 text-white shadow-xs">
                                 <Bell className="w-5 h-5" />
                             </div>
                             <div>
-                                <h3 className="text-base font-extrabold text-purple-950">Alerts & Notification Preferences</h3>
-                                <p className="text-xs text-purple-800/90">Customize how and when you receive portal alerts, announcements, and task updates.</p>
+                                <h3 className="text-base font-extrabold text-slate-900">Alerts & Notification Preferences</h3>
+                                <p className="text-xs text-slate-500">Customize how and when you receive portal alerts, announcements, and task updates.</p>
                             </div>
                         </div>
 
@@ -705,14 +705,14 @@ const StudentSettings: React.FC = () => {
 
                 {/* 4. PORTAL PREFERENCES */}
                 {(activeTab === 'preferences' || searchQuery) && (
-                    <div className="bg-[#fffbeb] border border-amber-200/90 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
-                        <div className="flex items-center gap-3 pb-4 border-b border-amber-200/70">
+                    <div className="bg-white border border-slate-200/90 border-l-4 border-l-amber-500 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
+                        <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                             <div className="p-2.5 rounded-xl bg-amber-500 text-white shadow-xs">
                                 <Sliders className="w-5 h-5" />
                             </div>
                             <div>
-                                <h3 className="text-base font-extrabold text-amber-950">Portal Experience & UI Preferences</h3>
-                                <p className="text-xs text-amber-800/90">Personalize your student dashboard view and automatic draft behaviors.</p>
+                                <h3 className="text-base font-extrabold text-slate-900">Portal Experience & UI Preferences</h3>
+                                <p className="text-xs text-slate-500">Personalize your student dashboard view and automatic draft behaviors.</p>
                             </div>
                         </div>
 
