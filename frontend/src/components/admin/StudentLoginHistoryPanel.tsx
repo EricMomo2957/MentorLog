@@ -524,7 +524,7 @@ export const StudentHistoryExpandableRow: React.FC<StudentHistoryExpandableRowPr
                                 </table>
 
                                 {activeInlineList.length > inlinePreview.length && (
-                                    <div className="bg-[#fafcfb] border-t border-slate-100 px-4 py-2 flex items-center justify-between text-[11px] text-slate-500">
+                                    <div className="bg-slate-50/80 border-t border-slate-100 px-4 py-2 flex items-center justify-between text-[11px] text-slate-500">
                                         <span>
                                             Showing latest <strong>{inlinePreview.length}</strong> of{' '}
                                             <strong>{activeInlineList.length}</strong> records
