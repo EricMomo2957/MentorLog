@@ -37,7 +37,7 @@ const runFridayJournalReminder = async (todayYmd: string) => {
     try {
         const [interns]: any = await db.execute(
             `SELECT id, full_name, email FROM users
-             WHERE LOWER(role) = 'student'
+             WHERE role = 'student'
                AND COALESCE(is_active, TRUE) = TRUE
                AND COALESCE(is_archived, FALSE) = FALSE`
         );
