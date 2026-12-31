@@ -698,7 +698,7 @@ export const archiveStudents = async (req: Request, res: Response) => {
     try {
         if (batch && String(batch).trim()) {
             await db.execute(
-                `UPDATE users SET is_archived = ? WHERE LOWER(role) = 'student' AND ojt_batch = ?`,
+                `UPDATE users SET is_archived = ? WHERE role = 'student' AND ojt_batch = ?`,
                 [isArchivedFlag, String(batch).trim()]
             );
             await logAction(
@@ -716,7 +716,7 @@ export const archiveStudents = async (req: Request, res: Response) => {
         if (Array.isArray(studentIds) && studentIds.length > 0) {
             for (const sid of studentIds) {
                 await db.execute(
-                    `UPDATE users SET is_archived = ? WHERE id = ? AND LOWER(role) = 'student'`,
+                    `UPDATE users SET is_archived = ? WHERE id = ? AND role = 'student'`,
                     [isArchivedFlag, Number(sid)]
                 );
             }
