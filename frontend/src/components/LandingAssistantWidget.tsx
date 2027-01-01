@@ -153,10 +153,18 @@ export const LandingAssistantWidget: React.FC = () => {
             <button
                 type="button"
                 onClick={() => setIsOpen((prev) => !prev)}
-                className="group inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-bold shadow-lg shadow-teal-900/25 transition-all cursor-pointer active:scale-95"
+                className={`group inline-flex items-center gap-2.5 px-4 sm:px-5 py-3 rounded-full text-xs font-bold transition-all cursor-pointer active:scale-95 ${
+                    isOpen
+                        ? 'bg-[#115E59] hover:bg-[#0F4C46] text-white shadow-lg shadow-teal-900/25'
+                        : 'bg-white hover:bg-teal-50 text-slate-800 border border-slate-200/90 hover:border-teal-300 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16)]'
+                }`}
             >
-                {isOpen ? <X className="w-4 h-4" /> : <MessageCircle className="w-4 h-4" />}
-                <span>{isOpen ? 'Close Guide' : 'Ask MentorLog'}</span>
+                {isOpen ? (
+                    <X className="w-4 h-4" />
+                ) : (
+                    <MessageCircle className="w-4 h-4 text-[#0F766E]" />
+                )}
+                <span>{isOpen ? 'Close Guide' : 'Chat With Us'}</span>
             </button>
         </div>
     );
