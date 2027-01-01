@@ -9,6 +9,9 @@ import {
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
 import heroOfficeBgImg from '../assets/hero_office_bg.jpg';
+import heroOfficeBg2Img from '../assets/hero_office_bg_2.jpg';
+import heroOfficeBg3Img from '../assets/hero_office_bg_3.jpg';
+import heroOfficeBg4Img from '../assets/hero_office_bg_4.jpg';
 import heroStudentDashboardImg from '../assets/hero_01_student_dashboard.jpg';
 import heroWeeklyJournalImg from '../assets/hero_02_weekly_journal.jpg';
 import heroDocumentVaultImg from '../assets/hero_03_document_vault.jpg';
@@ -157,6 +160,8 @@ const LandingPage = () => {
             activeDesc:
                 'Automated shift clock-ins with Asia/Manila time sync, grace rules, break timers, and instant Form 48 DTR exports.',
             metric: '96% On-Time',
+            bgImage: heroOfficeBgImg,
+            sceneLabel: 'Intern Workstation',
             icon: Clock,
         },
         {
@@ -168,6 +173,8 @@ const LandingPage = () => {
             activeDesc:
                 'Auto-fill weekly narrative logs from daily standup bullets and receive verified supervisor ratings in real time.',
             metric: '1-Click Auto-Fill',
+            bgImage: heroOfficeBg2Img,
+            sceneLabel: 'Student Brainstorming',
             icon: BookOpen,
         },
         {
@@ -179,6 +186,8 @@ const LandingPage = () => {
             activeDesc:
                 'Upload practicum requirements, preview approvals inline, and export your complete OJT clearance pack anytime.',
             metric: '100% Verified',
+            bgImage: heroOfficeBg3Img,
+            sceneLabel: 'Mentor Review Desk',
             icon: FileText,
         },
         {
@@ -190,6 +199,8 @@ const LandingPage = () => {
             activeDesc:
                 'Monitor live intern duty status, catch at-risk hours early, manage holidays, and export official semester backups.',
             metric: 'Live Telemetry',
+            bgImage: heroOfficeBg4Img,
+            sceneLabel: 'Modern Tech Office',
             icon: BarChart3,
         },
     ];
@@ -524,33 +535,42 @@ const LandingPage = () => {
             {/* 2. VAGUE OFFICE BACKDROP + 3D STACK + ANIMATED RIGHT BOX  */}
             {/* ========================================================= */}
             <section className="relative z-10 border-b border-slate-200/80 overflow-hidden bg-[#F7FAFA]">
-                {/* Vague Office & New Intern Background Photo Layer */}
+                {/* Vague 4-Photo Animated Carousel Background Layer (Synced to Active Pillar) */}
                 <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-                    <img
-                        src={heroOfficeBgImg}
-                        alt=""
-                        fetchPriority="high"
-                        decoding="async"
-                        className={`w-full h-full object-cover object-right md:object-[78%_35%] transition-opacity duration-500 ${
-                            isDark
-                                ? 'opacity-[0.18] grayscale-[45%] brightness-75'
-                                : 'opacity-[0.34] grayscale-[38%] contrast-[0.95]'
-                        }`}
-                    />
+                    {heroPillars.map((pillar, idx) => {
+                        const isCurrentBg = idx === activePillar;
+                        return (
+                            <img
+                                key={`hero-bg-${pillar.id}`}
+                                src={pillar.bgImage}
+                                alt=""
+                                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                                loading={idx === 0 ? 'eager' : 'lazy'}
+                                decoding="async"
+                                className={`absolute inset-0 w-full h-full object-cover object-right md:object-[76%_32%] transition-all duration-[1100ms] ease-in-out ${
+                                    isCurrentBg
+                                        ? isDark
+                                            ? 'opacity-[0.16] scale-100 grayscale-[46%] blur-[0.6px] brightness-75'
+                                            : 'opacity-[0.25] scale-100 grayscale-[35%] blur-[0.5px] contrast-[0.94]'
+                                        : 'opacity-0 scale-[1.04] grayscale-[50%] blur-[1.2px]'
+                                }`}
+                            />
+                        );
+                    })}
                     {/* Left-to-Right Editorial Atmospheric Wash so Copy Stays Ultra-Crisp */}
                     <div
-                        className={`absolute inset-0 ${
+                        className={`absolute inset-0 transition-colors duration-500 ${
                             isDark
-                                ? 'bg-linear-to-r from-[#0B1220] via-[#0B1220]/90 to-[#0B1220]/45'
-                                : 'bg-linear-to-r from-[#F9FBFB] via-[#F9FBFB]/90 to-white/25'
+                                ? 'bg-linear-to-r from-[#0B1220] via-[#0B1220]/90 to-[#0B1220]/42'
+                                : 'bg-linear-to-r from-[#F9FBFB] via-[#F9FBFB]/88 to-white/24'
                         }`}
                     />
                     {/* Soft Bottom Horizon Blend */}
                     <div
-                        className={`absolute inset-x-0 bottom-0 h-24 ${
+                        className={`absolute inset-x-0 bottom-0 h-28 ${
                             isDark
                                 ? 'bg-linear-to-t from-[#0B1220] to-transparent'
-                                : 'bg-linear-to-t from-white/90 to-transparent'
+                                : 'bg-linear-to-t from-white/95 to-transparent'
                         }`}
                     />
                 </div>
@@ -616,6 +636,30 @@ const LandingPage = () => {
                                 >
                                     <span>Explore Portals</span>
                                 </Link>
+                            </div>
+
+                            {/* Subtle 4-Scene Background Carousel Dots */}
+                            <div className="mt-7 flex items-center justify-center lg:justify-start gap-2.5">
+                                <div className="inline-flex items-center gap-1.5" role="tablist" aria-label="Hero showcase scenes">
+                                    {heroPillars.map((pillar, idx) => (
+                                        <button
+                                            key={`dot-${pillar.id}`}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={idx === activePillar}
+                                            aria-label={`View scene ${idx + 1}: ${pillar.sceneLabel}`}
+                                            onClick={() => setActivePillar(idx)}
+                                            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                                                idx === activePillar
+                                                    ? 'w-7 bg-[#0F766E]'
+                                                    : 'w-2 bg-slate-300 hover:bg-teal-400'
+                                            }`}
+                                        />
+                                    ))}
+                                </div>
+                                <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                                    0{activePillar + 1} / 0{heroPillars.length} · {heroPillars[activePillar].sceneLabel}
+                                </span>
                             </div>
                         </div>
 
