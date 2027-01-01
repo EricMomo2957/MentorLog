@@ -136,6 +136,7 @@ const LandingPage = () => {
     const [currentSlide, setCurrentSlide] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [activeSection, setActiveSection] = useState<'features' | 'workflow' | 'metrics' | 'reviews'>('features');
     const [activePreview, setActivePreview] = useState<{
         image: string;
         title: string;
@@ -312,45 +313,74 @@ const LandingPage = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-teal-500/20 overflow-x-hidden relative select-none">
+        <div className="min-h-screen bg-white text-slate-800 font-sans selection:bg-teal-500/20 overflow-x-hidden relative select-none">
             <FloatingOjtBackground />
 
             {/* ========================================================= */}
-            {/* 1. STICKY CRISP WHITE NAVIGATION BAR                      */}
+            {/* 1. STICKY CRISP EDITORIAL WHITE NAVIGATION BAR            */}
             {/* ========================================================= */}
             <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-md transition-colors">
-                <nav className="max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-16 h-16 sm:h-18 flex items-center justify-between gap-2">
-                    {/* Brand Logo */}
-                    <Link to="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shadow-2xs">
-                            <img src={mentorLogLogo} alt="MentorLog" className="w-4.5 h-4.5 sm:w-5 sm:h-5 object-contain" />
+                <nav className="max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 h-16 sm:h-[74px] flex items-center justify-between gap-4">
+                    {/* Brand Logo Lockup */}
+                    <Link to="/" className="flex items-center gap-2.5 shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center shadow-2xs">
+                            <img src={mentorLogLogo} alt="MentorLog" className="w-5 h-5 object-contain" />
                         </div>
-                        <span className="text-lg sm:text-xl font-black tracking-tight text-[#0F766E]">
-                            MENTOR<span className="text-slate-900">LOG</span>
-                        </span>
+                        <div className="leading-tight">
+                            <span className="text-[17px] sm:text-[18px] font-black tracking-tight text-slate-900 block leading-none">
+                                MENTOR<span className="text-[#0F766E]">LOG</span>
+                            </span>
+                            <span className="text-[10.5px] font-medium text-slate-500 block mt-0.5">
+                                OJT Management Portal
+                            </span>
+                        </div>
                     </Link>
 
-                    {/* Nav Links (Tablet/Desktop) */}
-                    <div className="hidden md:flex items-center gap-7 text-[13px] font-semibold text-slate-500">
-                        <a href="#features" className="hover:text-[#0F766E] transition-colors">Features</a>
-                        <a href="#workflow" className="hover:text-[#0F766E] transition-colors">How It Works</a>
-                        <a href="#metrics" className="hover:text-[#0F766E] transition-colors">Impact</a>
-                        <a href="#reviews" className="hover:text-[#0F766E] transition-colors">Reviews</a>
+                    {/* Center Editorial Nav Links with Signature Teal Active Underline */}
+                    <div className="hidden md:flex items-center gap-8 text-[13.5px] font-medium text-slate-600">
+                        {[
+                            { id: 'features' as const, label: 'Features', href: '#features' },
+                            { id: 'workflow' as const, label: 'How It Works', href: '#workflow' },
+                            { id: 'metrics' as const, label: 'Impact', href: '#metrics' },
+                            { id: 'reviews' as const, label: 'Reviews', href: '#reviews' },
+                        ].map((link) => {
+                            const isActive = activeSection === link.id;
+                            return (
+                                <a
+                                    key={link.id}
+                                    href={link.href}
+                                    onClick={() => setActiveSection(link.id)}
+                                    className={`relative py-2 transition-colors group ${
+                                        isActive
+                                            ? 'text-slate-900 font-semibold'
+                                            : 'text-slate-600 hover:text-slate-900'
+                                    }`}
+                                >
+                                    <span>{link.label}</span>
+                                    <span
+                                        className={`absolute left-1/2 -translate-x-1/2 -bottom-0.5 h-[2.5px] rounded-full bg-[#0F766E] transition-all duration-200 ${
+                                            isActive ? 'w-5 opacity-100' : 'w-0 opacity-0 group-hover:w-5 group-hover:opacity-70'
+                                        }`}
+                                    />
+                                </a>
+                            );
+                        })}
                     </div>
 
-                    {/* Action Buttons + Theme Switch + Mobile Menu Toggle */}
-                    <div className="flex items-center gap-2 sm:gap-2.5">
+                    {/* Right Utility Cluster: Theme Switch | Portals + Solid Pill CTA */}
+                    <div className="flex items-center gap-2 sm:gap-3">
                         <ThemeToggle variant="switch" />
+                        <span className="hidden sm:block h-5 w-px bg-slate-200" aria-hidden="true" />
                         <Link
                             to="/portal"
-                            className="hidden sm:inline-flex px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-[#0F766E] bg-[#F6F8FB] hover:bg-[#F0FDFA] border border-slate-200/90 hover:border-teal-200 transition-all items-center gap-1.5"
+                            className="hidden sm:inline-flex px-4 py-2 rounded-full text-xs font-semibold text-slate-700 hover:text-[#0F766E] bg-slate-50 hover:bg-teal-50 border border-slate-200/90 hover:border-teal-200 transition-all items-center gap-1.5"
                         >
                             <ShieldCheck className="w-3.5 h-3.5 text-[#0F766E]" />
                             <span>Portals</span>
                         </Link>
                         <Link
                             to="/register"
-                            className="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#134E4A] transition-all shadow-xs shadow-teal-900/15 flex items-center gap-1 cursor-pointer"
+                            className="px-4 sm:px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#115E59] hover:bg-[#0F4C46] transition-all shadow-xs shadow-teal-900/15 flex items-center gap-1 cursor-pointer"
                         >
                             <span>Get Started</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -358,7 +388,7 @@ const LandingPage = () => {
                         <button
                             type="button"
                             onClick={() => setMobileMenuOpen((prev) => !prev)}
-                            className="md:hidden w-9 h-9 rounded-xl border border-slate-200/90 bg-[#F6F8FB] hover:bg-slate-100 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                            className="md:hidden w-9 h-9 rounded-full border border-slate-200/90 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
                             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                         >
                             {mobileMenuOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
@@ -372,29 +402,41 @@ const LandingPage = () => {
                         <div className="grid grid-cols-2 gap-2">
                             <a
                                 href="#features"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="px-3.5 py-2.5 rounded-xl bg-[#F6F8FB] hover:bg-[#F0FDFA] text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
+                                onClick={() => {
+                                    setActiveSection('features');
+                                    setMobileMenuOpen(false);
+                                }}
+                                className="px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-teal-50 text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
                             >
                                 Features
                             </a>
                             <a
                                 href="#workflow"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="px-3.5 py-2.5 rounded-xl bg-[#F6F8FB] hover:bg-[#F0FDFA] text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
+                                onClick={() => {
+                                    setActiveSection('workflow');
+                                    setMobileMenuOpen(false);
+                                }}
+                                className="px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-teal-50 text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
                             >
                                 How It Works
                             </a>
                             <a
                                 href="#metrics"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="px-3.5 py-2.5 rounded-xl bg-[#F6F8FB] hover:bg-[#F0FDFA] text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
+                                onClick={() => {
+                                    setActiveSection('metrics');
+                                    setMobileMenuOpen(false);
+                                }}
+                                className="px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-teal-50 text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
                             >
                                 Impact
                             </a>
                             <a
                                 href="#reviews"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="px-3.5 py-2.5 rounded-xl bg-[#F6F8FB] hover:bg-[#F0FDFA] text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
+                                onClick={() => {
+                                    setActiveSection('reviews');
+                                    setMobileMenuOpen(false);
+                                }}
+                                className="px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-teal-50 text-xs font-semibold text-slate-700 hover:text-[#0F766E] transition-colors"
                             >
                                 Reviews
                             </a>
@@ -403,7 +445,7 @@ const LandingPage = () => {
                             <Link
                                 to="/portal"
                                 onClick={() => setMobileMenuOpen(false)}
-                                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] border border-teal-200/80 flex items-center justify-center gap-1.5"
+                                className="flex-1 px-4 py-2.5 rounded-full text-xs font-semibold text-[#0F766E] bg-teal-50 border border-teal-200/80 flex items-center justify-center gap-1.5"
                             >
                                 <ShieldCheck className="w-3.5 h-3.5" />
                                 <span>Access Portals</span>
@@ -411,7 +453,7 @@ const LandingPage = () => {
                             <Link
                                 to="/login"
                                 onClick={() => setMobileMenuOpen(false)}
-                                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 flex items-center justify-center"
+                                className="flex-1 px-4 py-2.5 rounded-full text-xs font-semibold text-slate-700 bg-white border border-slate-200 flex items-center justify-center"
                             >
                                 Sign In
                             </Link>
@@ -421,110 +463,172 @@ const LandingPage = () => {
             </header>
 
             {/* ========================================================= */}
-            {/* 2. SPLIT HERO SECTION (LEFT COPY + RIGHT HUMAN VISUAL)    */}
+            {/* 2. EDITORIAL TEXTURED SPLIT HERO BAND (EXACT POSITION)    */}
             {/* ========================================================= */}
-            <section className="relative z-10 pt-8 sm:pt-14 lg:pt-16 pb-16 px-4 sm:px-8 lg:px-16 max-w-[1280px] mx-auto">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center mb-20">
-                    {/* Left Column: Pill Badge + Announcements Button, Headline, Subtitle & CTA */}
-                    <div className="lg:col-span-5 text-center lg:text-left">
-                        {/* Top Row: Platform Pill + Clean Announcements Button */}
-                        <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 mb-6">
-                            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-teal-50/90 border border-teal-200/80 text-[11px] font-bold uppercase tracking-wider text-[#0F766E] shadow-2xs">
-                                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                                <span>Modern Internship &amp; OJT Platform</span>
+            <section className="ml-editorial-hero relative z-10 border-b border-slate-200/80">
+                <div className="max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 py-10 sm:py-14 lg:py-16">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
+                        {/* Left Column: Editorial Breadcrumb + Announcements Button, Headline, Subtitle, CTA & Frosted Chips */}
+                        <div className="lg:col-span-5 text-center lg:text-left">
+                            {/* Editorial Breadcrumb + Announcements Button Row */}
+                            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 mb-4">
+                                <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-500">
+                                    <span>Home</span>
+                                    <span className="text-slate-400">/</span>
+                                    <span>Platform</span>
+                                    <span className="text-slate-400">/</span>
+                                    <span className="font-semibold text-slate-800 inline-flex items-center gap-1">
+                                        <Sparkles className="w-3 h-3 text-[#0F766E] shrink-0" />
+                                        Modern Internship &amp; OJT Platform
+                                    </span>
+                                </div>
+
+                                <Link
+                                    to="/public-announcements"
+                                    className="ml-btn-press inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 hover:bg-white border border-slate-300/70 hover:border-teal-400 text-[11px] font-bold text-slate-700 hover:text-[#0F766E] shadow-2xs transition-all cursor-pointer"
+                                >
+                                    <Megaphone className="w-3 h-3 text-[#0F766E] shrink-0" />
+                                    <span>Announcements</span>
+                                    {publicBulletins.length > 0 && (
+                                        <span className="px-1.5 py-0.2 rounded-full bg-[#0F766E] text-white text-[9.5px] font-extrabold tabular-nums">
+                                            {publicBulletins.length}
+                                        </span>
+                                    )}
+                                </Link>
                             </div>
 
-                            <Link
-                                to="/public-announcements"
-                                className="ml-btn-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-[#F0FDFA] border border-slate-200/90 hover:border-teal-300 text-[11px] font-bold text-slate-700 hover:text-[#0F766E] shadow-2xs transition-all cursor-pointer"
-                            >
-                                <Megaphone className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
-                                <span>Announcements</span>
-                                {publicBulletins.length > 0 && (
-                                    <span className="px-1.5 py-0.2 rounded-full bg-[#0F766E] text-white text-[9.5px] font-extrabold tabular-nums">
-                                        {publicBulletins.length}
-                                    </span>
-                                )}
-                            </Link>
-                        </div>
+                            {/* Bold Geometric Editorial Headline */}
+                            <h1 className="text-4xl sm:text-[44px] lg:text-[46px] xl:text-[50px] font-extrabold text-slate-900 tracking-[-0.03em] leading-[1.08] mb-5">
+                                Streamline Your OJT Experience with{' '}
+                                <span className="text-[#0F766E]">Precision &amp; Ease.</span>
+                            </h1>
 
-                        {/* Headline */}
-                        <h1 className="text-4xl sm:text-5xl lg:text-[50px] xl:text-[54px] font-extrabold text-slate-900 tracking-tight leading-[1.08] mb-5">
-                            Streamline Your OJT Experience with{' '}
-                            <span className="text-[#0F766E]">Precision &amp; Ease.</span>
-                        </h1>
-
-                        {/* Subtitle */}
-                        <p className="text-slate-500 text-sm sm:text-[15.5px] font-medium leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
-                            MentorLog connects interns, mentors, and administrators in one clean workspace. Track DTR attendance, review weekly narrative journals, and monitor OJT hours in real time.
-                        </p>
-
-                        {/* Focused Single Primary Call-to-Action */}
-                        <div className="flex flex-col items-center lg:items-start gap-3">
-                            <Link
-                                to="/register"
-                                className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white font-semibold text-sm transition-all shadow-md shadow-teal-900/20 flex items-center justify-center gap-2 group cursor-pointer"
-                            >
-                                <span>Get Started Free</span>
-                                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                            </Link>
-                            <p className="text-xs font-medium text-slate-600">
-                                Already registered?{' '}
-                                <Link
-                                    to="/portal"
-                                    className="text-[#0F766E] hover:text-[#134E4A] font-semibold underline-offset-4 hover:underline transition-colors"
-                                >
-                                    Sign in via Portal Gateway →
-                                </Link>
+                            {/* Editorial Relaxed Subtitle Copy */}
+                            <p className="text-slate-600 text-[15px] sm:text-[16px] leading-[1.7] mb-7 max-w-xl mx-auto lg:mx-0 font-normal">
+                                MentorLog connects interns, mentors, and administrators in one clean workspace. Track DTR attendance, review weekly narrative journals, and monitor OJT hours in real time.
                             </p>
+
+                            {/* Signature Frosted Teal Capability Chips */}
+                            <div className="mb-7 flex flex-wrap items-center justify-center lg:justify-start gap-2">
+                                <span className="ml-editorial-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.07em]">
+                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Form 48 DTR Ready</span>
+                                </span>
+                                <span className="ml-editorial-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.07em]">
+                                    <FileText className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Weekly Journals</span>
+                                </span>
+                                <span className="ml-editorial-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.07em]">
+                                    <Zap className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Mobile PWA App</span>
+                                </span>
+                            </div>
+
+                            {/* Focused Primary Call-to-Action */}
+                            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center lg:items-start xl:items-center gap-3.5">
+                                <Link
+                                    to="/register"
+                                    className="w-full sm:w-auto px-7 py-3 rounded-full bg-[#115E59] hover:bg-[#0F4C46] text-white font-semibold text-sm transition-all shadow-md shadow-teal-900/20 flex items-center justify-center gap-2 group cursor-pointer"
+                                >
+                                    <span>Get Started Free</span>
+                                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                                </Link>
+                                <p className="text-xs font-medium text-slate-600">
+                                    Already registered?{' '}
+                                    <Link
+                                        to="/portal"
+                                        className="text-[#0F766E] hover:text-[#134E4A] font-semibold underline-offset-4 hover:underline transition-colors"
+                                    >
+                                        Sign in via Portal Gateway →
+                                    </Link>
+                                </p>
+                            </div>
                         </div>
 
-                        {/* Quick Trust Highlights */}
-                        <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-[11.5px] font-semibold text-slate-600">
-                            <span className="inline-flex items-center gap-1.5">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" />
-                                Form 48 DTR Ready
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" />
-                                Weekly Journals
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" />
-                                Mobile PWA App
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Right Column: Human Intern + Floating MentorLog Analytics Visual */}
-                    <div className="lg:col-span-7 relative flex items-center justify-center">
-                        <div
-                            className={`relative w-full max-w-[660px] rounded-3xl overflow-hidden transition-all duration-300 ${
-                                isDark
-                                    ? 'bg-[#0B1220] border border-teal-500/20 shadow-[0_24px_60px_-20px_rgba(20,184,166,0.22)]'
-                                    : 'bg-[#F6F8FB] border border-white/80 shadow-[0_18px_48px_-20px_rgba(15,118,110,0.18)]'
-                            }`}
-                        >
-                            <img
-                                src={isDark ? heroInternVisualDarkImg : heroInternVisualImg}
-                                alt="Smiling OJT student intern using MentorLog dashboard with floating attendance, OJT progress, and weekly hours analytics"
-                                fetchPriority="high"
-                                decoding="async"
-                                className="w-full h-auto object-cover block transition-opacity duration-300"
-                            />
-                            {/* Soft edge ring matching active theme */}
+                        {/* Right Column: Existing Human Intern + Floating MentorLog Analytics Visual (Exact Position Preserved) */}
+                        <div className="lg:col-span-7 relative flex items-center justify-center">
                             <div
-                                className={`pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ${
-                                    isDark ? 'ring-teal-400/15' : 'ring-slate-200/60'
+                                className={`relative w-full max-w-[660px] rounded-3xl overflow-hidden transition-all duration-300 ${
+                                    isDark
+                                        ? 'bg-[#0B1220] border border-teal-500/20 shadow-[0_28px_60px_-20px_rgba(20,184,166,0.22)]'
+                                        : 'bg-white border border-white/90 shadow-[0_24px_56px_-20px_rgba(15,23,42,0.22)]'
                                 }`}
-                            />
+                            >
+                                <img
+                                    src={isDark ? heroInternVisualDarkImg : heroInternVisualImg}
+                                    alt="Smiling OJT student intern using MentorLog dashboard with floating attendance, OJT progress, and weekly hours analytics"
+                                    fetchPriority="high"
+                                    decoding="async"
+                                    className="w-full h-auto object-cover block transition-opacity duration-300"
+                                />
+                                {/* Soft edge ring matching active theme */}
+                                <div
+                                    className={`pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ${
+                                        isDark ? 'ring-teal-400/15' : 'ring-slate-900/5'
+                                    }`}
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>
+            </section>
 
-                {/* Live Workspace Interactive 8-Slide Showcase */}
-                <div className="text-center max-w-2xl mx-auto mb-8">
-                    <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#0F766E] bg-[#F0FDFA] border border-teal-200/70 px-3 py-1 rounded-full mb-2.5">
+            {/* ========================================================= */}
+            {/* 2B. EDITORIAL 5-COLUMN PLATFORM SUMMARY METADATA STRIP    */}
+            {/* ========================================================= */}
+            <section className="relative z-10 bg-white border-b border-slate-200/80">
+                <div className="max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 py-7 sm:py-8">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-5">
+                        <div>
+                            <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-400 mb-1.5">
+                                Replaced
+                            </p>
+                            <p className="text-[14px] sm:text-[15px] font-bold text-slate-900 leading-snug">
+                                Paper DTR &amp; Logbooks
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-400 mb-1.5">
+                                Built
+                            </p>
+                            <p className="text-[14px] sm:text-[15px] font-bold text-[#0F766E] leading-snug">
+                                Web Portal, DTR Engine &amp; Mobile PWA
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-400 mb-1.5">
+                                Built For
+                            </p>
+                            <p className="text-[14px] sm:text-[15px] font-bold text-slate-900 leading-snug">
+                                Universities, Mentors &amp; Interns
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-400 mb-1.5">
+                                Scope
+                            </p>
+                            <p className="text-[14px] sm:text-[15px] font-bold text-slate-900 leading-snug">
+                                Web, Attendance, Journals &amp; Vault
+                            </p>
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                            <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-400 mb-1.5">
+                                Deployment
+                            </p>
+                            <p className="text-[14px] sm:text-[15px] font-bold text-slate-900 leading-snug">
+                                Cloud Online (24/7)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* ========================================================= */}
+            {/* 2C. LIVE WORKSPACE INTERACTIVE 8-SLIDE SHOWCASE           */}
+            {/* ========================================================= */}
+            <section className="relative z-10 py-14 sm:py-16 px-4 sm:px-8 lg:px-14 max-w-[1280px] mx-auto">
+                <div className="text-center max-w-2xl mx-auto mb-9">
+                    <span className="ml-editorial-pill inline-block text-[10.5px] font-bold uppercase tracking-[0.12em] px-3.5 py-1.5 rounded-full mb-3">
                         Interactive Product Preview
                     </span>
                     <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -552,7 +656,7 @@ const LandingPage = () => {
                             <div className="px-2.5 sm:px-3 py-1 rounded-lg bg-[#F6F8FB] border border-slate-200/70 text-[10.5px] sm:text-[11px] font-medium text-slate-500 truncate max-w-[170px] sm:max-w-none">
                                 mentorlog.app / {heroSlides[currentSlide].badge.toLowerCase().replace(/\s+/g, '-')}
                             </div>
-                            <span className="text-[10.5px] sm:text-[11px] font-semibold text-[#0F766E] bg-[#F0FDFA] px-2 sm:px-2.5 py-0.5 rounded-full tabular-nums shrink-0">
+                            <span className="text-[10.5px] sm:text-[11px] font-semibold text-[#0F766E] bg-teal-50 px-2 sm:px-2.5 py-0.5 rounded-full tabular-nums shrink-0">
                                 {currentSlide + 1} / {heroSlides.length}
                             </span>
                         </div>
@@ -631,10 +735,10 @@ const LandingPage = () => {
                                 <button
                                     key={idx}
                                     onClick={() => setCurrentSlide(idx)}
-                                    className={`px-3.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 border ${
+                                    className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 border ${
                                         idx === currentSlide
-                                            ? 'bg-[#F0FDFA] text-[#0F766E] border-teal-200'
-                                            : 'bg-[#F6F8FB] text-slate-500 border-slate-200/70 hover:text-slate-800 hover:bg-slate-100'
+                                            ? 'bg-teal-50 text-[#0F766E] border-teal-200'
+                                            : 'bg-slate-50 text-slate-500 border-slate-200/70 hover:text-slate-800 hover:bg-slate-100'
                                     }`}
                                 >
                                     <span
@@ -651,31 +755,35 @@ const LandingPage = () => {
             </section>
 
             {/* ========================================================= */}
-            {/* 3. LIVE METRICS / STATS CARDS (DORA STYLE)                */}
+            {/* 3. LIVE METRICS / EDITORIAL IMPACT STRIP                  */}
             {/* ========================================================= */}
-            <section id="metrics" className="relative z-10 py-14 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {stats.map((s, idx) => (
-                        <div
-                            key={idx}
-                            className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-teal-200 transition-all"
-                        >
-                            <p className="text-xs font-medium text-slate-600">{s.label}</p>
-                            <h3 className={`text-3xl font-bold tracking-tight mt-2 tabular-nums ${s.tone}`}>
-                                {s.value}
-                            </h3>
-                            <p className="text-[11px] text-slate-500 font-medium mt-2">{s.sub}</p>
-                        </div>
-                    ))}
+            <section id="metrics" className="relative z-10 border-y border-slate-200/80 bg-[#F6F8FB]/70">
+                <div className="max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 py-12 sm:py-14">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:gap-4 lg:gap-0 lg:divide-x divide-slate-200/80 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                        {stats.map((s, idx) => (
+                            <div
+                                key={idx}
+                                className="p-6 sm:p-7 hover:bg-teal-50/30 transition-colors"
+                            >
+                                <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                                    {s.label}
+                                </p>
+                                <h3 className={`text-3xl sm:text-[34px] font-extrabold tracking-tight mt-2 tabular-nums ${s.tone}`}>
+                                    {s.value}
+                                </h3>
+                                <p className="text-[11.5px] text-slate-500 font-medium mt-1.5">{s.sub}</p>
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </section>
 
             {/* ========================================================= */}
             {/* 4. KEY FEATURES SECTION (STAGGERED VERTICAL TIMELINE)     */}
             {/* ========================================================= */}
-            <section id="features" className="relative z-10 py-20 px-4 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
+            <section id="features" className="relative z-10 py-20 px-4 sm:px-8 lg:px-14 max-w-[1280px] mx-auto">
                 <div className="text-center max-w-2xl mx-auto mb-14 sm:mb-16">
-                    <span className="inline-block text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] border border-teal-200/70 px-3.5 py-1 rounded-full mb-3">
+                    <span className="ml-editorial-pill inline-block text-[10.5px] font-bold uppercase tracking-[0.12em] px-3.5 py-1.5 rounded-full mb-3">
                         Designed for Efficiency
                     </span>
                     <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
@@ -770,7 +878,7 @@ const LandingPage = () => {
                                                     isReversed ? 'lg:flex-row-reverse' : ''
                                                 }`}
                                             >
-                                                <div className="w-11 h-11 rounded-2xl bg-[#F0FDFA] border border-teal-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                                <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                                                     {f.icon}
                                                 </div>
                                                 <div className="min-w-0">
@@ -815,10 +923,10 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 5. HOW IT WORKS (WORKFLOW)                                */}
             {/* ========================================================= */}
-            <section id="workflow" className="relative z-10 py-20 px-6 sm:px-10 lg:px-16 bg-white border-y border-slate-200/80">
-                <div className="max-w-[1240px] mx-auto">
+            <section id="workflow" className="relative z-10 py-20 px-4 sm:px-8 lg:px-14 bg-[#F6F8FB]/75 border-y border-slate-200/80">
+                <div className="max-w-[1280px] mx-auto">
                     <div className="text-center max-w-2xl mx-auto mb-12">
-                        <span className="inline-block text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] px-3 py-1 rounded-full mb-3">
+                        <span className="ml-editorial-pill inline-block text-[10.5px] font-bold uppercase tracking-[0.12em] px-3.5 py-1.5 rounded-full mb-3">
                             Simple Process
                         </span>
                         <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
@@ -887,9 +995,9 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 6. STUDENT INTERN RATINGS & REVIEWS                       */}
             {/* ========================================================= */}
-            <section id="reviews" className="relative z-10 py-20 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
+            <section id="reviews" className="relative z-10 py-20 px-4 sm:px-8 lg:px-14 max-w-[1280px] mx-auto">
                 <div className="text-center max-w-2xl mx-auto mb-12">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-3 py-1 rounded-full mb-3">
+                    <span className="ml-editorial-pill inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] px-3.5 py-1.5 rounded-full mb-3">
                         <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                         <span>Intern Feedback &amp; Ratings</span>
                     </span>
@@ -925,7 +1033,7 @@ const LandingPage = () => {
                         <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">
                             <CheckCircle2 className="w-3.5 h-3.5" /> 100% Verified DTR
                         </span>
-                        <span className="px-3 py-1.5 rounded-full bg-[#F0FDFA] text-[#0F766E] border border-teal-200/70">
+                        <span className="px-3 py-1.5 rounded-full bg-teal-50 text-[#0F766E] border border-teal-200/70">
                             Instant Form 48 Export
                         </span>
                         <span className="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">
@@ -956,7 +1064,7 @@ const LandingPage = () => {
 
                             <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-9 h-9 rounded-full bg-[#F0FDFA] border border-teal-200 text-[#0F766E] font-bold text-xs flex items-center justify-center shrink-0">
+                                    <div className="w-9 h-9 rounded-full bg-teal-50 border border-teal-200 text-[#0F766E] font-bold text-xs flex items-center justify-center shrink-0">
                                         {r.avatar}
                                     </div>
                                     <div className="min-w-0">
@@ -964,7 +1072,7 @@ const LandingPage = () => {
                                         <p className="text-[11px] text-slate-600 truncate">{r.role}</p>
                                     </div>
                                 </div>
-                                <span className="text-[10px] font-semibold text-[#0F766E] bg-[#F0FDFA] px-2.5 py-1 rounded-full shrink-0">
+                                <span className="text-[10px] font-semibold text-[#0F766E] bg-teal-50 px-2.5 py-1 rounded-full shrink-0">
                                     {r.tag}
                                 </span>
                             </div>
@@ -976,10 +1084,10 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 7. CALL TO ACTION BANNER                                  */}
             {/* ========================================================= */}
-            <section className="relative z-10 py-16 px-6 sm:px-10 lg:px-16 max-w-[1240px] mx-auto">
-                <div className="relative rounded-3xl bg-[#0F766E] p-10 sm:p-14 text-center overflow-hidden shadow-xl shadow-teal-900/15">
+            <section className="relative z-10 py-16 px-4 sm:px-8 lg:px-14 max-w-[1280px] mx-auto">
+                <div className="relative rounded-3xl bg-[#115E59] p-10 sm:p-14 text-center overflow-hidden shadow-xl shadow-teal-900/15">
                     <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-                    <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-sky-300/20 rounded-full blur-2xl pointer-events-none" />
+                    <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-teal-300/20 rounded-full blur-2xl pointer-events-none" />
 
                     <div className="relative z-10 max-w-2xl mx-auto">
                         <h3 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
@@ -991,7 +1099,7 @@ const LandingPage = () => {
                         <div className="flex flex-col items-center gap-3">
                             <Link
                                 to="/register"
-                                className="px-8 py-3.5 rounded-xl bg-white hover:bg-teal-50 text-[#0F766E] font-bold text-sm transition-all shadow-sm inline-flex items-center gap-2"
+                                className="px-8 py-3.5 rounded-full bg-white hover:bg-teal-50 text-[#115E59] font-bold text-sm transition-all shadow-sm inline-flex items-center gap-2"
                             >
                                 <span>Get Started Free</span>
                                 <ArrowRight className="w-4 h-4" />
@@ -1031,7 +1139,7 @@ const LandingPage = () => {
                     >
                         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-[#F6F8FB]">
                             <div className="flex items-center gap-2.5 min-w-0">
-                                <span className="px-2.5 py-0.5 rounded-full bg-[#F0FDFA] border border-teal-200 text-[#0F766E] text-[10px] font-bold shrink-0">
+                                <span className="px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[#0F766E] text-[10px] font-bold shrink-0">
                                     {activePreview.badge}
                                 </span>
                                 <h3 className="text-sm font-bold text-slate-900 truncate">{activePreview.title}</h3>
