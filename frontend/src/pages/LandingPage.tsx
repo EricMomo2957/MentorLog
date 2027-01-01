@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
     Clock, ShieldCheck, FileText,
-    ArrowRight, Sparkles, BarChart3, ChevronRight, ChevronLeft,
+    ArrowRight, BarChart3, ChevronRight, ChevronLeft,
     UserCheck, Calendar, Award, Zap,
-    Star, Quote, CheckCircle2, Maximize2, X, Menu, Megaphone
+    Star, Quote, CheckCircle2, Maximize2, X, Menu, Megaphone,
+    Pause, Play, BookOpen
 } from 'lucide-react';
 import mentorLogLogo from '../assets/mentorlogOption.png';
-import heroInternVisualImg from '../assets/hero_intern_visual.jpg';
-import heroInternVisualDarkImg from '../assets/hero_intern_visual_dark.jpg';
+import heroOfficeBgImg from '../assets/hero_office_bg.jpg';
 import heroStudentDashboardImg from '../assets/hero_01_student_dashboard.jpg';
 import heroWeeklyJournalImg from '../assets/hero_02_weekly_journal.jpg';
 import heroDocumentVaultImg from '../assets/hero_03_document_vault.jpg';
@@ -137,12 +137,70 @@ const LandingPage = () => {
     const [isPaused, setIsPaused] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [activeSection, setActiveSection] = useState<'features' | 'workflow' | 'metrics' | 'reviews'>('features');
+    const [activePillar, setActivePillar] = useState(0);
+    const [isPillarPaused, setIsPillarPaused] = useState(false);
+    const [isPillarHovered, setIsPillarHovered] = useState(false);
     const [activePreview, setActivePreview] = useState<{
         image: string;
         title: string;
         badge: string;
         desc: string;
     } | null>(null);
+
+    const heroPillars = [
+        {
+            id: 'attendance',
+            code: '01 ATTENDANCE',
+            title: 'DTR & Attendance',
+            headlineWord: 'Attendance.',
+            shortSub: 'Daily Clock-In, Breaks & Form 48',
+            activeDesc:
+                'Automated shift clock-ins with Asia/Manila time sync, grace rules, break timers, and instant Form 48 DTR exports.',
+            metric: '96% On-Time',
+            icon: Clock,
+        },
+        {
+            id: 'journals',
+            code: '02 JOURNALS',
+            title: 'Weekly Journals',
+            headlineWord: 'Journals.',
+            shortSub: 'Daily Notes & Mentor Sign-Off',
+            activeDesc:
+                'Auto-fill weekly narrative logs from daily standup bullets and receive verified supervisor ratings in real time.',
+            metric: '1-Click Auto-Fill',
+            icon: BookOpen,
+        },
+        {
+            id: 'vault',
+            code: '03 VAULT',
+            title: 'Document Vault',
+            headlineWord: 'Compliance.',
+            shortSub: 'MOA, Waivers & Clearance Files',
+            activeDesc:
+                'Upload practicum requirements, preview approvals inline, and export your complete OJT clearance pack anytime.',
+            metric: '100% Verified',
+            icon: FileText,
+        },
+        {
+            id: 'oversight',
+            code: '04 ANALYTICS',
+            title: 'Admin Oversight',
+            headlineWord: 'Oversight.',
+            shortSub: 'Roll-Call, Analytics & Audit Logs',
+            activeDesc:
+                'Monitor live intern duty status, catch at-risk hours early, manage holidays, and export official semester backups.',
+            metric: 'Live Telemetry',
+            icon: BarChart3,
+        },
+    ];
+
+    useEffect(() => {
+        if (isPillarPaused || isPillarHovered) return;
+        const timer = setInterval(() => {
+            setActivePillar((prev) => (prev + 1) % heroPillars.length);
+        }, 4500);
+        return () => clearInterval(timer);
+    }, [isPillarPaused, isPillarHovered, heroPillars.length]);
 
     useEffect(() => {
         if (!activePreview) return;
@@ -463,29 +521,54 @@ const LandingPage = () => {
             </header>
 
             {/* ========================================================= */}
-            {/* 2. EDITORIAL TEXTURED SPLIT HERO BAND (EXACT POSITION)    */}
+            {/* 2. VAGUE OFFICE BACKDROP + 3D STACK + ANIMATED RIGHT BOX  */}
             {/* ========================================================= */}
-            <section className="ml-editorial-hero relative z-10 border-b border-slate-200/80">
-                <div className="max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 py-10 sm:py-14 lg:py-16">
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
-                        {/* Left Column: Editorial Breadcrumb + Announcements Button, Headline, Subtitle, CTA & Frosted Chips */}
+            <section className="relative z-10 border-b border-slate-200/80 overflow-hidden bg-[#F7FAFA]">
+                {/* Vague Office & New Intern Background Photo Layer */}
+                <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+                    <img
+                        src={heroOfficeBgImg}
+                        alt=""
+                        fetchPriority="high"
+                        decoding="async"
+                        className={`w-full h-full object-cover object-right md:object-[78%_35%] transition-opacity duration-500 ${
+                            isDark
+                                ? 'opacity-[0.18] grayscale-[45%] brightness-75'
+                                : 'opacity-[0.34] grayscale-[38%] contrast-[0.95]'
+                        }`}
+                    />
+                    {/* Left-to-Right Editorial Atmospheric Wash so Copy Stays Ultra-Crisp */}
+                    <div
+                        className={`absolute inset-0 ${
+                            isDark
+                                ? 'bg-linear-to-r from-[#0B1220] via-[#0B1220]/90 to-[#0B1220]/45'
+                                : 'bg-linear-to-r from-[#F9FBFB] via-[#F9FBFB]/90 to-white/25'
+                        }`}
+                    />
+                    {/* Soft Bottom Horizon Blend */}
+                    <div
+                        className={`absolute inset-x-0 bottom-0 h-24 ${
+                            isDark
+                                ? 'bg-linear-to-t from-[#0B1220] to-transparent'
+                                : 'bg-linear-to-t from-white/90 to-transparent'
+                        }`}
+                    />
+                </div>
+
+                <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 py-12 sm:py-16 lg:py-20">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
+                        {/* LEFT COLUMN: Editorial Eyebrow + Announcements Pill, Animated Headline, Copy & Dual Pills */}
                         <div className="lg:col-span-5 text-center lg:text-left">
-                            {/* Editorial Breadcrumb + Announcements Button Row */}
-                            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 mb-4">
-                                <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-500">
-                                    <span>Home</span>
-                                    <span className="text-slate-400">/</span>
-                                    <span>Platform</span>
-                                    <span className="text-slate-400">/</span>
-                                    <span className="font-semibold text-slate-800 inline-flex items-center gap-1">
-                                        <Sparkles className="w-3 h-3 text-[#0F766E] shrink-0" />
-                                        Modern Internship &amp; OJT Platform
-                                    </span>
+                            {/* Signature Horizontal Teal Dash Eyebrow + Announcements Button */}
+                            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 mb-5">
+                                <div className="inline-flex items-center gap-2.5 text-[12px] font-semibold text-[#0F766E]">
+                                    <span className="w-6 h-[2px] rounded-full bg-[#0F766E] shrink-0" aria-hidden="true" />
+                                    <span>Modern Internship &amp; OJT Platform</span>
                                 </div>
 
                                 <Link
                                     to="/public-announcements"
-                                    className="ml-btn-press inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 hover:bg-white border border-slate-300/70 hover:border-teal-400 text-[11px] font-bold text-slate-700 hover:text-[#0F766E] shadow-2xs transition-all cursor-pointer"
+                                    className="ml-btn-press inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 hover:bg-teal-50 border border-slate-200/90 hover:border-teal-300 text-[11px] font-bold text-slate-700 hover:text-[#0F766E] shadow-2xs transition-all cursor-pointer"
                                 >
                                     <Megaphone className="w-3 h-3 text-[#0F766E] shrink-0" />
                                     <span>Announcements</span>
@@ -497,76 +580,283 @@ const LandingPage = () => {
                                 </Link>
                             </div>
 
-                            {/* Bold Geometric Editorial Headline */}
-                            <h1 className="text-4xl sm:text-[44px] lg:text-[46px] xl:text-[50px] font-extrabold text-slate-900 tracking-[-0.03em] leading-[1.08] mb-5">
-                                Streamline Your OJT Experience with{' '}
-                                <span className="text-[#0F766E]">Precision &amp; Ease.</span>
+                            {/* Bold 2-Line Editorial Headline with Synced Animated Keyword */}
+                            <h1 className="text-4xl sm:text-5xl lg:text-[48px] xl:text-[54px] font-extrabold text-slate-900 tracking-[-0.03em] leading-[1.06] mb-5">
+                                <span className="block">One Platform for</span>
+                                <span
+                                    key={heroPillars[activePillar].id}
+                                    className="ml-hero-word-swap text-[#0F766E] block"
+                                >
+                                    {heroPillars[activePillar].headlineWord}
+                                </span>
                             </h1>
 
-                            {/* Editorial Relaxed Subtitle Copy */}
-                            <p className="text-slate-600 text-[15px] sm:text-[16px] leading-[1.7] mb-7 max-w-xl mx-auto lg:mx-0 font-normal">
-                                MentorLog connects interns, mentors, and administrators in one clean workspace. Track DTR attendance, review weekly narrative journals, and monitor OJT hours in real time.
+                            {/* Primary Editorial Subtitle */}
+                            <p className="text-slate-600 text-[14.5px] sm:text-[15.5px] leading-[1.68] mb-3.5 max-w-lg mx-auto lg:mx-0 font-normal">
+                                MentorLog connects interns, mentors, and administrators in one clean workspace — DTR attendance, weekly narrative journals, and OJT hours kept running by one system.
                             </p>
 
-                            {/* Signature Frosted Teal Capability Chips */}
-                            <div className="mb-7 flex flex-wrap items-center justify-center lg:justify-start gap-2">
-                                <span className="ml-editorial-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.07em]">
-                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                                    <span>Form 48 DTR Ready</span>
-                                </span>
-                                <span className="ml-editorial-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.07em]">
-                                    <FileText className="w-3.5 h-3.5 shrink-0" />
-                                    <span>Weekly Journals</span>
-                                </span>
-                                <span className="ml-editorial-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.07em]">
-                                    <Zap className="w-3.5 h-3.5 shrink-0" />
-                                    <span>Mobile PWA App</span>
-                                </span>
-                            </div>
+                            {/* Secondary Editorial Reassurance Line */}
+                            <p className="text-slate-500 text-xs sm:text-[13.5px] leading-relaxed mb-8 max-w-md mx-auto lg:mx-0">
+                                Form 48 DTR ready, real-time progress analytics, and mobile PWA access — built for universities and host companies.
+                            </p>
 
-                            {/* Focused Primary Call-to-Action */}
-                            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center lg:items-start xl:items-center gap-3.5">
+                            {/* Dual Pill Action Row */}
+                            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
                                 <Link
                                     to="/register"
-                                    className="w-full sm:w-auto px-7 py-3 rounded-full bg-[#115E59] hover:bg-[#0F4C46] text-white font-semibold text-sm transition-all shadow-md shadow-teal-900/20 flex items-center justify-center gap-2 group cursor-pointer"
+                                    className="ml-btn-press px-6 sm:px-7 py-3 rounded-full bg-[#115E59] hover:bg-[#0F4C46] text-white font-semibold text-xs sm:text-sm transition-all shadow-md shadow-teal-900/20 inline-flex items-center justify-center gap-2 group cursor-pointer"
                                 >
                                     <span>Get Started Free</span>
                                     <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                                 </Link>
-                                <p className="text-xs font-medium text-slate-600">
-                                    Already registered?{' '}
-                                    <Link
-                                        to="/portal"
-                                        className="text-[#0F766E] hover:text-[#134E4A] font-semibold underline-offset-4 hover:underline transition-colors"
-                                    >
-                                        Sign in via Portal Gateway →
-                                    </Link>
-                                </p>
+                                <Link
+                                    to="/portal"
+                                    className="ml-btn-press px-6 py-3 rounded-full bg-white/95 hover:bg-teal-50 text-slate-800 hover:text-[#0F766E] border border-slate-200/90 hover:border-teal-300 font-semibold text-xs sm:text-sm transition-all shadow-2xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                    <span>Explore Portals</span>
+                                </Link>
                             </div>
                         </div>
 
-                        {/* Right Column: Existing Human Intern + Floating MentorLog Analytics Visual (Exact Position Preserved) */}
-                        <div className="lg:col-span-7 relative flex items-center justify-center">
+                        {/* CENTER COLUMN: Animated 3D Isometric Stacked Layer Plates (Synced to Right Box) */}
+                        <div className="lg:col-span-3 flex items-center justify-center py-4 lg:py-0">
                             <div
-                                className={`relative w-full max-w-[660px] rounded-3xl overflow-hidden transition-all duration-300 ${
-                                    isDark
-                                        ? 'bg-[#0B1220] border border-teal-500/20 shadow-[0_28px_60px_-20px_rgba(20,184,166,0.22)]'
-                                        : 'bg-white border border-white/90 shadow-[0_24px_56px_-20px_rgba(15,23,42,0.22)]'
-                                }`}
+                                className="ml-iso-float relative w-[230px] sm:w-[250px] h-[270px] sm:h-[300px] flex items-center justify-center"
+                                style={{ perspective: '1100px' }}
+                                onMouseEnter={() => setIsPillarHovered(true)}
+                                onMouseLeave={() => setIsPillarHovered(false)}
                             >
-                                <img
-                                    src={isDark ? heroInternVisualDarkImg : heroInternVisualImg}
-                                    alt="Smiling OJT student intern using MentorLog dashboard with floating attendance, OJT progress, and weekly hours analytics"
-                                    fetchPriority="high"
-                                    decoding="async"
-                                    className="w-full h-auto object-cover block transition-opacity duration-300"
-                                />
-                                {/* Soft edge ring matching active theme */}
-                                <div
-                                    className={`pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ${
-                                        isDark ? 'ring-teal-400/15' : 'ring-slate-900/5'
-                                    }`}
-                                />
+                                {heroPillars.map((pillar, idx) => {
+                                    const isActive = idx === activePillar;
+                                    // Position stack cleanly: active pops slightly higher, layers below step down evenly
+                                    const relativeStep = idx - activePillar;
+                                    const baseOffset = idx * 42 - 64;
+                                    const liftOffset = isActive ? -18 : relativeStep < 0 ? -8 : 10;
+                                    const translateY = baseOffset + liftOffset;
+
+                                    // Graduated MentorLog studio palette matching the 4-layer isometric stack
+                                    const inactiveStyles = [
+                                        'bg-[#D8ECE9] border-teal-300/70 text-[#134E4A]',
+                                        'bg-[#4E968E] border-teal-500/40 text-white',
+                                        'bg-[#1D5C56] border-teal-700/50 text-teal-50',
+                                        'bg-[#0F2A2A] border-slate-700/70 text-teal-200',
+                                    ];
+
+                                    return (
+                                        <button
+                                            key={pillar.id}
+                                            type="button"
+                                            onClick={() => setActivePillar(idx)}
+                                            aria-label={`Highlight ${pillar.title} layer`}
+                                            style={{
+                                                transform: `translate3d(0, ${translateY}px, ${isActive ? 36 : 0}px) rotateX(56deg) rotateZ(-36deg) scale(${isActive ? 1.05 : 0.98})`,
+                                                zIndex: isActive ? 40 : 30 - idx * 5,
+                                            }}
+                                            className={`ml-iso-plate absolute w-[176px] sm:w-[192px] h-[126px] sm:h-[136px] rounded-2xl border-2 p-3 text-left cursor-pointer focus:outline-none ${
+                                                isActive
+                                                    ? 'bg-white border-teal-400/90 text-slate-900 shadow-[0_24px_40px_-12px_rgba(15,118,110,0.42),0_6px_0_0_#99F6E4]'
+                                                    : `${inactiveStyles[idx]} shadow-[0_14px_26px_-10px_rgba(15,23,42,0.35),0_5px_0_0_rgba(15,23,42,0.28)] hover:brightness-105`
+                                            }`}
+                                        >
+                                            {/* Miniature MentorLog Interface Preview Inside Each 3D Plate */}
+                                            <div className="flex items-center justify-between gap-1.5 mb-2">
+                                                <span
+                                                    className={`text-[8.5px] font-extrabold tracking-[0.12em] uppercase ${
+                                                        isActive ? 'text-[#0F766E]' : 'opacity-85'
+                                                    }`}
+                                                >
+                                                    {pillar.code}
+                                                </span>
+                                                <span
+                                                    className={`w-2 h-2 rounded-full ${
+                                                        isActive ? 'bg-emerald-500 ml-live-beacon' : 'bg-white/45'
+                                                    }`}
+                                                />
+                                            </div>
+
+                                            {/* Unique Mini Graphic Per Pillar */}
+                                            {idx === 0 && (
+                                                <div className="space-y-2">
+                                                    <div className="flex items-end gap-1.5 h-10 pt-1">
+                                                        {[42, 68, 55, 88, 74, 96].map((h, b) => (
+                                                            <span
+                                                                key={b}
+                                                                style={{ height: `${h}%` }}
+                                                                className={`flex-1 rounded-t-sm ${
+                                                                    isActive ? 'bg-[#0F766E]/80' : 'bg-current opacity-40'
+                                                                }`}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-[8px] font-bold opacity-80">
+                                                        <span>FORM 48 DTR</span>
+                                                        <span>07:45 AM</span>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {idx === 1 && (
+                                                <div className="space-y-1.5">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-[8px] font-black ${isActive ? 'border-[#0F766E] text-[#0F766E]' : 'border-current opacity-70'}`}>
+                                                            W8
+                                                        </span>
+                                                        <div className="flex-1 space-y-1">
+                                                            <div className={`h-1.5 rounded-full w-4/5 ${isActive ? 'bg-teal-500/70' : 'bg-current opacity-45'}`} />
+                                                            <div className={`h-1.5 rounded-full w-3/5 ${isActive ? 'bg-slate-300' : 'bg-current opacity-25'}`} />
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex gap-1 pt-1">
+                                                        <span className={`px-1.5 py-0.5 rounded text-[7.5px] font-bold ${isActive ? 'bg-teal-50 text-[#0F766E]' : 'bg-white/15'}`}>
+                                                            Mon–Fri Sync
+                                                        </span>
+                                                        <span className={`px-1.5 py-0.5 rounded text-[7.5px] font-bold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-white/15'}`}>
+                                                            Signed
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {idx === 2 && (
+                                                <div className="space-y-1.5 pt-0.5">
+                                                    {['MOA Approved', 'Parent Waiver', 'Clearance Pack'].map((docLabel, dIdx) => (
+                                                        <div key={dIdx} className="flex items-center justify-between text-[8px] font-bold">
+                                                            <span className="truncate opacity-90">{docLabel}</span>
+                                                            <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-teal-300/70'}`} />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {idx === 3 && (
+                                                <div className="space-y-2 pt-0.5">
+                                                    <div className="grid grid-cols-2 gap-1.5">
+                                                        <div className={`p-1.5 rounded-lg ${isActive ? 'bg-teal-50' : 'bg-white/10'}`}>
+                                                            <p className="text-[7px] uppercase opacity-75">On Duty</p>
+                                                            <p className="text-[11px] font-black leading-none mt-0.5">96%</p>
+                                                        </div>
+                                                        <div className={`p-1.5 rounded-lg ${isActive ? 'bg-slate-100' : 'bg-white/10'}`}>
+                                                            <p className="text-[7px] uppercase opacity-75">Target</p>
+                                                            <p className="text-[11px] font-black leading-none mt-0.5">400h</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* RIGHT COLUMN: Animated Interactive Box ("What MentorLog Handles") */}
+                        <div
+                            className="lg:col-span-4"
+                            onMouseEnter={() => setIsPillarHovered(true)}
+                            onMouseLeave={() => setIsPillarHovered(false)}
+                        >
+                            <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-[0_24px_60px_-18px_rgba(15,23,42,0.16)]">
+                                {/* Card Header + Pause/Play Button */}
+                                <div className="flex items-center justify-between gap-3 mb-4 pb-1">
+                                    <h2 className="text-[14px] font-extrabold text-slate-900 tracking-tight">
+                                        What MentorLog Handles
+                                    </h2>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsPillarPaused((prev) => !prev)}
+                                        aria-label={isPillarPaused ? 'Resume animated showcase' : 'Pause animated showcase'}
+                                        title={isPillarPaused ? 'Resume transition' : 'Pause transition'}
+                                        className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-teal-50 hover:border-teal-300 text-slate-600 hover:text-[#0F766E] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                    >
+                                        {isPillarPaused ? (
+                                            <Play className="w-3.5 h-3.5 ml-0.5" />
+                                        ) : (
+                                            <Pause className="w-3.5 h-3.5" />
+                                        )}
+                                    </button>
+                                </div>
+
+                                {/* 4-Step Animated Vertical List with Connecting Spine */}
+                                <div className="relative space-y-2">
+                                    {/* Subtle Vertical Spine Connecting the 4 Icons */}
+                                    <div
+                                        className="pointer-events-none absolute left-[25px] top-6 bottom-6 w-px bg-slate-200/90 z-0"
+                                        aria-hidden="true"
+                                    />
+
+                                    {heroPillars.map((pillar, idx) => {
+                                        const isActive = idx === activePillar;
+                                        const IconComp = pillar.icon;
+
+                                        return (
+                                            <button
+                                                key={pillar.id}
+                                                type="button"
+                                                onClick={() => setActivePillar(idx)}
+                                                className={`relative z-10 w-full text-left rounded-2xl transition-all duration-300 cursor-pointer overflow-hidden ${
+                                                    isActive
+                                                        ? 'bg-teal-50/90 border border-teal-200/90 p-3.5 shadow-xs'
+                                                        : 'bg-transparent hover:bg-slate-50/90 border border-transparent px-3 py-2.5'
+                                                }`}
+                                            >
+                                                <div className="flex items-start gap-3">
+                                                    {/* Icon Tile */}
+                                                    <div
+                                                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300 ${
+                                                            isActive
+                                                                ? 'bg-[#0F766E] text-white shadow-sm shadow-teal-900/20 scale-105'
+                                                                : 'bg-white border border-slate-200/90 text-slate-600'
+                                                        }`}
+                                                    >
+                                                        <IconComp className="w-4 h-4" />
+                                                    </div>
+
+                                                    {/* Label + Smooth Expandable Description */}
+                                                    <div className="min-w-0 flex-1 pt-0.5">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <h3
+                                                                className={`text-[13px] font-bold leading-snug transition-colors ${
+                                                                    isActive ? 'text-slate-900' : 'text-slate-800'
+                                                                }`}
+                                                            >
+                                                                {pillar.title}
+                                                            </h3>
+                                                            {isActive && (
+                                                                <span className="px-2 py-0.5 rounded-full bg-white/90 border border-teal-200/80 text-[9.5px] font-bold text-[#0F766E] shrink-0">
+                                                                    {pillar.metric}
+                                                                </span>
+                                                            )}
+                                                        </div>
+
+                                                        {isActive ? (
+                                                            <p className="text-[12px] text-slate-600 leading-relaxed mt-1.5 animate-in fade-in duration-300">
+                                                                {pillar.activeDesc}
+                                                            </p>
+                                                        ) : (
+                                                            <p className="text-[11.5px] text-slate-500 truncate mt-0.5">
+                                                                {pillar.shortSub}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Animated Progress Bar on Active Box */}
+                                                {isActive && (
+                                                    <div className="mt-3 h-[3px] w-full rounded-full bg-teal-200/70 overflow-hidden">
+                                                        <div
+                                                            key={`bar-${pillar.id}`}
+                                                            className={`h-full w-full bg-[#0F766E] rounded-full ml-hero-progress-bar ${
+                                                                isPillarPaused || isPillarHovered
+                                                                    ? 'ml-hero-progress-paused'
+                                                                    : ''
+                                                            }`}
+                                                        />
+                                                    </div>
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
                         </div>
                     </div>
