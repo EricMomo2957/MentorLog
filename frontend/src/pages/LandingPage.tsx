@@ -547,30 +547,30 @@ const LandingPage = () => {
                                 fetchPriority={idx === 0 ? 'high' : 'auto'}
                                 loading={idx === 0 ? 'eager' : 'lazy'}
                                 decoding="async"
-                                className={`absolute inset-0 w-full h-full object-cover object-right md:object-[76%_32%] transition-all duration-[1100ms] ease-in-out ${
+                                className={`absolute inset-0 w-full h-full object-cover object-right md:object-[76%_30%] transition-all duration-[1100ms] ease-in-out ${
                                     isCurrentBg
                                         ? isDark
-                                            ? 'opacity-[0.16] scale-100 grayscale-[46%] blur-[0.6px] brightness-75'
-                                            : 'opacity-[0.25] scale-100 grayscale-[35%] blur-[0.5px] contrast-[0.94]'
-                                        : 'opacity-0 scale-[1.04] grayscale-[50%] blur-[1.2px]'
+                                            ? 'opacity-[0.34] scale-100 grayscale-[22%] brightness-90'
+                                            : 'opacity-[0.52] scale-100 grayscale-[15%] contrast-[1.02]'
+                                        : 'opacity-0 scale-[1.04] grayscale-[35%]'
                                 }`}
                             />
                         );
                     })}
-                    {/* Left-to-Right Editorial Atmospheric Wash so Copy Stays Ultra-Crisp */}
+                    {/* Left-to-Right Editorial Atmospheric Wash: Crisp Copy on Left, Clear-Yet-Soft Scene on Center-Right */}
                     <div
                         className={`absolute inset-0 transition-colors duration-500 ${
                             isDark
-                                ? 'bg-linear-to-r from-[#0B1220] via-[#0B1220]/90 to-[#0B1220]/42'
-                                : 'bg-linear-to-r from-[#F9FBFB] via-[#F9FBFB]/88 to-white/24'
+                                ? 'bg-linear-to-r from-[#0B1220] from-15% via-[#0B1220]/75 via-42% to-[#0B1220]/18'
+                                : 'bg-linear-to-r from-[#F9FBFB] from-15% via-[#F9FBFB]/72 via-42% to-white/10'
                         }`}
                     />
                     {/* Soft Bottom Horizon Blend */}
                     <div
-                        className={`absolute inset-x-0 bottom-0 h-28 ${
+                        className={`absolute inset-x-0 bottom-0 h-16 ${
                             isDark
-                                ? 'bg-linear-to-t from-[#0B1220] to-transparent'
-                                : 'bg-linear-to-t from-white/95 to-transparent'
+                                ? 'bg-linear-to-t from-[#0B1220]/90 to-transparent'
+                                : 'bg-linear-to-t from-white/85 to-transparent'
                         }`}
                     />
                 </div>
