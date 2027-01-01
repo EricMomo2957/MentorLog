@@ -793,6 +793,47 @@ html.dark .ml-card-interactive:hover {
   border-color: rgba(45, 212, 191, 0.32) !important;
 }
 
+/* Editorial fine-grain textured hero canvas (Light & Dark Mode) */
+.ml-editorial-hero {
+  background-color: #e6eded;
+  background-image:
+    radial-gradient(circle at 82% 24%, rgba(15, 118, 110, 0.08), transparent 45%),
+    radial-gradient(circle at 12% 80%, rgba(15, 118, 110, 0.05), transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E");
+}
+
+html.dark .ml-editorial-hero {
+  background-color: #0e1726 !important;
+  background-image:
+    radial-gradient(circle at 82% 24%, rgba(20, 184, 166, 0.14), transparent 45%),
+    radial-gradient(circle at 12% 80%, rgba(15, 118, 110, 0.1), transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+}
+
+.ml-editorial-chip {
+  background-color: rgba(210, 227, 226, 0.78);
+  color: #134e4a;
+  border: 1px solid rgba(15, 118, 110, 0.14);
+}
+
+html.dark .ml-editorial-chip {
+  background-color: rgba(20, 184, 166, 0.14) !important;
+  color: #99f6e4 !important;
+  border-color: rgba(45, 212, 191, 0.25) !important;
+}
+
+.ml-editorial-pill {
+  background-color: #e6f2f1;
+  color: #0f766e;
+  border: 1px solid rgba(15, 118, 110, 0.12);
+}
+
+html.dark .ml-editorial-pill {
+  background-color: rgba(20, 184, 166, 0.14) !important;
+  color: #5eead4 !important;
+  border-color: rgba(45, 212, 191, 0.25) !important;
+}
+
 /* Accessible skip-to-main-content shortcut for keyboard users */
 .skip-link {
   position: fixed;
