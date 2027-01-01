@@ -834,6 +834,71 @@ html.dark .ml-editorial-pill {
   border-color: rgba(45, 212, 191, 0.25) !important;
 }
 
+/* Interactive Hero 3D Isometric Stack & Right-Card Transition Animations */
+@keyframes mlHeroProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mlHeroWordSwap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mlHeroFloatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.ml-hero-progress-bar {
+  transform-origin: left center;
+  animation: mlHeroProgressFill 4.5s linear forwards;
+}
+
+.ml-hero-progress-paused {
+  animation-play-state: paused !important;
+}
+
+.ml-hero-word-swap {
+  display: inline-block;
+  animation: mlHeroWordSwap 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ml-iso-float {
+  animation: mlHeroFloatSlow 5.5s ease-in-out infinite;
+}
+
+.ml-iso-plate {
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 420ms ease,
+              background-color 360ms ease,
+              border-color 360ms ease,
+              opacity 360ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-hero-progress-bar,
+  .ml-hero-word-swap,
+  .ml-iso-float {
+    animation: none !important;
+  }
+}
+
 /* Accessible skip-to-main-content shortcut for keyboard users */
 .skip-link {
   position: fixed;
