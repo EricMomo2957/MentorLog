@@ -3,7 +3,6 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import logoPhoto from '../../assets/mentorlogOption.png';
 import api from '../../services/api';
 import { NotificationDropdown } from '../../components/NotificationDropdown';
-import Footer from '../../components/Footer';
 import {
     LayoutDashboard, CheckSquare, Calendar, MessageSquare,
     Inbox, Megaphone, User, HelpCircle, FileText, Settings, LogOut, Search, AlertTriangle,
@@ -678,9 +677,6 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                         </button>
                     </div>
                 </nav>
-
-                {/* FOOTER */}
-                <Footer />
             </div>
 
             {/* --- QUICK JUMP COMMAND MODAL --- */}
