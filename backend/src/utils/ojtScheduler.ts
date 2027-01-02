@@ -2,6 +2,7 @@ import db from '../config/db';
 import { createNotification } from '../controllers/notificationController';
 import { sendNotificationEmail } from './mailer';
 import { getAuthoritativeSystemSettings } from './systemSettings';
+import { parseStudentPreferences } from './studentPreferences';
 
 let lastFridayReminderYmd = '';
 let lastShiftEndReminderYmd = '';
@@ -36,7 +37,7 @@ const getManilaNow = () => {
 const runFridayJournalReminder = async (todayYmd: string) => {
     try {
         const [interns]: any = await db.execute(
-            `SELECT id, full_name, email FROM users
+            `SELECT id, full_name, email, student_preferences FROM users
              WHERE role = 'student'
                AND COALESCE(is_active, TRUE) = TRUE
                AND COALESCE(is_archived, FALSE) = FALSE`
@@ -50,7 +51,11 @@ const runFridayJournalReminder = async (todayYmd: string) => {
         );
         const submittedSet = new Set<number>((submittedRows || []).map((r: any) => Number(r.student_id)));
 
-        const pendingInterns = interns.filter((s: any) => !submittedSet.has(Number(s.id)));
+        const pendingInterns = interns.filter(
+            (s: any) =>
+                !submittedSet.has(Number(s.id)) &&
+                parseStudentPreferences(s.student_preferences).shiftReminders
+        );
         for (const stu of pendingInterns) {
             await createNotification(
                 stu.id,
@@ -84,7 +89,7 @@ const runFridayJournalReminder = async (todayYmd: string) => {
 const runShiftEndReminder = async (todayYmd: string) => {
     try {
         const [openShifts]: any = await db.execute(
-            `SELECT a.user_id, u.full_name
+            `SELECT a.user_id, u.full_name, u.student_preferences
              FROM attendance a
              JOIN users u ON u.id = a.user_id
              WHERE a.date = ? AND a.clock_out IS NULL AND COALESCE(u.is_archived, FALSE) = FALSE`,
@@ -92,7 +97,12 @@ const runShiftEndReminder = async (todayYmd: string) => {
         );
         if (!openShifts || openShifts.length === 0) return;
 
-        for (const row of openShifts) {
+        const optedInShifts = openShifts.filter(
+            (row: any) => parseStudentPreferences(row.student_preferences).shiftReminders
+        );
+        if (optedInShifts.length === 0) return;
+
+        for (const row of optedInShifts) {
             await createNotification(
                 row.user_id,
                 'Remember to End Your Shift',
@@ -100,7 +110,7 @@ const runShiftEndReminder = async (todayYmd: string) => {
                 'warning'
             );
         }
-        console.log(`⏰ [OJT Scheduler] Sent 5:05 PM shift-end reminder to ${openShifts.length} active intern(s) (${todayYmd}).`);
+        console.log(`⏰ [OJT Scheduler] Sent 5:05 PM shift-end reminder to ${optedInShifts.length} active intern(s) (${todayYmd}).`);
     } catch (err) {
         console.warn('[OJT Scheduler] Shift-end reminder notice:', err);
     }
