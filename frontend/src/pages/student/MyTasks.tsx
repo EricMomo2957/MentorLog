@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../services/api';
+import { playPortalChime } from '../../utils/soundEffects';
 import { 
     CheckCircle2, Clock, AlertCircle, Download, 
     ChevronDown, Calendar, RefreshCw, FileText, Paperclip,
@@ -101,6 +102,7 @@ const MyTasks = () => {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
 
+            playPortalChime('success');
             setIsDeliverableModalOpen(false);
             fetchTasks();
         } catch (error) {
