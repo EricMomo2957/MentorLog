@@ -5,8 +5,9 @@ import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import { logAction } from '../utils/logger';
 import { sendOTPEmail } from '../utils/mailer';
-import { notifyAdmins } from './notificationController';
+import { createNotification, notifyAdmins } from './notificationController';
 import { getAuthoritativeSystemSettings, resolveRequiredHoursForCourse } from '../utils/systemSettings';
+import { parseStudentPreferences, sanitizeStudentPreferences } from '../utils/studentPreferences';
 
 dotenv.config();
 
@@ -70,6 +71,25 @@ export const login = async (req: Request, res: Response) => {
 
         await logAction(user.id, 'LOGIN', 'Authentication', `${user.full_name} (${user.role}) logged in`);
 
+        const parsedPrefs = parseStudentPreferences(user.student_preferences);
+        if (parsedPrefs.notifyDeviceLogin) {
+            const rawUa = String(req.headers['user-agent'] || 'Web Browser');
+            const deviceHint = /mobile|android|iphone|ipad/i.test(rawUa) ? 'Mobile Device' : 'Desktop Browser';
+            const loginStamp = new Date().toLocaleString('en-US', {
+                timeZone: 'Asia/Manila',
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+            });
+            createNotification(
+                user.id,
+                'New Sign-In Detected',
+                `Your MentorLog account signed in via ${deviceHint} on ${loginStamp} (PH Time). If this wasn't you, update your password in Settings immediately.`,
+                'info'
+            ).catch(() => {});
+        }
+
         res.status(200).json({ 
             success: true,
             token, 
@@ -78,7 +98,8 @@ export const login = async (req: Request, res: Response) => {
                 role: user.role, 
                 name: user.full_name,
                 full_name: user.full_name,
-                profile_pic: user.profile_pic || null
+                profile_pic: user.profile_pic || null,
+                student_preferences: parsedPrefs
             } 
         });
 
@@ -730,6 +751,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
 
         const user = rows[0];
         delete user.password;
+        user.student_preferences = parseStudentPreferences(user.student_preferences);
         res.status(200).json({
             success: true,
             user,
@@ -771,6 +793,7 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
         emergency_contact_relationship,
         emergency_contact_phone,
         emergency_contact_address,
+        student_preferences,
         current_password, 
         new_password 
     } = req.body;
@@ -785,19 +808,30 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
             profilePicUrl = `/uploads/profiles/${req.file.filename}`;
         }
 
-        if (new_password) {
-            if (current_password) {
-                const [rows]: any = await pool.query('SELECT password FROM users WHERE id = ?', [userId]);
-                if (rows.length > 0) {
-                    const isMatch = await bcrypt.compare(current_password, rows[0].password);
-                    if (!isMatch) {
-                        return res.status(400).json({ success: false, message: 'Incorrect current password.' });
-                    }
-                }
+        if (new_password !== undefined && String(new_password).trim() !== '') {
+            const trimmedNew = String(new_password).trim();
+            if (trimmedNew.length < 6) {
+                return res.status(400).json({ success: false, message: 'New password must be at least 6 characters long.' });
             }
-            const hashedPassword = await bcrypt.hash(new_password, 10);
+            if (!current_password || String(current_password).trim() === '') {
+                return res.status(400).json({ success: false, message: 'Current password is required to set a new password.' });
+            }
+            const [rows]: any = await pool.query('SELECT password FROM users WHERE id = ?', [userId]);
+            if (!rows || rows.length === 0) {
+                return res.status(404).json({ success: false, message: 'User not found.' });
+            }
+            const isMatch = await bcrypt.compare(String(current_password), rows[0].password);
+            if (!isMatch) {
+                return res.status(400).json({ success: false, message: 'Incorrect current password.' });
+            }
+            const hashedPassword = await bcrypt.hash(trimmedNew, 10);
             await pool.query('UPDATE users SET password = ? WHERE id = ?', [hashedPassword, userId]);
         }
+
+        const serializedPreferences =
+            student_preferences !== undefined
+                ? JSON.stringify(sanitizeStudentPreferences(student_preferences))
+                : null;
 
         let computedFullName = full_name;
         if (!computedFullName && (first_name || last_name)) {
@@ -833,7 +867,8 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
                  emergency_contact_relationship = COALESCE(?, emergency_contact_relationship),
                  emergency_contact_phone = COALESCE(?, emergency_contact_phone),
                  emergency_contact_address = COALESCE(?, emergency_contact_address),
-                 profile_pic = COALESCE(?, profile_pic)
+                 profile_pic = COALESCE(?, profile_pic),
+                 student_preferences = COALESCE(?, student_preferences)
              WHERE id = ?`,
             [
                 computedFullName !== undefined ? computedFullName : null, 
@@ -864,6 +899,7 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
                 emergency_contact_phone !== undefined ? emergency_contact_phone : null,
                 emergency_contact_address !== undefined ? emergency_contact_address : null,
                 profilePicUrl !== undefined ? profilePicUrl : null, 
+                serializedPreferences,
                 userId
             ]
         );
