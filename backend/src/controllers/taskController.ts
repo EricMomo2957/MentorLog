@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import pool from '../config/db';
 import { logAction } from '../utils/logger';
 import { createNotification, notifyAdmins } from './notificationController';
+import { parseStudentPreferences } from '../utils/studentPreferences';
+import { sendNotificationEmail } from '../utils/mailer';
 import fs from 'fs';
 import path from 'path';
 
@@ -237,12 +239,32 @@ export const assignTask = async (req: AuthRequest, res: Response) => {
             [targetUserId, title || 'New Assignment', task_description || '', due_date || new Date(), attachmentUrl, attachmentName, normalizedRecurrence]
         );
 
-        await createNotification(
-            targetUserId, 
-            normalizedRecurrence !== 'none' ? `New ${normalizedRecurrence === 'daily' ? 'Daily' : 'Weekly'} Routine Task` : "New OJT Task Assigned", 
-            `You have been assigned a new ${normalizedRecurrence !== 'none' ? `${normalizedRecurrence} routine ` : ''}task: "${title || 'New Assignment'}".`, 
-            'info'
+        const [targetRows]: any = await pool.query(
+            'SELECT full_name, email, student_preferences FROM users WHERE id = ? LIMIT 1',
+            [targetUserId]
         );
+        const targetStudent = targetRows?.[0];
+        const studentPrefs = parseStudentPreferences(targetStudent?.student_preferences);
+
+        if (studentPrefs.emailAlertsTask) {
+            const notifTitle =
+                normalizedRecurrence !== 'none'
+                    ? `New ${normalizedRecurrence === 'daily' ? 'Daily' : 'Weekly'} Routine Task`
+                    : 'New OJT Task Assigned';
+            const notifBody = `You have been assigned a new ${normalizedRecurrence !== 'none' ? `${normalizedRecurrence} routine ` : ''}task: "${title || 'New Assignment'}".`;
+
+            await createNotification(targetUserId, notifTitle, notifBody, 'info');
+
+            if (targetStudent?.email) {
+                sendNotificationEmail({
+                    to: targetStudent.email,
+                    recipientName: targetStudent.full_name || 'Student Intern',
+                    subject: `MentorLog: ${notifTitle}`,
+                    heading: notifTitle,
+                    bodyHtml: `<p>${notifBody}</p>${task_description ? `<p style="color:#475569">${String(task_description).slice(0, 320)}</p>` : ''}`,
+                }).catch(() => {});
+            }
+        }
 
         await logAction(req.user?.id || null, 'CREATE', 'Task Directives', `Assigned ${normalizedRecurrence !== 'none' ? `${normalizedRecurrence} routine ` : ''}task "${title || 'New Assignment'}" to student ID #${targetUserId}`);
 
