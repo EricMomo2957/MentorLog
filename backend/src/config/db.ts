@@ -201,6 +201,7 @@ export const runSchemaMigrations = async (): Promise<void> => {
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS ojt_batch VARCHAR(100) DEFAULT '2nd Sem AY 2025-2026';
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT FALSE;
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS assigned_course VARCHAR(255) DEFAULT NULL;
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS student_preferences TEXT DEFAULT NULL;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS feedback TEXT DEFAULT NULL;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT NULL;
                 ALTER TABLE document_submissions ADD COLUMN IF NOT EXISTS original_name VARCHAR(255) DEFAULT NULL;
@@ -363,6 +364,7 @@ export const runSchemaMigrations = async (): Promise<void> => {
             await safeAdd('users', 'emergency_contact_address TEXT DEFAULT NULL');
             await safeAdd('users', 'ojt_batch VARCHAR(100) DEFAULT "2nd Sem AY 2025-2026"');
             await safeAdd('users', 'is_archived TINYINT(1) DEFAULT 0');
+            await safeAdd('users', 'student_preferences TEXT DEFAULT NULL');
             await safeAdd('document_submissions', 'feedback TEXT DEFAULT NULL');
             await safeAdd('document_submissions', 'notes TEXT DEFAULT NULL');
             await safeAdd('document_submissions', 'original_name VARCHAR(255) DEFAULT NULL');
