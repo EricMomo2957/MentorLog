@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
+import { getAdminSettings, syncAdminSettingsFromServer } from '../admin/AdminSettings';
+import { playPortalChime } from '../../utils/soundEffects';
 import {
     User,
     Lock,
@@ -18,7 +20,9 @@ import {
     Phone,
     Mail,
     BookOpen,
-    Hash
+    Hash,
+    Eye,
+    EyeOff
 } from 'lucide-react';
 
 export interface StudentSettingsState {
@@ -141,6 +145,16 @@ const CATEGORIES: CategoryTab[] = [
     }
 ];
 
+const extractPreferences = (s: StudentSettingsState) => ({
+    notifyDeviceLogin: s.notifyDeviceLogin,
+    emailAlertsTask: s.emailAlertsTask,
+    emailAlertsAnnouncement: s.emailAlertsAnnouncement,
+    shiftReminders: s.shiftReminders,
+    autoSaveDrafts: s.autoSaveDrafts,
+    compactDashboard: s.compactDashboard,
+    soundEffects: s.soundEffects,
+});
+
 const StudentSettings: React.FC = () => {
     const [settings, setSettings] = useState<StudentSettingsState>(getStudentSettings);
     const [savedSettings, setSavedSettings] = useState<StudentSettingsState>(settings);
@@ -149,16 +163,47 @@ const StudentSettings: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'info' | 'error' } | null>(null);
     const [showResetModal, setShowResetModal] = useState(false);
+    const [showPasswords, setShowPasswords] = useState({ current: false, next: false, confirm: false });
+    const [adminTimeoutPolicy, setAdminTimeoutPolicy] = useState(() => {
+        const adm = getAdminSettings();
+        return { enabled: adm.autoLogout, hours: Math.max(1, Number(adm.inactivityTimeoutHours) || 12) };
+    });
 
     const isDirty = JSON.stringify(settings) !== JSON.stringify(savedSettings);
+
+    const normalizedSearch = searchQuery.trim().toLowerCase();
+    const matchesSearch = (keywords: string) =>
+        !normalizedSearch || keywords.toLowerCase().includes(normalizedSearch);
+
+    const showProfileSection = normalizedSearch
+        ? matchesSearch('profile identity full name email address phone student id course degree program year level batch academic')
+        : activeTab === 'profile';
+    const showSecuritySection = normalizedSearch
+        ? matchesSearch('security credentials password update current new confirm session protection new login alert device timeout')
+        : activeTab === 'security';
+    const showNotificationsSection = normalizedSearch
+        ? matchesSearch('alerts notifications email task assignment admin announcement shift attendance reminders')
+        : activeTab === 'notifications';
+    const showPreferencesSection = normalizedSearch
+        ? matchesSearch('portal preferences experience ui auto-save submission drafts high-density compact view dashboard audio feedback chimes sound')
+        : activeTab === 'preferences';
+    const hasSearchResults =
+        showProfileSection || showSecuritySection || showNotificationsSection || showPreferencesSection;
 
     const showToast = (text: string, type: 'success' | 'info' | 'error' = 'success') => {
         setToastMessage({ text, type });
         setTimeout(() => setToastMessage(null), 3500);
     };
 
-    // Fetch user profile from backend on load
+    // Fetch user profile + server-persisted preferences on load
     useEffect(() => {
+        syncAdminSettingsFromServer().then((adm) => {
+            setAdminTimeoutPolicy({
+                enabled: adm.autoLogout,
+                hours: Math.max(1, Number(adm.inactivityTimeoutHours) || 12),
+            });
+        });
+
         const fetchUserData = async () => {
             try {
                 const res = await api.get('/auth/profile');
@@ -166,18 +211,26 @@ const StudentSettings: React.FC = () => {
                 const userData = data.user || data;
 
                 if (userData) {
+                    const serverPrefs =
+                        userData.student_preferences && typeof userData.student_preferences === 'object'
+                            ? userData.student_preferences
+                            : {};
+
                     const loadedProfile: Partial<StudentSettingsState> = {
                         full_name: userData.full_name || '',
                         email: userData.email || '',
                         phone: userData.phone || '',
                         student_id: userData.student_id || '',
                         course: userData.course || '',
-                        year_level: userData.year_level || ''
+                        year_level: userData.year_level || '',
+                        ...serverPrefs,
                     };
 
                     setSettings(prev => {
                         const merged = { ...prev, ...loadedProfile };
                         setSavedSettings(merged);
+                        localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(merged));
+                        window.dispatchEvent(new CustomEvent('student_settings_updated', { detail: merged }));
                         return merged;
                     });
                 }
@@ -192,6 +245,10 @@ const StudentSettings: React.FC = () => {
         if (e) e.preventDefault();
 
         if (settings.newPassword) {
+            if (settings.newPassword.trim().length < 6) {
+                showToast('New password must be at least 6 characters long.', 'error');
+                return;
+            }
             if (!settings.currentPassword) {
                 showToast('Please enter your current password to set a new password.', 'error');
                 return;
@@ -211,6 +268,7 @@ const StudentSettings: React.FC = () => {
                 student_id: settings.student_id,
                 course: settings.course,
                 year_level: settings.year_level,
+                student_preferences: extractPreferences(settings),
                 current_password: settings.currentPassword || undefined,
                 new_password: settings.newPassword || undefined,
             });
@@ -231,7 +289,8 @@ const StudentSettings: React.FC = () => {
                 window.dispatchEvent(new Event('profileUpdated'));
                 window.dispatchEvent(new CustomEvent('student_settings_updated', { detail: cleanSettings }));
 
-                showToast('Student settings and profile updated successfully!');
+                playPortalChime('success');
+                showToast('Student settings and profile saved to your account!');
             } else {
                 showToast(response.data?.message || 'Failed to update profile.', 'error');
             }
@@ -242,21 +301,62 @@ const StudentSettings: React.FC = () => {
         }
     };
 
-    const handleReset = () => {
-        setSettings(DEFAULT_STUDENT_SETTINGS);
-        setSavedSettings(DEFAULT_STUDENT_SETTINGS);
-        localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(DEFAULT_STUDENT_SETTINGS));
-        window.dispatchEvent(new CustomEvent('student_settings_updated', { detail: DEFAULT_STUDENT_SETTINGS }));
+    const handleReset = async () => {
+        // Preserve loaded profile identity; reset ONLY preference toggles to defaults
+        const resetState: StudentSettingsState = {
+            ...settings,
+            notifyDeviceLogin: DEFAULT_STUDENT_SETTINGS.notifyDeviceLogin,
+            emailAlertsTask: DEFAULT_STUDENT_SETTINGS.emailAlertsTask,
+            emailAlertsAnnouncement: DEFAULT_STUDENT_SETTINGS.emailAlertsAnnouncement,
+            shiftReminders: DEFAULT_STUDENT_SETTINGS.shiftReminders,
+            autoSaveDrafts: DEFAULT_STUDENT_SETTINGS.autoSaveDrafts,
+            compactDashboard: DEFAULT_STUDENT_SETTINGS.compactDashboard,
+            soundEffects: DEFAULT_STUDENT_SETTINGS.soundEffects,
+            currentPassword: '',
+            newPassword: '',
+            confirmPassword: '',
+        };
+        setSettings(resetState);
+        setSavedSettings(resetState);
+        localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(resetState));
+        window.dispatchEvent(new CustomEvent('student_settings_updated', { detail: resetState }));
         setShowResetModal(false);
-        showToast('Reset all preferences to system defaults.', 'info');
+
+        try {
+            await api.put('/auth/profile', {
+                student_preferences: extractPreferences(resetState),
+            });
+            showToast('Reset preferences to defaults while keeping your profile intact.', 'info');
+        } catch {
+            showToast('Preferences reset locally; click Save Settings when back online.', 'info');
+        }
     };
 
-    const handleToggle = (key: keyof StudentSettingsState) => {
-        const updated = { ...settings, [key]: !settings[key] };
+    const handleToggle = async (key: keyof StudentSettingsState) => {
+        const nextVal = !settings[key];
+        const updated = { ...settings, [key]: nextVal };
         setSettings(updated);
+        setSavedSettings((prev) => ({ ...prev, [key]: nextVal }));
         localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(updated));
         window.dispatchEvent(new CustomEvent('student_settings_updated', { detail: updated }));
-        showToast('Preference updated.', 'info');
+
+        if (key === 'soundEffects' && nextVal) {
+            playPortalChime('success', true);
+        }
+        if (key === 'autoSaveDrafts' && !nextVal) {
+            localStorage.removeItem('mentorlog_draft_submission');
+            localStorage.removeItem('mentorlog_draft_request');
+            localStorage.removeItem('mentorlog_draft_journal');
+        }
+
+        try {
+            await api.put('/auth/profile', {
+                student_preferences: extractPreferences(updated),
+            });
+            showToast('Preference saved to your account.', 'info');
+        } catch {
+            showToast('Saved locally — will sync when server reconnects.', 'info');
+        }
     };
 
     // Switch Control Component matching AdminSettings
@@ -450,9 +550,23 @@ const StudentSettings: React.FC = () => {
 
             {/* Main Section Content - Distinct Themed Grid Boxes */}
             <div className="space-y-6">
-                
+                {!hasSearchResults && (
+                    <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center space-y-2.5 shadow-xs">
+                        <Search className="w-7 h-7 text-slate-300 mx-auto" />
+                        <p className="text-sm font-bold text-slate-800">No settings matched &ldquo;{searchQuery}&rdquo;</p>
+                        <p className="text-xs text-slate-500">Try searching for password, alerts, compact view, drafts, or chimes.</p>
+                        <button
+                            type="button"
+                            onClick={() => setSearchQuery('')}
+                            className="mt-1 px-4 py-1.5 rounded-full bg-[#0F766E] hover:bg-[#134E4A] text-white text-xs font-semibold cursor-pointer transition-colors"
+                        >
+                            Clear Search
+                        </button>
+                    </div>
+                )}
+
                 {/* 1. PROFILE & IDENTITY */}
-                {(activeTab === 'profile' || searchQuery) && (
+                {showProfileSection && (
                     <div className="bg-white border border-slate-200/90 border-l-4 border-l-indigo-600 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                             <div className="p-2.5 rounded-xl bg-indigo-600 text-white shadow-xs">
@@ -567,7 +681,7 @@ const StudentSettings: React.FC = () => {
                 )}
 
                 {/* 2. SECURITY & CREDENTIALS */}
-                {(activeTab === 'security' || searchQuery) && (
+                {showSecuritySection && (
                     <div className="bg-white border border-slate-200/90 border-l-4 border-l-emerald-600 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                             <div className="p-2.5 rounded-xl bg-emerald-600 text-white shadow-xs">
@@ -597,35 +711,65 @@ const StudentSettings: React.FC = () => {
 
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-bold text-slate-700">Current Password</label>
-                                    <input
-                                        type="password"
-                                        value={settings.currentPassword || ''}
-                                        onChange={(e) => setSettings({ ...settings, currentPassword: e.target.value })}
-                                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
-                                        placeholder="••••••••"
-                                    />
+                                    <div className="relative">
+                                        <input
+                                            type={showPasswords.current ? 'text' : 'password'}
+                                            value={settings.currentPassword || ''}
+                                            onChange={(e) => setSettings({ ...settings, currentPassword: e.target.value })}
+                                            className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-3.5 pr-9 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
+                                            placeholder="••••••••"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPasswords((p) => ({ ...p, current: !p.current }))}
+                                            aria-label={showPasswords.current ? 'Hide current password' : 'Show current password'}
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                        >
+                                            {showPasswords.current ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold text-slate-700">New Password</label>
-                                    <input
-                                        type="password"
-                                        value={settings.newPassword || ''}
-                                        onChange={(e) => setSettings({ ...settings, newPassword: e.target.value })}
-                                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
-                                        placeholder="••••••••"
-                                    />
+                                    <label className="text-[11px] font-bold text-slate-700">New Password (min. 6 characters)</label>
+                                    <div className="relative">
+                                        <input
+                                            type={showPasswords.next ? 'text' : 'password'}
+                                            value={settings.newPassword || ''}
+                                            onChange={(e) => setSettings({ ...settings, newPassword: e.target.value })}
+                                            className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-3.5 pr-9 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
+                                            placeholder="••••••••"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPasswords((p) => ({ ...p, next: !p.next }))}
+                                            aria-label={showPasswords.next ? 'Hide new password' : 'Show new password'}
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                        >
+                                            {showPasswords.next ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-bold text-slate-700">Confirm New Password</label>
-                                    <input
-                                        type="password"
-                                        value={settings.confirmPassword || ''}
-                                        onChange={(e) => setSettings({ ...settings, confirmPassword: e.target.value })}
-                                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
-                                        placeholder="••••••••"
-                                    />
+                                    <div className="relative">
+                                        <input
+                                            type={showPasswords.confirm ? 'text' : 'password'}
+                                            value={settings.confirmPassword || ''}
+                                            onChange={(e) => setSettings({ ...settings, confirmPassword: e.target.value })}
+                                            className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-3.5 pr-9 py-2 text-xs text-slate-800 focus:bg-white focus:border-emerald-600 outline-none transition-all"
+                                            placeholder="••••••••"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPasswords((p) => ({ ...p, confirm: !p.confirm }))}
+                                            aria-label={showPasswords.confirm ? 'Hide confirmation password' : 'Show confirmation password'}
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                        >
+                                            {showPasswords.confirm ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -651,7 +795,9 @@ const StudentSettings: React.FC = () => {
                                         Session Security Timeout
                                     </p>
                                     <p className="text-[11px] text-emerald-700">
-                                        Inactive portal sessions automatically terminate after 12 hours for account protection.
+                                        {adminTimeoutPolicy.enabled
+                                            ? `Inactive portal sessions automatically terminate after ${adminTimeoutPolicy.hours} hour${adminTimeoutPolicy.hours === 1 ? '' : 's'} (per administrator security policy).`
+                                            : 'Automatic inactivity logout is currently disabled by your administrator.'}
                                     </p>
                                 </div>
                             </div>
@@ -660,7 +806,7 @@ const StudentSettings: React.FC = () => {
                 )}
 
                 {/* 3. ALERTS & NOTIFICATIONS */}
-                {(activeTab === 'notifications' || searchQuery) && (
+                {showNotificationsSection && (
                     <div className="bg-white border border-slate-200/90 border-l-4 border-l-purple-600 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                             <div className="p-2.5 rounded-xl bg-purple-600 text-white shadow-xs">
@@ -704,7 +850,7 @@ const StudentSettings: React.FC = () => {
                 )}
 
                 {/* 4. PORTAL PREFERENCES */}
-                {(activeTab === 'preferences' || searchQuery) && (
+                {showPreferencesSection && (
                     <div className="bg-white border border-slate-200/90 border-l-4 border-l-amber-500 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                             <div className="p-2.5 rounded-xl bg-amber-500 text-white shadow-xs">
