@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { getAdminSettings } from '../admin/AdminSettings';
+import { getStudentSettings } from './StudentSettings';
+import { playPortalChime } from '../../utils/soundEffects';
 import { 
     UploadCloud, FileText, ShieldCheck, 
     X, CheckCircle2, AlertTriangle, 
@@ -34,11 +36,41 @@ const CHECKLIST_REQUIREMENTS = [
     { type: 'Other Clearance', label: 'Barangay / Police Clearance (Optional)', required: false, desc: 'Additional host company onboarding clearances' }
 ];
 
+const SUBMISSION_DRAFT_KEY = 'mentorlog_draft_submission';
+
 const StudentSubmission = () => {
     const [file, setFile] = useState<File | null>(null);
-    const [docType, setDocType] = useState("Endorsement Letter");
-    const [notes, setNotes] = useState("");
+    const [docType, setDocType] = useState(() => {
+        if (!getStudentSettings().autoSaveDrafts) return "Endorsement Letter";
+        try {
+            const saved = JSON.parse(localStorage.getItem(SUBMISSION_DRAFT_KEY) || '{}');
+            return saved.docType || "Endorsement Letter";
+        } catch {
+            return "Endorsement Letter";
+        }
+    });
+    const [notes, setNotes] = useState(() => {
+        if (!getStudentSettings().autoSaveDrafts) return "";
+        try {
+            const saved = JSON.parse(localStorage.getItem(SUBMISSION_DRAFT_KEY) || '{}');
+            return saved.notes || "";
+        } catch {
+            return "";
+        }
+    });
     const [status, setStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');
+
+    useEffect(() => {
+        if (!getStudentSettings().autoSaveDrafts) {
+            localStorage.removeItem(SUBMISSION_DRAFT_KEY);
+            return;
+        }
+        if (notes.trim() || docType !== "Endorsement Letter") {
+            localStorage.setItem(SUBMISSION_DRAFT_KEY, JSON.stringify({ docType, notes }));
+        } else {
+            localStorage.removeItem(SUBMISSION_DRAFT_KEY);
+        }
+    }, [docType, notes]);
     const [mySubmissions, setMySubmissions] = useState<SubmissionItem[]>([]);
     const [loadingSubmissions, setLoadingSubmissions] = useState(true);
     const [previewSubmission, setPreviewSubmission] = useState<SubmissionItem | null>(null);
@@ -109,6 +141,8 @@ const StudentSubmission = () => {
 
             if (res.data?.success || res.status === 200 || res.status === 201) {
                 setStatus('success');
+                playPortalChime('success');
+                localStorage.removeItem(SUBMISSION_DRAFT_KEY);
                 setToast({ message: `"${docType}" uploaded to Document Vault successfully!`, type: 'success' });
                 setFile(null);
                 setNotes("");
