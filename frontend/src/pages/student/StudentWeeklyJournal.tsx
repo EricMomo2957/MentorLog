@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
+import { getStudentSettings } from './StudentSettings';
+import { playPortalChime } from '../../utils/soundEffects';
 import { 
     BookOpen, Calendar, Clock, CheckCircle2, AlertCircle, 
     Star, Send, RefreshCw, FileText, ChevronRight, Award, MessageSquare, AlertTriangle, Printer, Sparkles
@@ -31,7 +33,20 @@ interface JournalEntry {
     reviewed_at: string | null;
 }
 
+const JOURNAL_DRAFT_KEY = 'mentorlog_draft_journal';
+
+const readJournalDraft = () => {
+    if (!getStudentSettings().autoSaveDrafts) return null;
+    try {
+        const raw = localStorage.getItem(JOURNAL_DRAFT_KEY);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+};
+
 const StudentWeeklyJournal = () => {
+    const initialDraft = readJournalDraft();
     const [journals, setJournals] = useState<JournalEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -52,10 +67,25 @@ const StudentWeeklyJournal = () => {
         return new Date(d.setDate(diff)).toISOString().split('T')[0];
     });
     const [hoursRendered, setHoursRendered] = useState<number>(40);
-    const [tasksCompleted, setTasksCompleted] = useState<string>('');
-    const [skillsAcquired, setSkillsAcquired] = useState<string>('');
-    const [challengesSolutions, setChallengesSolutions] = useState<string>('');
-    const [planNextWeek, setPlanNextWeek] = useState<string>('');
+    const [tasksCompleted, setTasksCompleted] = useState<string>(initialDraft?.tasksCompleted || '');
+    const [skillsAcquired, setSkillsAcquired] = useState<string>(initialDraft?.skillsAcquired || '');
+    const [challengesSolutions, setChallengesSolutions] = useState<string>(initialDraft?.challengesSolutions || '');
+    const [planNextWeek, setPlanNextWeek] = useState<string>(initialDraft?.planNextWeek || '');
+
+    useEffect(() => {
+        if (!getStudentSettings().autoSaveDrafts) {
+            localStorage.removeItem(JOURNAL_DRAFT_KEY);
+            return;
+        }
+        if (tasksCompleted.trim() || skillsAcquired.trim() || challengesSolutions.trim() || planNextWeek.trim()) {
+            localStorage.setItem(
+                JOURNAL_DRAFT_KEY,
+                JSON.stringify({ tasksCompleted, skillsAcquired, challengesSolutions, planNextWeek })
+            );
+        } else {
+            localStorage.removeItem(JOURNAL_DRAFT_KEY);
+        }
+    }, [tasksCompleted, skillsAcquired, challengesSolutions, planNextWeek]);
     const [statusFilter, setStatusFilter] = useState<'All' | 'Submitted' | 'Approved' | 'Needs Revision'>('All');
     const [dailyNotes, setDailyNotes] = useState<DailyNoteItem[]>([]);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null);
@@ -152,6 +182,7 @@ const StudentWeeklyJournal = () => {
     };
 
     const handleResetForm = () => {
+        localStorage.removeItem(JOURNAL_DRAFT_KEY);
         setSelectedJournal(null);
         setTasksCompleted('');
         setSkillsAcquired('');
@@ -182,6 +213,7 @@ const StudentWeeklyJournal = () => {
             });
 
             if (res.data?.success) {
+                playPortalChime('success');
                 setToast({ message: res.data.message || "Accomplishment Journal submitted successfully!", type: 'success' });
                 handleResetForm();
                 fetchJournals();
