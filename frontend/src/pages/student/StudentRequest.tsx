@@ -1,6 +1,8 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { getAdminSettings } from '../admin/AdminSettings';
+import { getStudentSettings } from './StudentSettings';
+import { playPortalChime } from '../../utils/soundEffects';
 import { 
     CheckCircle2, Clock, XCircle, AlertCircle, 
     Plus, RefreshCw 
@@ -17,11 +19,46 @@ interface ServiceRequest {
     created_at: string;
 }
 
+const REQUEST_DRAFT_KEY = 'mentorlog_draft_request';
+
 const StudentRequest = () => {
-    const [subject, setSubject] = useState('');
-    const [message, setMessage] = useState('');
-    const [urgency, setUrgency] = useState('Normal');
+    const [subject, setSubject] = useState(() => {
+        if (!getStudentSettings().autoSaveDrafts) return '';
+        try {
+            return JSON.parse(localStorage.getItem(REQUEST_DRAFT_KEY) || '{}').subject || '';
+        } catch {
+            return '';
+        }
+    });
+    const [message, setMessage] = useState(() => {
+        if (!getStudentSettings().autoSaveDrafts) return '';
+        try {
+            return JSON.parse(localStorage.getItem(REQUEST_DRAFT_KEY) || '{}').message || '';
+        } catch {
+            return '';
+        }
+    });
+    const [urgency, setUrgency] = useState(() => {
+        if (!getStudentSettings().autoSaveDrafts) return 'Normal';
+        try {
+            return JSON.parse(localStorage.getItem(REQUEST_DRAFT_KEY) || '{}').urgency || 'Normal';
+        } catch {
+            return 'Normal';
+        }
+    });
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        if (!getStudentSettings().autoSaveDrafts) {
+            localStorage.removeItem(REQUEST_DRAFT_KEY);
+            return;
+        }
+        if (subject.trim() || message.trim()) {
+            localStorage.setItem(REQUEST_DRAFT_KEY, JSON.stringify({ subject, message, urgency }));
+        } else {
+            localStorage.removeItem(REQUEST_DRAFT_KEY);
+        }
+    }, [subject, message, urgency]);
     const [myRequests, setMyRequests] = useState<ServiceRequest[]>([]);
     const [fetching, setFetching] = useState(false);
     const [statusFilter, setStatusFilter] = useState<'All' | 'Pending' | 'Processing' | 'Accepted' | 'Rejected'>('All');
@@ -80,6 +117,8 @@ const StudentRequest = () => {
             const data = response.data;
 
             if (data.success) {
+                playPortalChime('success');
+                localStorage.removeItem(REQUEST_DRAFT_KEY);
                 setToast({ message: "Request filed successfully.", type: 'success' });
                 setSubject('');
                 setMessage('');
