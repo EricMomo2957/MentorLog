@@ -391,6 +391,10 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 }
 
 html.dark .bg-\[\#F6F8FB\],
+html.dark .bg-\[\#F6F8FB\]\/70,
+html.dark .bg-\[\#F6F8FB\]\/75,
+html.dark .bg-\[\#F6F8FB\]\/80,
+html.dark .bg-\[\#F7FAFA\],
 html.dark main.bg-\[\#F6F8FB\] {
   background-color: #0b1220 !important;
 }
@@ -424,9 +428,28 @@ html.dark .bg-slate-100\/90 {
 }
 
 html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-50\/90:hover,
 html.dark .hover\:bg-slate-100:hover,
-html.dark .hover\:bg-slate-100\/90:hover {
+html.dark .hover\:bg-slate-100\/90:hover,
+html.dark .hover\:bg-white:hover {
   background-color: #1d2c47 !important;
+}
+
+html.dark .hover\:bg-teal-50:hover,
+html.dark .hover\:bg-teal-50\/30:hover,
+html.dark .hover\:bg-teal-50\/70:hover {
+  background-color: rgba(15, 118, 110, 0.24) !important;
+}
+
+html.dark .divide-slate-200\/80 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b !important;
+}
+
+html.dark .bg-slate-200,
+html.dark .bg-slate-200\/90,
+html.dark .bg-slate-300 {
+  background-color: #334155 !important;
 }
 
 html.dark .bg-\[\#F0FDFA\],
@@ -638,8 +661,26 @@ html.dark .print-safe-paper .bg-slate-100 {
 }
 
 /* Soft glare reduction for bright light-mode marketing thumbnails in Dark Mode */
+html.dark .dark-preview-frame {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+}
+
 html.dark .dark-preview-frame img {
-  filter: brightness(0.92) contrast(1.03);
+  filter: brightness(0.76) contrast(1.06) saturate(0.95);
+  transition: filter 250ms ease, transform 500ms ease-out;
+}
+
+html.dark .dark-preview-frame:hover img {
+  filter: brightness(0.84) contrast(1.05);
+}
+
+html.dark .dark-preview-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11, 18, 32, 0.14) 0%, rgba(11, 18, 32, 0.26) 100%);
+  pointer-events: none;
 }
 
 /* Global Print Stylesheet: clean white paper, hide navigation chrome */
@@ -829,9 +870,9 @@ html.dark .ml-editorial-chip {
 }
 
 html.dark .ml-editorial-pill {
-  background-color: rgba(20, 184, 166, 0.14) !important;
+  background-color: rgba(15, 118, 110, 0.24) !important;
   color: #5eead4 !important;
-  border-color: rgba(45, 212, 191, 0.25) !important;
+  border-color: rgba(45, 212, 191, 0.35) !important;
 }
 
 /* Interactive Hero 3D Isometric Stack & Right-Card Transition Animations */
