@@ -382,7 +382,7 @@ const LandingPage = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-white text-slate-800 font-sans selection:bg-teal-500/20 overflow-x-hidden relative select-none">
+        <div className="min-h-screen bg-[#F6F8FB] text-slate-800 font-sans selection:bg-teal-500/20 overflow-x-hidden relative select-none">
             <FloatingOjtBackground />
 
             {/* ========================================================= */}
@@ -534,7 +534,7 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 2. VAGUE OFFICE BACKDROP + 3D STACK + ANIMATED RIGHT BOX  */}
             {/* ========================================================= */}
-            <section className="relative z-10 border-b border-slate-200/80 overflow-hidden bg-[#F7FAFA]">
+            <section className="relative z-10 border-b border-slate-200/80 overflow-hidden bg-[#F6F8FB]">
                 {/* Vague 4-Photo Animated Carousel Background Layer (Synced to Active Pillar) */}
                 <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
                     {heroPillars.map((pillar, idx) => {
@@ -1091,7 +1091,7 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 3. LIVE METRICS / EDITORIAL IMPACT STRIP                  */}
             {/* ========================================================= */}
-            <section id="metrics" className="relative z-10 border-y border-slate-200/80 bg-[#F6F8FB]/70">
+            <section id="metrics" className="relative z-10 border-y border-slate-200/80 bg-[#F6F8FB]">
                 <div className="max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 py-12 sm:py-14">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:gap-4 lg:gap-0 lg:divide-x divide-slate-200/80 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
                         {stats.map((s, idx) => (
@@ -1257,7 +1257,7 @@ const LandingPage = () => {
             {/* ========================================================= */}
             {/* 5. HOW IT WORKS (WORKFLOW)                                */}
             {/* ========================================================= */}
-            <section id="workflow" className="relative z-10 py-20 px-4 sm:px-8 lg:px-14 bg-[#F6F8FB]/75 border-y border-slate-200/80">
+            <section id="workflow" className="relative z-10 py-20 px-4 sm:px-8 lg:px-14 bg-[#F6F8FB] border-y border-slate-200/80">
                 <div className="max-w-[1280px] mx-auto">
                     <div className="text-center max-w-2xl mx-auto mb-12">
                         <span className="ml-editorial-pill inline-block text-[10.5px] font-bold uppercase tracking-[0.12em] px-3.5 py-1.5 rounded-full mb-3">
@@ -1275,7 +1275,7 @@ const LandingPage = () => {
                         {workflowSteps.map((w, idx) => (
                             <div
                                 key={idx}
-                                className="rounded-2xl bg-[#F6F8FB] border border-slate-200/80 hover:border-teal-300 hover:bg-white hover:shadow-md transition-all flex flex-col overflow-hidden group"
+                                className="rounded-2xl bg-white border border-slate-200/85 hover:border-teal-300 shadow-[0_1px_3px_rgba(16,24,40,0.04)] hover:shadow-md transition-all flex flex-col overflow-hidden group"
                             >
                                 {/* Virtual Step UI Preview */}
                                 <button
