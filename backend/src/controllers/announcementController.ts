@@ -4,6 +4,9 @@ import db from '../config/db';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { logAction } from '../utils/logger';
 import { deleteStoredFile } from '../utils/fileStorage';
+import { createNotification } from './notificationController';
+import { parseStudentPreferences } from '../utils/studentPreferences';
+import { sendNotificationEmail } from '../utils/mailer';
 
 /**
  * 1. Create Announcement (Admin Only)
@@ -28,6 +31,37 @@ export const createAnnouncement = async (req: AuthRequest, res: Response) => {
         `;
         
         await db.execute(query, [title, content, imageUrl, adminId, audience]);
+
+        // --- NOTIFY OPTED-IN STUDENTS (Respects StudentSettings emailAlertsAnnouncement) ---
+        try {
+            const [students]: any = await db.execute(
+                `SELECT id, full_name, email, student_preferences FROM users
+                 WHERE role = 'student'
+                   AND COALESCE(is_active, TRUE) = TRUE
+                   AND COALESCE(is_archived, FALSE) = FALSE`
+            );
+            for (const stu of students || []) {
+                const prefs = parseStudentPreferences(stu.student_preferences);
+                if (!prefs.emailAlertsAnnouncement) continue;
+                await createNotification(
+                    stu.id,
+                    `New Announcement: ${title}`,
+                    String(content).slice(0, 180),
+                    'info'
+                );
+                if (stu.email) {
+                    sendNotificationEmail({
+                        to: stu.email,
+                        recipientName: stu.full_name || 'Student Intern',
+                        subject: `MentorLog Announcement: ${title}`,
+                        heading: title,
+                        bodyHtml: `<p>${String(content).replace(/\n/g, '<br/>')}</p>`,
+                    }).catch(() => {});
+                }
+            }
+        } catch (notifErr) {
+            console.warn('Announcement student notification dispatch warning:', notifErr);
+        }
 
         // --- LOG THE ACTION ---
         await logAction(
