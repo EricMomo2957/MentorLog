@@ -4,6 +4,11 @@ import { calculateCreditHours, evaluateClockInWindow } from '../src/controllers/
 import { shouldResetRecurringTask } from '../src/controllers/taskController';
 import { buildPhilippineHolidaysForYear, shouldCountAsMissedWeekday } from '../src/utils/holidays';
 import {
+    DEFAULT_STUDENT_PREFERENCES,
+    parseStudentPreferences,
+    sanitizeStudentPreferences,
+} from '../src/utils/studentPreferences';
+import {
     DEFAULT_SERVER_SETTINGS,
     resolveRequiredHoursForCourse,
 } from '../src/utils/systemSettings';
@@ -234,4 +239,20 @@ test('17. shouldResetRecurringTask resets completed daily/weekly routines on a n
     assert.equal(shouldResetRecurringTask('weekly', 'Completed', '2026-12-25', '2026-12-28'), true);
     // One-time task never auto-resets
     assert.equal(shouldResetRecurringTask('none', 'Completed', '2026-12-01', '2026-12-31'), false);
+});
+
+test('18. parseStudentPreferences & sanitizeStudentPreferences enforce safe defaults and preserve booleans', () => {
+    assert.deepEqual(parseStudentPreferences(null), DEFAULT_STUDENT_PREFERENCES);
+    assert.deepEqual(parseStudentPreferences('invalid-json{'), DEFAULT_STUDENT_PREFERENCES);
+
+    const parsed = sanitizeStudentPreferences({
+        emailAlertsTask: false,
+        compactDashboard: true,
+        soundEffects: 'not-a-boolean',
+        extraField: 'ignored',
+    });
+    assert.equal(parsed.emailAlertsTask, false);
+    assert.equal(parsed.compactDashboard, true);
+    assert.equal(parsed.soundEffects, DEFAULT_STUDENT_PREFERENCES.soundEffects);
+    assert.equal(parsed.shiftReminders, true);
 });
