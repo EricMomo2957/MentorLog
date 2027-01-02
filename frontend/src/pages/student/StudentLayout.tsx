@@ -10,6 +10,7 @@ import {
     Sun, Moon, Globe, Keyboard
 } from 'lucide-react';
 import { getAdminSettings, syncAdminSettingsFromServer } from '../admin/AdminSettings';
+import { getStudentSettings, STUDENT_STORAGE_KEY } from './StudentSettings';
 import { getAssetUrl } from '../../utils/assetUrl';
 import { ThemeToggle, useTheme } from '../../components/ui/ThemeToggle';
 import { openKeyboardShortcutsModal } from '../../components/ui/KeyboardShortcutsModal';
@@ -46,6 +47,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
     const [activeCmdIdx, setActiveCmdIdx] = useState(0);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
     const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
+    const [compactDashboard, setCompactDashboard] = useState<boolean>(() => getStudentSettings().compactDashboard);
 
     const fetchStudentBadges = useCallback(async () => {
         try {
@@ -93,6 +95,11 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                 if (userData.profile_pic) setUserPic(userData.profile_pic);
                 if (userData.course) setUserCourse(userData.course);
                 if (userData.email) setUserEmail(userData.email);
+                if (userData.student_preferences && typeof userData.student_preferences === 'object') {
+                    const merged = { ...getStudentSettings(), ...userData.student_preferences };
+                    localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(merged));
+                    setCompactDashboard(Boolean(merged.compactDashboard));
+                }
             }
         } catch (err) {
             console.error('Layout Profile Fetch Error:', err);
@@ -124,15 +131,27 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
             }
         };
 
+        const handleStudentSettingsUpdate = (e?: Event) => {
+            if (e && (e as CustomEvent).detail) {
+                setCompactDashboard(Boolean((e as CustomEvent).detail.compactDashboard));
+            } else {
+                setCompactDashboard(getStudentSettings().compactDashboard);
+            }
+        };
+
         window.addEventListener('profileUpdated', handleProfileUpdate);
         window.addEventListener('mentorlog_settings_updated', handleSettingsUpdate);
+        window.addEventListener('student_settings_updated', handleStudentSettingsUpdate);
         window.addEventListener('storage', handleSettingsUpdate);
+        window.addEventListener('storage', handleStudentSettingsUpdate);
         window.addEventListener('keydown', handleKeyDown);
 
         return () => {
             window.removeEventListener('profileUpdated', handleProfileUpdate);
             window.removeEventListener('mentorlog_settings_updated', handleSettingsUpdate);
+            window.removeEventListener('student_settings_updated', handleStudentSettingsUpdate);
             window.removeEventListener('storage', handleSettingsUpdate);
+            window.removeEventListener('storage', handleStudentSettingsUpdate);
             window.removeEventListener('keydown', handleKeyDown);
         };
     }, [fetchUserProfile]);
@@ -623,7 +642,7 @@ const StudentLayout = ({ children }: { children: React.ReactNode }) => {
                 <main
                     id="main-content"
                     tabIndex={-1}
-                    className="flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8 px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0 focus:outline-none"
+                    className={`flex-1 bg-[#F6F8FB] pt-4 sm:pt-6 lg:pt-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8 px-3.5 sm:px-6 lg:px-10 xl:px-14 min-w-0 focus:outline-none ${compactDashboard ? 'ml-compact-portal' : ''}`}
                 >
                     <div key={location.pathname} className="ml-page-enter w-full max-w-[1220px] mx-auto">
                         {children}
