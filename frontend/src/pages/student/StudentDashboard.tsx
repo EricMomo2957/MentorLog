@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import { getAdminSettings } from '../admin/AdminSettings';
+import { getStudentSettings } from './StudentSettings';
+import { playPortalChime } from '../../utils/soundEffects';
 import { PrintableDTRModal } from '../../components/PrintableDTRModal';
 import { CertificateOfCompletionModal } from '../../components/CertificateOfCompletionModal';
 import { FinalGradeSheetModal } from '../../components/FinalGradeSheetModal';
@@ -299,9 +301,16 @@ const StudentDashboard = () => {
             const now = currentTime;
             const currentMins = now.getHours() * 60 + now.getMinutes();
 
-            // At or after 5:00 PM (1020 mins) up to 6:30 PM (1110 mins), prompt for shift extension if not yet accepted/dismissed
-            if (currentMins >= 1020 && currentMins < 1110 && !hasAcceptedExtension && !showExtensionModal) {
+            // At or after 5:00 PM (1020 mins) up to 6:30 PM (1110 mins), prompt for shift extension if reminders are enabled
+            if (
+                currentMins >= 1020 &&
+                currentMins < 1110 &&
+                !hasAcceptedExtension &&
+                !showExtensionModal &&
+                getStudentSettings().shiftReminders
+            ) {
                 setShowExtensionModal(true);
+                playPortalChime('notification');
             }
 
             // Automatic cutoff at 6:30 PM (1110 mins)
@@ -400,8 +409,10 @@ const isWithinShiftHours = (shiftStartStr: string, shiftEndStr: string): { allow
 
             if (response.data?.success) {
                 if (action === 'clock-out') {
+                    playPortalChime('clockOut');
                     setToast({ message: "Shift ended and hours recorded!", type: 'success' });
                 } else {
+                    playPortalChime('clockIn');
                     const isLate = response.data.status === 'Late';
                     setToast({ 
                         message: isLate 
